@@ -72,7 +72,7 @@ jerky.
 `notes` in the code, so change the notes there and run `npm run script`; a test fails if the two differ.
 
 In an exported video, each step lasts at least as long as its notes take to say at 140 words a minute, so you only need
-to lay your voice over it. Every lecture, 0 to 9, is about 10 minutes long this way; the others are still shorter.
+to lay your voice over it. Every lecture, 0 to 9, is about 10 minutes long this way.
 
 ### Parts of the model
 
