@@ -167,9 +167,13 @@ def sampling():
     data = {
         "prompt": prompt, "vocab": len(p), "top": [{"token": tok.decode([int(a)]), "logit": r(logits[a], 3), "p": r(b, 5)} for a, b in zip(i[:40], p[:40])],
         "curve": [{"rank": k, "p": float(f"{float(p[k - 1]):.3g}")} for k in ranks], "nucleus": {str(q): int((cum < q).sum()) + 1 for q in (0.5, 0.9, 0.95, 0.99)},
-        "greedy": tok.decode(greedy), "sampled": texts,
+        "names": [tok.decode([int(a)]) for a in i[:1500]], "greedy": tok.decode(greedy), "sampled": texts,
     }
     save("sampling", data)
+    # All scores, best first, as thousandths below the best one: two bytes each.
+    below = ((logits.max() - logits[i]) * 1000).round().to(torch.int32)
+    assert below.max() < 65536 and below.min() == 0
+    (OUT / "sampling-scores.bin").write_bytes(below.numpy().astype("<u2").tobytes())
     print("  top:", [(t["token"], t["p"]) for t in data["top"][:12]], "\n  nucleus", data["nucleus"], "\n  greedy:", repr(data["greedy"]), *[f"\n  seed {k}: {t!r}" for k, t in enumerate(texts)])
 
 def cache():

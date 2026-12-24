@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Timeline } from '../src/engine/timeline.ts';
 import { formulas } from '../src/lessons/formulas.ts';
 import { gelu } from '../src/math/linalg.ts';
+import { choose } from '../src/math/sampling.ts';
 import { lessons } from '../src/lessons/index.ts';
 
 describe.each(lessons)('lesson $id', (entry) => {
@@ -73,6 +74,26 @@ describe('MLP data', () => {
     expect(d.params.mlp / total).toBeCloseTo(0.46, 2);
     expect(d.params.tokens / total).toBeCloseTo(0.31, 2);
     expect(d.params.mlp / d.params.attention).toBeCloseTo(2, 2);
+  });
+});
+
+describe('sampling data', () => {
+  const d = JSON.parse(readFileSync('public/data/sampling.json', 'utf8'));
+  const raw = readFileSync('public/data/sampling-scores.bin');
+  const scores = Array.from({ length: raw.length / 2 }, (_, i) => -raw.readUInt16LE(i * 2) / 1000);
+  const rest = (tau: number) => 1 - choose(scores, { tau }).probs.slice(0, 12).reduce((a, b) => a + b, 0);
+  it('has every score, and gives back the model probabilities', () => {
+    expect(scores).toHaveLength(d.vocab);
+    const { probs } = choose(scores);
+    d.top.forEach((t: { p: number }, i: number) => expect(probs[i]).toBeCloseTo(t.p, 4));
+  });
+  it('supports what the narration says', () => {
+    expect(rest(1)).toBeCloseTo(0.45, 2);
+    expect(rest(1.5)).toBeCloseTo(0.88, 2);
+    expect(choose(scores, { tau: 0.5 }).probs[0]).toBeCloseTo(0.5, 2);
+    expect(choose(scores, { p: 0.5 }).kept).toBe(8);
+    expect(d.nucleus).toMatchObject({ '0.5': 8, '0.9': 1476, '0.99': 8541 });
+    expect(d.greedy.split('"What are you doing here?"')).toHaveLength(3);
   });
 });
 
