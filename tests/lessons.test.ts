@@ -7,6 +7,7 @@ import { gelu, softmax } from '../src/math/linalg.ts';
 import { choose } from '../src/math/sampling.ts';
 import { lessons } from '../src/lessons/index.ts';
 import { corpus, merge, train } from '../src/math/bpe.ts';
+import { attend, K, Q, S } from '../src/math/toy.ts';
 import { kinds } from '../src/math/heads.ts';
 import { period, thetas } from '../src/math/rope.ts';
 import { PARTS } from '../src/parts/Machine.ts';
@@ -239,5 +240,26 @@ describe('what lecture 1 says', () => {
     const use = (word: string) => r.slice(0, 7).reduce((w, x) => merge(w, x.pairs[0].a, x.pairs[0].b), [...word]);
     expect(use('lowest')).toEqual(['low', 'est']);
     expect(use('newer')).toEqual(['new', 'e', 'r']);
+  });
+});
+
+describe('what lecture 3 says', () => {
+  const two = (v: number) => Math.round(v * 100) / 100;
+  const len = (v: number[]) => Math.hypot(...v);
+  const degrees = (j: number) => Math.round((Math.acos(S[4][j] / len(Q[4]) / len(K[j])) * 180) / Math.PI);
+  it('scores, angles and lengths of “it”', () => {
+    expect(two(K[1][0])).toBe(2.13);
+    expect([two(S[4][1]), two(S[4][4])]).toEqual([4.79, 2.07]);
+    expect([degrees(1), degrees(4), degrees(2)]).toEqual([23, 9, 63]);
+    expect(Math.min(degrees(0), degrees(3))).toBeGreaterThan(90);
+    expect(len(K[2])).toBeGreaterThan(len(K[4]) * 2);
+  });
+  it('the rows it reads out', () => {
+    expect(attend().A[4].map(two)).toEqual([0.03, 0.66, 0.14, 0.03, 0.14]);
+    expect([1, 0.3, 6].map((d) => two(attend(d).A[4][1]))).toEqual([0.88, 1, 0.32]);
+    expect(two(attend(Math.sqrt(3), 0).A[0][2])).toBe(0.41);
+    expect(attend(Math.sqrt(3), 0).A[4]).toEqual(attend().A[4]);
+    const A = attend().A, most = (i: number) => A[i].indexOf(Math.max(...A[i]));
+    expect([most(2), most(3), most(4)]).toEqual([1, 2, 1]);
   });
 });

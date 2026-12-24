@@ -20,3 +20,14 @@ it('never jumps when one move interrupts another', () => {
 it('names the step and channel when a lesson has a typo', () => {
   expect(() => new Timeline([{ id: 'a', title: '', notes: '', moves: [{ ch: 'oops', to: 1 }] }], {}, shot)).toThrow(/"a".*"oops"/);
 });
+
+it('turns the camera for the rest of a step, without changing how long it lasts', () => {
+  const shot = { x: 0, y: 0, z: 0, r: 10, az: 10, el: 0 };
+  const step = { id: 'a', title: 'a', notes: 'word '.repeat(140), shot: { ...shot, az: 20 }, shotDur: 2 };
+  const t = new Timeline([{ ...step, drift: 6 }, { id: 'b', title: 'b', notes: '' }], {}, shot);
+  expect(t.duration).toBe(new Timeline([step, { id: 'b', title: 'b', notes: '' }], {}, shot).duration);
+  expect(t.at(2)['cam.az']).toBe(20); // arrived
+  expect(t.at(31)['cam.az']).toBeCloseTo(23);
+  expect(t.at(t.spans[0].end)['cam.az']).toBe(26);
+  expect(t.at(t.duration)['cam.az']).toBe(26); // the next step, with no shot, stays there
+});
