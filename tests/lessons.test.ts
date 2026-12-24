@@ -89,6 +89,19 @@ describe('MLP data', () => {
     expect(d.params.mlp / total).toBeCloseTo(0.46, 2);
     expect(d.params.tokens / total).toBeCloseTo(0.31, 2);
     expect(d.params.mlp / d.params.attention).toBeCloseTo(2, 2);
+    const spread = (v: number[]) => { const m = v.reduce((a, b) => a + b, 0) / v.length; return Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / v.length); };
+    expect(spread(d.beforeNorm)).toBeCloseTo(3.17, 2);
+    expect(spread(d.input)).toBeCloseTo(0.23, 2);
+    expect(Math.max(...d.beforeNorm)).toBeGreaterThan(40);
+    expect([0, 1, 6, 12].map((i) => Math.round(d.streamNorm[i]))).toEqual([5, 54, 90, 499]);
+    d.streamNorm.slice(1).forEach((v: number, i: number) => expect(v).toBeGreaterThan(d.streamNorm[i])); // "in practice it gets longer"
+    expect(d.attnNorm[11]).toBeGreaterThan(4 * Math.max(...d.attnNorm.slice(0, 11))); // "several times larger"
+    expect([1, 0.1].map((t) => d.pre.filter((v: number) => gelu(v) > t).length)).toEqual([15, 279]);
+    expect(d.pre.filter((v: number) => v < 0).length / 3072).toBeGreaterThan(5 / 6);
+    expect(Math.max(...d.lens.slice(0, 8).map((l: { tower: number }) => l.tower))).toBeLessThan(0.005);
+    expect(d.lens[8].tower).toBeCloseTo(0.76, 2);
+    expect(Math.min(...d.lens.slice(8).map((l: { tower: number }) => l.tower))).toBeGreaterThan(0.7);
+    expect([d.params.attention, d.params.mlp].map((n) => Math.round(n / 12 / 1e5) / 10)).toEqual([2.4, 4.7]);
   });
 });
 

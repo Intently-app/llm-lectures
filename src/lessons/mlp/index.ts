@@ -16,11 +16,11 @@ interface MlpData {
   lens: Array<{ top: string; p: number; tower: number }>;
   input: number[]; pre: number[]; output: number[];
   params: Record<'tokens' | 'positions' | 'attention' | 'mlp' | 'norms', number>;
-  attnNorm: number[]; mlpNorm: number[]; streamNorm: number[]; active: number;
+  attnNorm: number[]; mlpNorm: number[]; streamNorm: number[]; active: number; beforeNorm: number[];
 }
 
 // Each part of the lecture has its own place in the scene.
-const LANES_X = 85, MLP_X = 170, GELU_X = 250, LENS_X = 330, PARAM_X = 410;
+const GROW_X = 490, NORM_X = 570, TOP_X = 650, LANES_X = 85, MLP_X = 170, GELU_X = 250, LENS_X = 330, PARAM_X = 410;
 const LAYERS = 12, STEP = 2.4;
 const LANES = ['The', 'small', 'robot', 'climbed', 'the', 'old'];
 const CURVE = { sx: 3.1, sy: 2.6, from: -4.6, to: 3.1 };
@@ -29,62 +29,152 @@ export const mlpLesson: Lesson = {
   id: 'mlp',
   title: 'The MLP and the residual stream',
   summary: 'One vector that every block adds to, what the MLP does to it, and how the answer forms layer by layer.',
-  channels: { beam: 0, blocks: 0, flow: 0, sizes: 0, lanes: 0, mix: 0, think: 0, inp: 0, wide: 0, act: 0, out: 0, curve: 0, hist: 0, probe: -4.4, ball: 0, lens: 0, params: 0 },
+  channels: { grow: 0, ln: 0, lnOut: 0, lnZoom: 0, skip: 0, relu: 0, top: 0, towerView: 0, per: 0, beam: 0, blocks: 0, flow: 0, sizes: 0, lanes: 0, mix: 0, think: 0, inp: 0, wide: 0, act: 0, out: 0, curve: 0, hist: 0, probe: -4.4, ball: 0, lens: 0, params: 0 },
   firstShot: { x: -2, y: 0, z: 0, r: 46, az: -16, el: 10 },
   steps: [
     {
-      id: 'stream', title: 'One vector runs through the whole model', formula: 'mlp.block',
-      notes: 'This is the vector of one token, on its way through 12 blocks. Each block has two parts: attention, the staircase above, and the MLP, the diamond below. Each part reads the vector, computes something, and adds the result back at a ring. Nothing is replaced. This path is called the residual stream.',
-      moves: [{ ch: 'beam', to: 1, at: 0.2, dur: 1.4 }, { ch: 'blocks', to: 1, at: 1.2, dur: 2.4, ease: 'linear' }, { ch: 'flow', to: 1, at: 3.8, dur: 5, ease: 'linear' }],
-      hold: 2,
+      id: 'stream', title: 'One vector runs through the whole model', formula: 'mlp.block', drift: 5,
+      notes: 'We have seen attention from the inside. Now we step back and follow one token through the whole model. Its vector travels along this line, through 12 blocks. Each block has two parts: attention, the staircase above, and the MLP, the diamond below.',
+      shot: { x: -1.8, y: 0, z: 0, r: 50, az: -16, el: 10 }, shotDur: 2,
+      moves: [{ ch: 'beam', to: 1, at: 0.2, dur: 1.4 }, { ch: 'blocks', to: 1, at: 1.2, dur: 6, ease: 'linear' }, { ch: 'flow', to: 1, at: 8, dur: 9, ease: 'linear' }],
     },
     {
-      id: 'sum', title: 'So the result is a plain sum', formula: 'mlp.sum',
-      notes: 'Because parts only add, the final vector is the embedding plus 24 contributions. We checked it on GPT-2: the sum matches to seven digits. The bars show the real length of each contribution for this token. The last layers write the most. This path also gives gradients a direct way back, one reason why deep models can be trained.',
-      moves: [{ ch: 'sizes', to: 1, at: 0.4, dur: 2.6, ease: 'linear' }],
-      hold: 2,
+      id: 'ring', title: 'Nothing is replaced, only added', formula: 'mlp.block', drift: -5,
+      notes: 'Look at the rings. Each part takes a copy of the vector, computes something from it, and adds the result back. It never overwrites. This running line is called the residual stream. Think of it as a shared notebook: every layer may read all of it, and may only write by adding to what is already there.',
+      shot: { x: -10, y: 0, z: 0, r: 30, az: -20, el: 14 }, shotDur: 24,
+      moves: [{ ch: 'flow', to: 0, at: 0, dur: 0.1 }, { ch: 'flow', to: 0.3, at: 3, dur: 18, ease: 'linear' }],
     },
     {
-      id: 'lanes', title: 'Attention mixes tokens, the MLP does not', formula: 'mlp.block',
-      notes: 'Now several tokens at once, one line each. In attention, information moves between lines: follow one colour down the staircase, always from earlier tokens to later ones. A bigger bead means more weight; these are real weights from one head. In the MLP every token is alone: the same function runs on each line, and no line sees another. So: attention collects, the MLP processes.',
+      id: 'sum', title: 'So the result is a plain sum', formula: 'mlp.sum', drift: 5,
+      notes: 'Because the parts only add, the vector at the end is a simple sum: the starting embedding, plus twelve results from attention, plus twelve from the MLPs. We checked this on GPT-2, and the sum agrees with the model to about seven digits. It also gives the training signal a direct path back to the first layers.',
+      shot: { x: -1.8, y: 0, z: 0, r: 50, az: -16, el: 10 }, shotDur: 2.4,
+      moves: [{ ch: 'flow', to: 0, at: 0, dur: 0.5 }, { ch: 'flow', to: 1, at: 4, dur: 16, ease: 'linear' }],
+    },
+    {
+      id: 'sizes', title: 'Who writes the most?', formula: 'mlp.sum', drift: -5,
+      notes: 'These bars show the real length of each contribution for our token. They are far from equal. Early and middle layers write small amounts, and the last layers write by far the most: the final attention block alone is several times larger than any before it. A long vector is not always more important, but it moves the sum further.',
+      shot: { x: -1.8, y: 0, z: 0, r: 50, az: -16, el: 10 }, shotDur: 2,
+      moves: [{ ch: 'flow', to: 1, at: 0, dur: 0.1 }, { ch: 'sizes', to: 1, at: 3, dur: 8, ease: 'linear' }],
+    },
+    {
+      id: 'grow', title: 'The stream keeps growing', formula: 'mlp.sum', drift: 5,
+      notes: 'Each part adds to the vector, and in practice it gets longer. It starts at length 4.8, as the embedding plus the position. After the first block it is 54, after six blocks 90, and at the end 499. So late blocks are handed a much larger vector than early ones. That has to be dealt with.',
+      shot: { x: GROW_X, y: 2.6, z: 0, r: 33, az: -10, el: 9 }, shotDur: 3,
+      moves: [{ ch: 'beam', to: 0, at: 0, dur: 0.6 }, { ch: 'blocks', to: 0, at: 0, dur: 0.6 }, { ch: 'flow', to: 0, at: 0, dur: 0.6 }, { ch: 'sizes', to: 0, at: 0, dur: 0.6 }, { ch: 'grow', to: 1, at: 2.5, dur: 14, ease: 'linear' }],
+    },
+    {
+      id: 'mix', title: 'Attention mixes tokens', formula: 'mlp.block', drift: -5,
+      notes: 'Now several tokens at once, one line each. In attention, information moves between the lines. Follow one colour down the staircase: it always travels from an earlier token to a later one. A bigger bead means a larger weight, and these are real weights from one head. This is the only place in a block where tokens talk.',
       shot: { x: LANES_X - 1.6, y: 0.4, z: 0, r: 38, az: -18, el: 11 }, shotDur: 2.8,
-      moves: [{ ch: 'lanes', to: 1, at: 1.4, dur: 1.4 }, { ch: 'mix', to: 1, at: 3, dur: 2.6, ease: 'linear' }, { ch: 'think', to: 1, at: 6, dur: 2, ease: 'linear' }],
-      hold: 2,
+      moves: [{ ch: 'grow', to: 0, at: 0, dur: 0.6 }, { ch: 'lanes', to: 1, at: 2, dur: 1.4 }, { ch: 'mix', to: 1, at: 5, dur: 14, ease: 'linear' }],
     },
     {
-      id: 'expand', title: 'Inside: 768 numbers become 3,072', formula: 'mlp.full',
-      notes: 'Block 5 of GPT-2, for the token "old". Each small square is one real number. The first matrix makes four times as many numbers. Each of the 3,072 is a dot product: how well does this vector match one learned pattern? Bright means a match.',
+      id: 'think', title: 'The MLP does not mix', formula: 'mlp.block', drift: 5,
+      notes: 'The MLP is different. Every token goes through it alone. The same function, with the same weights, runs on each line, and no line can see another. So a block has a simple rhythm: attention collects information from other tokens, and then the MLP works on what has been collected, one token at a time.',
+      shot: { x: LANES_X - 1.6, y: 0.4, z: 0, r: 39, az: -5, el: 11 }, shotDur: 24,
+      moves: [{ ch: 'think', to: 1, at: 4, dur: 14, ease: 'linear' }],
+    },
+    {
+      id: 'norm', title: 'First, LayerNorm brings the size back', formula: 'mlp.norm', drift: -5,
+      notes: 'Before a part reads the stream, the vector is normalised. Above are the 768 real numbers going into the MLP of the sixth block of GPT-2: they reach past 40. Below is what the MLP actually receives, drawn at the same scale: you can hardly see it. The numbers are shifted to mean zero, scaled to spread one, then given a learned scale and shift.',
+      shot: { x: NORM_X - 2, y: 0.4, z: 0, r: 44, az: 0, el: 4 }, shotDur: 3,
+      moves: [{ ch: 'lanes', to: 0, at: 0, dur: 0.6 }, { ch: 'mix', to: 0, at: 0, dur: 0.6 }, { ch: 'think', to: 0, at: 0, dur: 0.6 }, { ch: 'ln', to: 1, at: 2, dur: 5, ease: 'linear' }, { ch: 'lnOut', to: 1, at: 9, dur: 4, ease: 'linear' }],
+    },
+    {
+      id: 'normzoom', title: 'Same shape, tamer size', formula: 'mlp.norm', drift: 5,
+      notes: 'Magnify the lower row ten times and nearly the same pattern is there. The spread went from 3.17 to 0.23. So however large the stream has become, every part sees input of a familiar size, and training stays stable. Note that LayerNorm works on a copy: the stream itself is not touched.',
+      shot: { x: NORM_X - 2, y: 0.2, z: 0, r: 43, az: -4, el: 5 }, shotDur: 20,
+      moves: [{ ch: 'lnZoom', to: 1, at: 2, dur: 4 }],
+    },
+    {
+      id: 'expand', title: 'Inside: 768 numbers become 3,072', formula: 'mlp.full', drift: -5,
+      notes: 'Here is that normalised vector entering the MLP, for the token old. Each small square is one real number. The first matrix turns 768 numbers into four times as many, 3,072. Each of the new numbers is a dot product between the vector and one learned row: it asks how well the vector matches one pattern. Bright means a good match.',
       shot: { x: MLP_X - 1, y: 0, z: 0, r: 47, az: -16, el: 8 }, shotDur: 2.8,
-      moves: [{ ch: 'inp', to: 1, at: 1.4, dur: 1.4, ease: 'linear' }, { ch: 'wide', to: 1, at: 3, dur: 2.8, ease: 'linear' }],
-      hold: 2,
+      moves: [{ ch: 'ln', to: 0, at: 0, dur: 0.6 }, { ch: 'lnOut', to: 0, at: 0, dur: 0.6 }, { ch: 'lnZoom', to: 0, at: 0, dur: 0.6 }, { ch: 'inp', to: 1, at: 2, dur: 3, ease: 'linear' }, { ch: 'wide', to: 1, at: 7, dur: 12, ease: 'linear' }],
     },
     {
-      id: 'gelu', title: 'GELU: a soft gate', formula: 'mlp.gelu',
-      notes: 'Without a non-linear step the two matrices would collapse into one. GELU passes large positive numbers almost unchanged and pushes negative ones to about zero. The bars behind it are the real 3,072 values: most of them are negative. GPT-2 uses a close approximation of this curve.',
+      id: 'linear', title: 'Two matrices alone would be one', formula: 'mlp.linear', drift: 5,
+      notes: 'Then a second matrix brings it back to 768. But two matrices in a row are only one matrix. If nothing happened in between, all 3,072 numbers in the middle would be pointless, because the two could be multiplied together in advance. Something that is not linear must stand between them.',
+      shot: { x: MLP_X, y: 0, z: 0, r: 44, az: -6, el: 12 }, shotDur: 8,
+      moves: [{ ch: 'out', to: 1, at: 2, dur: 3, ease: 'linear' }, { ch: 'skip', to: 1, at: 9, dur: 3 }],
+    },
+    {
+      id: 'gelu', title: 'GELU: a soft gate', formula: 'mlp.gelu', drift: -5,
+      notes: 'That something is GELU. It acts on each of the 3,072 numbers on its own. A large positive number passes almost unchanged. A negative number is pushed to about zero. Watch the point slide along the curve: at minus 4 almost nothing comes out, at zero it starts to open, and by 2 the output nearly equals the input.',
       shot: { x: GELU_X - 1.6, y: 2.4, z: 0, r: 34, az: -10, el: 8 }, shotDur: 2.8,
-      moves: [{ ch: 'curve', to: 1, at: 1.4, dur: 1.6 }, { ch: 'hist', to: 1, at: 2.4, dur: 1.8, ease: 'linear' }, { ch: 'ball', to: 1, at: 4.2, dur: 0.6 }, { ch: 'probe', to: 2.8, at: 4.8, dur: 4 }],
-      hold: 2,
+      moves: [{ ch: 'inp', to: 0, at: 0, dur: 0.6 }, { ch: 'wide', to: 0, at: 0, dur: 0.6 }, { ch: 'act', to: 0, at: 0, dur: 0.6 }, { ch: 'out', to: 0, at: 0, dur: 0.6 }, { ch: 'skip', to: 0, at: 0, dur: 0.6 }, { ch: 'curve', to: 1, at: 2, dur: 3 }, { ch: 'ball', to: 1, at: 6, dur: 0.6 }, { ch: 'probe', to: 2.8, at: 9, dur: 12 }],
     },
     {
-      id: 'sparse', title: 'Only a few neurons stay on', formula: 'mlp.full',
-      notes: 'After GELU, 14% of the neurons are above zero here; over all layers and tokens of this sentence it is 16%. The second matrix then adds up what the active ones want to write. One way to read this: a pattern on the way in, a fact or a nudge on the way out, so the MLP works like a memory.',
+      id: 'relu', title: 'A smooth cousin of ReLU', formula: 'mlp.gelu', drift: 5,
+      notes: 'You may know ReLU, which simply cuts off everything below zero, with a sharp corner. It is drawn here in grey. GELU is the smooth version: it dips slightly below zero, and it has a slope almost everywhere, so a neuron that is just below zero still receives a training signal. GPT-2 uses a close approximation of this curve.',
+      shot: { x: GELU_X, y: 3.2, z: 0, r: 37, az: -4, el: 8 }, shotDur: 22,
+      moves: [{ ch: 'ball', to: 0, at: 0, dur: 0.6 }, { ch: 'relu', to: 1, at: 3, dur: 3 }],
+    },
+    {
+      id: 'hist', title: 'Most inputs are negative', formula: 'mlp.gelu', drift: -5,
+      notes: 'Behind the curve are the real values going into it: all 3,072 of them, sorted into bins by size. The great mass lies below zero. More than five out of six are negative. So for this token and this layer, the gate is mostly shut, and only a small group of neurons gets through.',
+      shot: { x: GELU_X - 1.6, y: 2.4, z: 0, r: 34, az: -10, el: 8 }, shotDur: 3,
+      moves: [{ ch: 'relu', to: 0, at: 0, dur: 0.6 }, { ch: 'hist', to: 1, at: 3, dur: 8, ease: 'linear' }],
+    },
+    {
+      id: 'sparse', title: 'Only a few neurons stay on', formula: 'mlp.full', drift: 5,
+      notes: 'Back inside the MLP, now with the gate applied. Raised tiles are neurons above zero, about 14 percent of them here. Over every layer and every token of our sentence it is about 16 percent. Each token switches on its own set, so the same weights do different work for different words.',
       shot: { x: MLP_X + 1, y: 0, z: 0, r: 49, az: -22, el: 14 }, shotDur: 2.8,
-      moves: [{ ch: 'act', to: 1, at: 1.8, dur: 2.2 }, { ch: 'out', to: 1, at: 4.4, dur: 1.6, ease: 'linear' }],
-      hold: 2,
+      moves: [{ ch: 'curve', to: 0, at: 0, dur: 0.6 }, { ch: 'hist', to: 0, at: 0, dur: 0.6 }, { ch: 'ball', to: 0, at: 0, dur: 0.6 }, { ch: 'relu', to: 0, at: 0, dur: 0.6 }, { ch: 'inp', to: 1, at: 0.6, dur: 0.1 }, { ch: 'wide', to: 1, at: 0.6, dur: 0.1 }, { ch: 'act', to: 1, at: 4, dur: 8 }],
     },
     {
-      id: 'lens', title: 'Watch the answer form', formula: 'mlp.lens',
-      notes: 'The sentence is "The small robot climbed the old tower. The small robot climbed the old …". After each block we read the stream as if it were the last one. First the model only repeats "old". Then it tries to finish the word: "old fashioned", "oldest". After 8 blocks "tower" appears and stays. This trick is called the logit lens; the early readings are rough.',
+      id: 'top', title: 'Even fewer are strong', formula: 'mlp.full', drift: -5,
+      notes: 'Line the neurons up from strongest to weakest and look at the first 128. The fall is very steep. Only 15 of the 3,072 are above 1, and 279 are above 0.1. The other 2,800 or so are each small, but there are so many of them that together they still count. So do not read a layer as only its strongest neurons.',
+      shot: { x: TOP_X - 1.5, y: 2.4, z: 0, r: 36, az: -8, el: 9 }, shotDur: 3,
+      moves: [{ ch: 'inp', to: 0, at: 0, dur: 0.6 }, { ch: 'wide', to: 0, at: 0, dur: 0.6 }, { ch: 'act', to: 0, at: 0, dur: 0.6 }, { ch: 'out', to: 0, at: 0, dur: 0.6 }, { ch: 'skip', to: 0, at: 0, dur: 0.6 }, { ch: 'top', to: 1, at: 2.5, dur: 12, ease: 'linear' }],
+    },
+    {
+      id: 'write', title: 'Each neuron writes a vector', formula: 'mlp.full', drift: 5,
+      notes: 'The second matrix holds one more vector for every neuron: what that neuron wants to add to the stream. Each one is multiplied by how active its neuron is, and they are all summed, with a bias. That sum, 768 numbers, is the output of the MLP, and it is what gets added back at the ring.',
+      shot: { x: MLP_X - 1, y: 0, z: 0, r: 47, az: -16, el: 8 }, shotDur: 2.8,
+      moves: [{ ch: 'top', to: 0, at: 0, dur: 0.6 }, { ch: 'inp', to: 1, at: 0.6, dur: 0.1 }, { ch: 'wide', to: 1, at: 0.6, dur: 0.1 }, { ch: 'act', to: 1, at: 0.6, dur: 0.1 }, { ch: 'out', to: 1, at: 6, dur: 10, ease: 'linear' }],
+    },
+    {
+      id: 'memory', title: 'One way to read it: a memory', formula: 'mlp.full', drift: -5,
+      notes: 'So the MLP has two halves. The first matrix looks for patterns, and the second says what to add when a pattern is found. That is why people describe the MLP as a memory of key and value pairs: if the input looks like this, write that. It is a useful picture, though single neurons rarely stand for one clean idea.',
+      shot: { x: MLP_X, y: -1, z: 0, r: 52, az: -22, el: 18 }, shotDur: 24,
+      moves: [],
+    },
+    {
+      id: 'lens', title: 'Watch the answer form', formula: 'mlp.lens', drift: 5,
+      notes: 'Now the question of what all this adds up to. The sentence is: the small robot climbed the old tower, the small robot climbed the old. After each block we read the stream as if it were the last one, and ask for the most likely next token. This trick is called the logit lens. Its early readings are rough.',
       shot: { x: LENS_X - 0.8, y: 1.7, z: 0, r: 47, az: -13, el: 9 }, shotDur: 2.8,
-      moves: [{ ch: 'lens', to: 1, at: 1.6, dur: 6, ease: 'linear' }],
-      hold: 2.5,
+      moves: [{ ch: 'inp', to: 0, at: 0, dur: 0.6 }, { ch: 'wide', to: 0, at: 0, dur: 0.6 }, { ch: 'act', to: 0, at: 0, dur: 0.6 }, { ch: 'out', to: 0, at: 0, dur: 0.6 }, { ch: 'skip', to: 0, at: 0, dur: 0.6 }, { ch: 'lens', to: 1, at: 3, dur: 16, ease: 'linear' }],
     },
     {
-      id: 'params', title: 'Where the parameters live', formula: 'mlp.params',
-      notes: 'GPT-2 small has 124 million parameters, and almost half of them, 57 million, sit in the MLPs. That is twice as much as in attention: 8d² against 4d² per block. In larger models of this kind the token table matters less, so the MLP share grows towards two thirds.',
+      id: 'early', title: 'First it repeats, then it finishes', formula: 'mlp.lens', drift: -5,
+      notes: 'Read from the left. At first the model only repeats old, the token it is standing on. Then it tries to carry on the word: old fashioned, or oldest. These are reasonable guesses after the word old. The earlier sentence does not show in the top guess yet.',
+      shot: { x: LENS_X - 2, y: 1.8, z: 0, r: 46, az: -8, el: 8 }, shotDur: 22,
+      moves: [],
+    },
+    {
+      id: 'tower', title: 'After eight blocks: tower', formula: 'mlp.lens', drift: 5,
+      notes: 'Now the bars show one word only: the probability of tower, after each block. It is practically nothing for the first seven. After the eighth it jumps to 0.76, and it stays high to the end. Somewhere in the middle of the network the model looked back, found the earlier sentence, and copied from it. The last lecture on heads showed how.',
+      shot: { x: LENS_X - 0.8, y: 1.7, z: 0, r: 47, az: -13, el: 9 }, shotDur: 2.8,
+      moves: [{ ch: 'towerView', to: 1, at: 3, dur: 3 }],
+    },
+    {
+      id: 'params', title: 'Where the parameters live', formula: 'mlp.params', drift: -5,
+      notes: 'GPT-2 small has 124 million parameters. Almost half of them, 57 million, sit in the MLPs. The token table holds 39 million, attention 28 million, and the position table less than 1 percent. So when you hear that a model is large, much of what is large is this part.',
       shot: { x: PARAM_X - 1.8, y: 2.1, z: 0, r: 39, az: -14, el: 10 }, shotDur: 2.8,
-      moves: [{ ch: 'params', to: 1, at: 1.6, dur: 2.6, ease: 'linear' }],
-      hold: 2.5,
+      moves: [{ ch: 'lens', to: 0, at: 0, dur: 0.6 }, { ch: 'towerView', to: 0, at: 0, dur: 0.6 }, { ch: 'params', to: 1, at: 3, dur: 8, ease: 'linear' }],
+    },
+    {
+      id: 'perblock', title: 'Twice as much as attention', formula: 'mlp.params', drift: 5,
+      notes: 'Block by block the reason is simple. Attention has four matrices of size d by d, which is 2.4 million numbers. The MLP has two matrices, each four times wider, so 8 d squared, which is 4.7 million. In larger models the token table matters less, and the MLP share grows towards two thirds.',
+      shot: { x: PARAM_X - 1.5, y: 2.8, z: 0, r: 41, az: -4, el: 9 }, shotDur: 20,
+      moves: [{ ch: 'per', to: 1, at: 5, dur: 2 }],
+    },
+    {
+      id: 'recap', title: 'Read, compute, add', formula: 'mlp.block', drift: -5,
+      notes: 'To sum up. One vector per token runs through the model. Attention lets tokens exchange information, the MLP works on each token alone, and both add their result to the stream. LayerNorm keeps what they read at a steady size. Next: at the end of the stream, how the model picks a word.',
+      shot: { x: -1.8, y: 0, z: 0, r: 50, az: -16, el: 10 }, shotDur: 3,
+      moves: [{ ch: 'params', to: 0, at: 0, dur: 0.6 }, { ch: 'per', to: 0, at: 0, dur: 0.6 }, { ch: 'beam', to: 1, at: 2, dur: 1.5 }, { ch: 'blocks', to: 1, at: 3, dur: 3, ease: 'linear' }, { ch: 'flow', to: 1, at: 8, dur: 12, ease: 'linear' }],
     },
   ],
   controls: [{ ch: 'probe', label: 'Input to GELU', min: -4.4, max: 3, step: 0.05, from: 'gelu' }],
@@ -142,7 +232,7 @@ export const mlpLesson: Lesson = {
     const reading = new Tag(root, ' ', 0.85), axisNames = [quiet('−4', 0.62), quiet('−2', 0.62), quiet('0', 0.62), quiet('2', 0.62)];
 
     // --- Logit lens --------------------------------------------------------------------------------------------------
-    const G = data.lens.length, lens = new Cells(root, G, { text: true, shadow: true });
+    const G = data.lens.length, pct = (v: number) => `${fmt(v * 100, v < 0.005 ? 1 : 0)}%`, lens = new Cells(root, G, { text: true, shadow: true });
     const guesses = data.lens.map((l) => new Tag(root, [{ text: l.top.startsWith(' ') ? l.top.trim() : `-${l.top}`, color: l.top === ' tower' ? theme.z : theme.ink }], 0.72));
     const stops = data.lens.map((_, i) => quiet(i ? `${i}` : 'input', 0.62));
     const after = quiet('blocks passed', 0.62);
@@ -152,6 +242,22 @@ export const mlpLesson: Lesson = {
     const total = Object.values(data.params).reduce((x, y) => x + y, 0);
     const bars = new Cells(root, shares.length, { text: true, shadow: true });
     const percents = shares.map((s) => quiet(`${fmt((s.n / total) * 100, s.n / total < 0.01 ? 1 : 0)}%`, 0.7));
+
+    // --- The stream's length, LayerNorm and the strongest neurons -----------------------------------------
+    const S_N = data.streamNorm.length, grown = new Cells(root, S_N, { text: true, shadow: true });
+    const grownAt = data.streamNorm.map((_, i) => quiet(i ? `${i}` : 'input', 0.62));
+    const grownName = quiet('length of the vector after each block', 0.75);
+    const spread = (v: number[]) => { const mean = v.reduce((x, y) => x + y, 0) / v.length; return Math.sqrt(v.reduce((x, y) => x + (y - mean) ** 2, 0) / v.length); };
+    const rows = [data.beforeNorm, data.input], rowCells = rows.map(() => new Cells(root, 768, { plain: true }));
+    const UNIT = 4.2 / Math.max(...data.beforeNorm.map(Math.abs)); // one scale for both rows
+    const rowTags = rows.map((v, i) => new Tag(root, [{ text: i ? 'what the MLP reads' : 'in the stream', color: theme.ink }, { text: `   spread ${fmt(spread(v))}`, color: theme.mute, size: 0.85 }], 0.85));
+    const zoomTag = new Tag(root, [{ text: 'drawn ×10', color: theme.ink }], 0.85);
+    const TOP = 128, strongest = [...post].sort((x, y) => y - x).slice(0, TOP), topBars = new Cells(root, TOP, { shadow: true });
+    const above = [1, 0.1].map((t) => post.filter((v) => v > t).length);
+    const topTags = [new Tag(root, `${above[0]} of 3,072 above 1`, 0.95), new Tag(root, [{ text: `${above[1]} above 0.1`, color: theme.mute }], 0.95), quiet('the 128 strongest neurons, in order', 0.75)];
+    const oneMatrix = new Tag(root, [{ text: 'without a gate: one matrix, 768 → 768', color: theme.bad }], 1.2);
+    const perBlock = (['attention', 'mlp'] as const).map((k) => new Tag(root, [{ text: `${fmt(data.params[k] / LAYERS / 1e6, 1)}M per block`, color: theme.ink }], 0.8));
+    const reluLine = new Cells(root, 2, { plain: true }), reluName = quiet('ReLU', 0.75);
 
     /** One grid of values as thin tiles, or as bars when `tall` is given. */
     const grid = (cells: Cells, g: typeof small, x0: number, color: THREE.Color, show: number, value: (i: number) => number, max: number, tall?: (i: number) => number) => {
@@ -228,18 +334,19 @@ export const mlpLesson: Lesson = {
       grids.visible = inside;
       if (inside) {
         grid(input, small, IN_X, hue.x, ch.inp, (i) => data.input[i], inMax);
-        grid(hidden, big, 0, hue.w, ch.wide, (i) => lerp(data.pre[i], post[i] * 2 - preMax, ch.act), preMax, (i) => Math.max(0, post[i]) * 1.5 * ch.act);
+        grid(hidden, big, 0, hue.w, ch.wide * (1 - ch.skip), (i) => lerp(data.pre[i], post[i] * 2 - preMax, ch.act), preMax, (i) => Math.max(0, post[i]) * 1.5 * ch.act);
         grid(output, small, OUT_X, hue.z, ch.out, (i) => data.output[i], outMax);
       }
       for (let s = 0; s < 4; s++) {
-        const right = s > 1, up = s & 1 ? 1 : -1, g = inside ? smooth(right ? ch.out * 2 : ch.wide * 2) : 0;
+        const right = s > 1, up = s & 1 ? 1 : -1, g = (inside ? smooth(right ? ch.out * 2 : ch.wide * 2) : 0) * (1 - ch.skip);
         const x0 = (small.cols / 2) * S, y0 = (small.rows / 2) * S, x1 = (big.cols / 2) * S, y1 = (big.rows / 2) * S;
         if (right) frame.line(s, a.set(MLP_X + x1 + 0.1, up * y1, 0).clone(), b.set(MLP_X + OUT_X - x0 - 0.1, up * y0, 0).clone(), 0.06, hue.mute, g, 0.3);
         else frame.line(s, a.set(MLP_X + IN_X + x0 + 0.1, up * y0, 0).clone(), b.set(MLP_X - x1 - 0.1, up * y1, 0).clone(), 0.06, hue.mute, g, 0.3);
       }
       frame.commit();
       sizes[0].place(p.set(MLP_X + IN_X, -4.8, 0), inside ? smooth(ch.inp * 3) : 0, camera);
-      sizes[1].place(p.set(MLP_X, -6.7, 0), inside ? smooth(ch.wide * 3) * (1 - smooth(ch.act * 3)) : 0, camera);
+      sizes[1].place(p.set(MLP_X, -6.7, 0), inside ? smooth(ch.wide * 3) * (1 - smooth(ch.act * 3)) * (1 - ch.skip) : 0, camera);
+      oneMatrix.place(p.set(MLP_X, 0, 1), inside ? ch.skip : 0, camera);
       activeTag.place(p.set(MLP_X, -6.7, 0), inside ? smooth(ch.act * 3 - 2) : 0, camera);
       sizes[2].place(p.set(MLP_X + OUT_X, -4.8, 0), inside ? smooth(ch.out * 3) : 0, camera);
 
@@ -250,7 +357,7 @@ export const mlpLesson: Lesson = {
       bins.forEach((k, i) => {
         const g = atGelu ? stagger(ch.hist, i, bins.length, 0.7) : 0, h = (k.n / fullest) * 6 * g;
         if (h < 0.01) { hist.hide(i); return; }
-        hist.put(i, p.set(gx(k.x), h / 2, -2.6), IDENTITY, BIN * CURVE.sx * 0.9, h, 0.7, hue.w, k.x < 0 ? 0.62 : 0.1, 0.8);
+        hist.put(i, p.set(gx(k.x), h / 2, -0.7), IDENTITY, BIN * CURVE.sx * 0.9, h, 0.7, hue.w, k.x < 0 ? 0.62 : 0.1, 0.8);
       });
       hist.commit();
       const ax = atGelu ? smooth(ch.curve * 2) : 0, inX = ch.probe, outY = gelu(inX), bl = atGelu ? smooth(ch.ball) : 0;
@@ -267,17 +374,66 @@ export const mlpLesson: Lesson = {
       // --- Logit lens ---------------------------------------------------------------------------------------------
       const atLens = looking(LENS_X);
       data.lens.forEach((l, i) => {
-        const g = atLens ? stagger(ch.lens, i, G, 0.8) : 0, x = LENS_X + (i - (G - 1) / 2) * 2.5, h = Math.max(0.05, l.p * 6.4) * g, tower = l.top === ' tower';
+        // The bars change meaning half way: they drop flat, and rise again as the probability of one word.
+        const turned = ch.towerView > 0.5, value = turned ? l.tower : l.p, flat = Math.abs(Math.cos(Math.PI * ch.towerView));
+        const g = atLens ? stagger(ch.lens, i, G, 0.8) : 0, x = LENS_X + (i - (G - 1) / 2) * 2.5, h = Math.max(0.05, value * 6.4 * flat) * g, tower = turned || l.top === ' tower';
         if (g < 0.002) lens.hide(i);
         else {
           lens.put(i, p.set(x, h / 2, 0), IDENTITY, 1.5, h, 1.5, tower ? hue.z : hue.mute, 0, tower ? 0.9 : 0.75);
-          lens.label(i, `${fmt(l.p * 100, 0)}%`, q.set(x, h + valueLift(camera, 1.5) + 0.05, 0), camera.quaternion, 0, g, 1.95);
+          lens.label(i, pct(value), q.set(x, h + valueLift(camera, 1.5) + 0.05, 0), camera.quaternion, 0, flat < 0.3 ? 0 : g, 1.95);
         }
-        guesses[i].place(q.set(x + 0.4, -0.7, 0.9), g, camera, 'right', 32);
+        guesses[i].place(q.set(x + 0.4, -0.7, 0.9), g * (turned ? 0 : 1), camera, 'right', 32);
         stops[i].place(q.set(x, -3.1, 0.9), g, camera);
       });
       lens.commit();
+      after.set([{ text: ch.towerView > 0.5 ? 'probability of “tower”, by blocks passed' : 'blocks passed', color: theme.mute, weight: 500 }]);
       after.place(q.set(LENS_X, -4.1, 0.9), atLens ? smooth(ch.lens * 3) : 0, camera);
+
+      // --- The stream grows --------------------------------------------------------------------------------------------
+      const atGrow = looking(GROW_X), longestStream = Math.max(...data.streamNorm);
+      data.streamNorm.forEach((v, i) => {
+        const g = atGrow ? stagger(ch.grow, i, S_N, 0.85) : 0, x = GROW_X + (i - (S_N - 1) / 2) * 1.9, h = Math.max(0.05, (v / longestStream) * 8) * g;
+        if (g < 0.002) grown.hide(i);
+        else {
+          grown.put(i, p.set(x, h / 2, 0), IDENTITY, 1.2, h, 1.2, hue.x, 0.15, 0.85);
+          grown.label(i, fmt(v, v < 10 ? 1 : 0), q.set(x, h + valueLift(camera, 1.2) + 0.1, 0), camera.quaternion, 0, g, 1.7);
+        }
+        grownAt[i].place(q.set(x, -0.8, 0.9), g, camera);
+      });
+      grown.commit();
+      grownName.place(q.set(GROW_X, -2, 0.9), atGrow ? smooth(ch.grow * 3) : 0, camera);
+
+      // --- LayerNorm ---------------------------------------------------------------------------------------------------
+      const atNorm = looking(NORM_X), TILE = 26 / 768;
+      rows.forEach((v, r) => {
+        const reveal = atNorm ? (r ? ch.lnOut : ch.ln) : 0, mid = r ? -4.2 : 1.9, zoom = r ? lerp(1, 10, ch.lnZoom) : 1;
+        v.forEach((value, i) => {
+          const g = stagger(reveal, i, 768, 0.8), h = value * UNIT * zoom * g;
+          if (g < 0.002) rowCells[r].hide(i);
+          else rowCells[r].put(i, p.set(NORM_X - 13 + i * TILE, mid + h / 2, 0), IDENTITY, TILE, Math.max(0.02, Math.abs(h)), 0.2, hue.x, r ? 0 : 0.25, r ? 1.25 : 0.9);
+        });
+        rowCells[r].commit();
+        rowTags[r].place(p.set(NORM_X - 9, mid + (r ? 2.3 : 4.6), 0), smooth(reveal * 3), camera, 'left');
+      });
+      zoomTag.place(p.set(NORM_X + 9, -1.9, 0), atNorm ? smooth(ch.lnZoom * 3 - 2) : 0, camera);
+
+      // --- The strongest neurons ----------------------------------------------------------------------------------------
+      const atTop = looking(TOP_X);
+      strongest.forEach((v, i) => {
+        const g = atTop ? stagger(ch.top, i, TOP, 0.85) : 0, x = TOP_X + (i - (TOP - 1) / 2) * 0.19, h = Math.max(0.03, (v / strongest[0]) * 7) * g;
+        if (g < 0.002) topBars.hide(i); else topBars.put(i, p.set(x, h / 2, 0), IDENTITY, 0.14, h, 0.6, v > 1 ? hue.z : hue.w, 0, v > 0.1 ? 1 : 0.7);
+      });
+      topBars.commit();
+      topTags[0].place(p.set(TOP_X - 9.5, 6.4, 0), atTop ? smooth(ch.top * 3 - 1) : 0, camera, 'left');
+      topTags[1].place(p.set(TOP_X - 9.5, 5, 0), atTop ? smooth(ch.top * 3 - 2) : 0, camera, 'left');
+      topTags[2].place(p.set(TOP_X, -1, 0.5), atTop ? smooth(ch.top * 3) : 0, camera);
+
+      // --- ReLU beside GELU: flat up to zero, then the diagonal ------------------------------------------------------
+      const rl = looking(GELU_X) ? smooth(ch.relu) : 0;
+      reluLine.line(0, a.set(gx(CURVE.from), 0, 0.15).clone(), b.set(gx(0), 0, 0.15).clone(), 0.11, hue.mute, rl);
+      reluLine.line(1, a.set(gx(0), 0, 0.15).clone(), b.set(gx(CURVE.to), CURVE.to * CURVE.sy, 0.15).clone(), 0.11, hue.mute, rl);
+      reluLine.commit();
+      reluName.place(p.set(gx(1.6) - 0.6, 1.6 * CURVE.sy + 0.4, 0.3), rl, camera, 'right');
 
       // --- Parameters ------------------------------------------------------------------------------------------------
       const atParams = looking(PARAM_X);
@@ -290,6 +446,8 @@ export const mlpLesson: Lesson = {
         }
         s.tag.place(q.set(x, -0.9, 1.3), g, camera);
         percents[i].place(q.set(x, -1.9, 1.3), g, camera);
+        const k = s.tag === shares[2].tag ? 0 : i === 0 ? 1 : -1; // attention and MLP also per block
+        if (k >= 0) perBlock[k].place(q.set(x, h + 2, 0), atParams ? ch.per : 0, camera);
       });
       bars.commit();
     };

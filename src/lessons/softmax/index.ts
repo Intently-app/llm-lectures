@@ -18,6 +18,7 @@ const TOWER_X = 9;
 const SCORES_X = -14.5; // the row of scores beside the probabilities
 const ROWS = 30, ROW_Z = 0.78, LAND_Z = -3.2;
 const landTau = (r: number) => 10 ** (-1 + (2 * r) / (ROWS - 1));
+const FLOAT_MAX = (2 - 2 ** -23) * 2 ** 127; // the largest 32-bit float
 const OVER_X = -38; // the overflow story has its own place
 const JAC = { x: 14.8, pitch: 1.75, scale: 14 };
 
@@ -167,7 +168,7 @@ export const softmaxLesson: Lesson = {
       id: 'recap', drift: -6, title: 'Softmax in one sentence', formula: 'soft.full',
       notes: 'To sum up. Softmax raises e to each score and divides by the total. The result is positive, adds up to 1, keeps the order, and depends only on the differences between scores. Temperature sharpens or flattens it, and minus infinity removes a choice. Next: many attention heads side by side.',
       shot: { x: 4.6, y: 1.2, z: 0, r: 38, az: -14, el: 9 }, shotDur: 3,
-      moves: [{ ch: 'goal', to: 0, at: 0, dur: 1 }, { ch: 'prob', to: 1, at: 0.8, dur: 3, ease: 'linear' }, { ch: 'tau', to: 0.4, at: 13, dur: 2 }, { ch: 'tau', to: 3, at: 17, dur: 2 }, { ch: 'tau', to: 1, at: 20, dur: 1.5 }, { ch: 'm', to: 1, at: 21.5, dur: 1.5 }, { ch: 'm', to: 0, at: 25, dur: 1.5 }],
+      moves: [{ ch: 'goal', to: 0, at: 0, dur: 1 }, { ch: 'prob', to: 1, at: 0.8, dur: 3, ease: 'linear' }, { ch: 'tau', to: 0.4, at: 12.5, dur: 1.2 }, { ch: 'tau', to: 3, at: 14.6, dur: 1.2 }, { ch: 'tau', to: 1, at: 16, dur: 0.6 }, { ch: 'm', to: 1, at: 16.7, dur: 1.3 }, { ch: 'm', to: 0, at: 20, dur: 1.5 }],
     },
   ],
   controls: [
@@ -206,7 +207,7 @@ export const softmaxLesson: Lesson = {
     const ratio = new Tag(root, ' ', 1.05), sumTag = new Tag(root, ' ', 1);
     const e32 = (v: number) => Math.fround(Math.exp(v)); // as a 32-bit float holds it
     const overflow = [
-      [{ text: '32-bit limit ≈ ' }, { text: '3.4 × 10³⁸', color: theme.ink }],
+      [{ text: '32-bit limit ≈ ' }, { text: FLOAT_MAX.toExponential(1).replace('e+38', ' × 10³⁸'), color: theme.ink }],
       [{ text: 'e⁸⁸ = ' }, { text: e32(88).toExponential(2).replace('e+38', ' × 10³⁸'), color: theme.s }],
       [{ text: 'e⁸⁹ = ' }, { text: e32(89) === Infinity ? '∞' : `${e32(89)}`, color: theme.bad }],
       [{ text: '∞ ÷ ∞ = ' }, { text: `${e32(89) / e32(89)}`, color: theme.bad }],

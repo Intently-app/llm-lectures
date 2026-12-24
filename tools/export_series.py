@@ -132,12 +132,13 @@ def embeddings():
 def mlp():
     """Lecture 6: MLP and residual stream"""
     ids = tok(SENTENCE, return_tensors="pt").input_ids
-    seen = {"attn": [], "mlp": [], "in": [], "pre": [], "post": []}
+    seen = {"attn": [], "mlp": [], "in": [], "pre": [], "post": [], "raw": []}
     hooks = [m for h in g.h for m in (
         h.attn.register_forward_hook(lambda _, a, o: seen["attn"].append(o[0][0, -1].detach())),
         h.mlp.register_forward_hook(lambda _, a, o: seen["mlp"].append(o[0, -1].detach())),
         h.mlp.c_fc.register_forward_hook(lambda _, a, o: (seen["in"].append(a[0][0, -1].detach()), seen["pre"].append(o[0].detach()), None)[-1]),
         h.register_forward_hook(lambda _, a, o: seen["post"].append((o[0] if isinstance(o, tuple) else o)[0, -1].detach())),
+        h.ln_2.register_forward_hook(lambda _, a, o: seen["raw"].append(a[0][0, -1].detach())),
     )]
     with torch.no_grad():
         out = model(ids)
@@ -157,7 +158,7 @@ def mlp():
     data = {
         "lens": lens, "input": r(seen["in"][5].tolist(), 2), "pre": r(pre.tolist(), 2), "output": r(seen["mlp"][5].tolist(), 2), "params": params,
         "attnNorm": r([v.norm().item() for v in seen["attn"]], 1), "mlpNorm": r([v.norm().item() for v in seen["mlp"]], 1),
-        "streamNorm": r([x0.norm().item(), *[v.norm().item() for v in seen["post"]]], 1), "sumError": float(err), "active": r((torch.stack(seen["pre"]) > 0).float().mean()),
+        "streamNorm": r([x0.norm().item(), *[v.norm().item() for v in seen["post"]]], 1), "sumError": float(err), "beforeNorm": r(seen["raw"][5].tolist(), 2), "active": r((torch.stack(seen["pre"]) > 0).float().mean()),
     }
     save("mlp", data)
     print("  residual sum error", float(err), "| layer 5 neurons above 0:", round((pre > 0).float().mean().item(), 3), "| all layers, all tokens:", round((torch.stack(seen["pre"]) > 0).float().mean().item(), 3))
