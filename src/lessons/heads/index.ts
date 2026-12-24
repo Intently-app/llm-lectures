@@ -5,6 +5,7 @@ import { theme } from '../../engine/theme.ts';
 import { lerp, smooth, stagger } from '../../engine/timeline.ts';
 import { Cells, IDENTITY, valueLift } from '../../objects/Cells.ts';
 import { TokenLabels } from '../../objects/Mat.ts';
+import { loadData } from '../data.ts';
 
 /** Written by tools/export_gpt2.py from the real model. */
 interface Gpt2 { prompt: string; tokens: string[]; layers: number; heads: number; attention: number[][][][]; next: Array<{ token: string; p: number }> }
@@ -65,7 +66,7 @@ export const heads: Lesson = {
   ],
 
   async create({ root, camera }) {
-    const data: Gpt2 = await (await fetch(`${import.meta.env.BASE_URL}data/gpt2-repeat.json`)).json();
+    const data = await loadData<Gpt2>('gpt2-repeat');
     const T = data.tokens.length, P = 4.6 / T;
     const names = data.tokens.map((t) => t.trim());
     const mint = new THREE.Color(theme.s), c = new THREE.Color(), p = new THREE.Vector3(), m4 = new THREE.Matrix4();

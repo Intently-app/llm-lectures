@@ -1,0 +1,186 @@
+# /// script
+# requires-python = ">=3.10,<3.14"
+# dependencies = ["torch", "transformers", "numpy", "huggingface_hub"]
+# ///
+"""Export the real GPT-2 numbers used by lectures 1, 2, 6, 7 and 8.
+
+    uv run tools/export_series.py                  # everything
+    uv run tools/export_series.py mlp sampling     # some of it
+
+Writes public/data/{tokens,embeddings,mlp,sampling}.json and prints the facts quoted in the notes.
+"""
+import json, math, pathlib, sys
+import torch
+from huggingface_hub import hf_hub_download
+from transformers import GPT2LMHeadModel, GPT2TokenizerFast
+
+OUT = pathlib.Path(__file__).resolve().parent.parent / "public" / "data"
+SENTENCE = "The small robot climbed the old tower. The small robot climbed the old"
+torch.set_num_threads(2)
+tok = GPT2TokenizerFast.from_pretrained("gpt2")
+model = GPT2LMHeadModel.from_pretrained("gpt2", attn_implementation="eager").eval()
+g = model.transformer
+wte, wpe = g.wte.weight.detach(), g.wpe.weight.detach()
+one = lambda s: tok(s).input_ids
+r = lambda x, n=4: [r(v, n) for v in x] if isinstance(x, list) else round(float(x), n)
+
+def save(name, data):
+    path = OUT / f"{name}.json"
+    path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
+    print(f"\n== {path.name} {path.stat().st_size // 1024} KB")
+
+def tokens():
+    """Lecture 1: tokens"""
+    merges = [tuple(l.split(" ")) for l in open(hf_hub_download("gpt2", "merges.txt"), encoding="utf8").read().split("\n")[1:] if l]
+    rank = {m: i for i, m in enumerate(merges)}
+    def bpe(word):
+        parts, steps = list(word.replace(" ", "Ġ")), []
+        while len(parts) > 1:
+            best = min(range(len(parts) - 1), key=lambda i: rank.get((parts[i], parts[i + 1]), math.inf))
+            pair = (parts[best], parts[best + 1])
+            if pair not in rank:
+                break
+            i = 0  # merge every occurrence of this pair, left to right
+            while i < len(parts) - 1:
+                if (parts[i], parts[i + 1]) == pair:
+                    parts[i:i + 2] = ["".join(pair)]
+                    steps.append({"at": i, "a": pair[0].replace("Ġ", " "), "b": pair[1].replace("Ġ", " "), "rank": rank[pair] + 1})
+                i += 1
+        assert parts == tok.tokenize(word), (parts, tok.tokenize(word))
+        return {"word": word, "steps": steps, "tokens": [p.replace("Ġ", " ") for p in parts], "ids": one(word)}
+    examples = ["robot", " robot", "Robot", " robots", "3.14159", " 2026", " tokenization", " antidisestablishmentarianism"]
+    languages = [("English", "The robot climbed the tower."), ("German", "Der Roboter kletterte auf den Turm."), ("Hindi", "रोबोट टॉवर पर चढ़ गया।")]
+    data = {
+        "vocab": len(tok), "merges": len(merges), "word": bpe(" tokenization"),
+        "sentence": [{"text": tok.decode([i]), "id": i} for i in one("The small robot climbed the old tower")],
+        "examples": [{"text": e, "tokens": [tok.decode([i]) for i in one(e)], "ids": one(e)} for e in examples],
+        "languages": [{"name": n, "text": t, "chars": len(t), "bytes": len(t.encode()), "tokens": len(one(t))} for n, t in languages],
+    }
+    save("tokens", data)
+    print(data["word"], *data["sentence"], *data["examples"], *data["languages"], len(merges), sep="\n  ")
+
+def embeddings():
+    """Lecture 2: embeddings and position"""
+    def pca(x, k=3):
+        c = x - x.mean(0)
+        _, s, v = torch.linalg.svd(c, full_matrices=False)
+        return c @ v[:k].T, (s[:k] ** 2 / (s ** 2).sum())
+    groups = {
+        "animals": "dog cat horse cow pig sheep bird fish lion wolf bear rabbit", "numbers": "one two three four five six seven eight nine ten twenty hundred",
+        "countries": "France Germany Italy Spain India China Japan Brazil Canada Egypt Kenya Mexico", "colours": "red blue green yellow orange purple pink brown black white grey gold",
+        "actions": "walked climbed jumped opened closed carried pushed pulled wrote read built broke",
+    }
+    words, labels = [], []
+    for name, ws in groups.items():
+        for w in ws.split():
+            ids = one(" " + w)
+            assert len(ids) == 1, w
+            words.append((w, ids[0])); labels.append(name)
+    X = wte[[i for _, i in words]]
+    P, ev = pca(X)
+    P = P / P.abs().max()
+    unit = X / X.norm(dim=1, keepdim=True)
+    nn = (unit @ unit.T - 2 * torch.eye(len(words))).argmax(1)
+    same = sum(labels[i] == labels[j] for i, j in enumerate(nn.tolist())) / len(words)
+    W = wte / wte.norm(dim=1, keepdim=True)
+    near = (W @ W[one(" robot")[0]]).topk(9)
+    W3, evp = pca(wpe)
+    W3 = W3 / W3.abs().max()
+    ids = one("The small robot climbed the old tower")
+    data = {
+        "groups": list(groups), "words": [{"w": w, "g": labels[i], "p": r(P[i].tolist(), 3)} for i, (w, _) in enumerate(words)],
+        "nearest": [{"token": tok.decode([int(i)]), "cos": r(v, 3)} for v, i in list(zip(*near))[1:]],
+        "tokens": [tok.decode([i]) for i in ids], "ids": ids,
+        "wte": r(wte[ids][:, :24].tolist(), 3), "wpe": r(wpe[:len(ids), :24].tolist(), 3),
+        "positions": r(W3[::4].tolist(), 3), "positionVariance": r(evp.tolist(), 3), "wordVariance": r(ev.tolist(), 3),
+    }
+    print("  nearest neighbour in the same group:", round(same, 2), "| word variance", data["wordVariance"], "| position variance", data["positionVariance"])
+    print("  near robot:", data["nearest"], "\n  mean |wte|", round(wte.norm(dim=1).mean().item(), 2), "mean |wpe|", round(wpe.norm(dim=1).mean().item(), 2))
+    # Without positions, does order matter? Swap two words and compare the outputs of layer 0 attention without a mask.
+    def layer0(order, position):
+        e = wte[order].clone()
+        if position: e += wpe[:len(order)]
+        a = g.h[0].attn; x = g.h[0].ln_1(e); q, k, v = a.c_attn(x).split(768, -1)
+        sh = lambda t: t.view(len(order), 12, 64).transpose(0, 1)
+        z = (sh(q) @ sh(k).transpose(1, 2) / 8).softmax(-1) @ sh(v)
+        return a.c_proj(z.transpose(0, 1).reshape(len(order), 768))
+    # The last word sees every word before it, so the causal mask changes nothing for it.
+    with torch.no_grad():
+        A, B = one(" dog bites man again"), one(" man bites dog again")
+        assert len(A) == len(B) == 4
+        data["order"] = {"a": [tok.decode([i]) for i in A], "b": [tok.decode([i]) for i in B]}
+        for key, pos in (("without", False), ("with", True)):
+            a, b = layer0(A, pos)[-1], layer0(B, pos)[-1]
+            data["order"][key] = {"a": r(a[:12].tolist(), 3), "b": r(b[:12].tolist(), 3), "change": r((a - b).norm() / a.norm())}
+            print(f"  dog/man swapped, position={pos}: output of 'again' changes by {data['order'][key]['change']}")
+    save("embeddings", data)
+
+def mlp():
+    """Lecture 6: MLP and residual stream"""
+    ids = tok(SENTENCE, return_tensors="pt").input_ids
+    seen = {"attn": [], "mlp": [], "pre": [], "post": []}
+    hooks = [m for h in g.h for m in (
+        h.attn.register_forward_hook(lambda _, a, o: seen["attn"].append(o[0][0, -1].detach())),
+        h.mlp.register_forward_hook(lambda _, a, o: seen["mlp"].append(o[0, -1].detach())),
+        h.mlp.c_fc.register_forward_hook(lambda _, a, o: seen["pre"].append(o[0].detach())),
+        h.register_forward_hook(lambda _, a, o: seen["post"].append((o[0] if isinstance(o, tuple) else o)[0, -1].detach())),
+    )]
+    with torch.no_grad():
+        out = model(ids)
+        x0 = wte[ids[0, -1]] + wpe[ids.shape[1] - 1]
+        for h in hooks: h.remove()
+        total = x0 + sum(seen["attn"]) + sum(seen["mlp"])
+        err = (total - seen["post"][-1]).norm() / total.norm()
+        lens = []
+        for x in [x0, *seen["post"]]:
+            p = (g.ln_f(x) @ wte.T).softmax(-1)
+            lens.append({"top": tok.decode([int(p.argmax())]), "p": r(p.max()), "tower": r(p[one(" tower")[0]], 5)})
+        assert abs(lens[-1]["tower"] - float(out.logits[0, -1].softmax(-1)[one(" tower")[0]])) < 1e-3
+    pre = seen["pre"][5][-1]
+    count = lambda m: sum(p.numel() for p in m.parameters())
+    params = {"tokens": wte.numel(), "positions": wpe.numel(), "attention": sum(count(h.attn) for h in g.h), "mlp": sum(count(h.mlp) for h in g.h), "norms": sum(count(h.ln_1) + count(h.ln_2) for h in g.h) + count(g.ln_f)}
+    assert sum(params.values()) == count(model)
+    data = {
+        "lens": lens, "pre": r(pre.tolist(), 2), "params": params,
+        "attnNorm": r([v.norm().item() for v in seen["attn"]], 1), "mlpNorm": r([v.norm().item() for v in seen["mlp"]], 1),
+    }
+    save("mlp", data)
+    print("  residual sum error", float(err), "| layer 5 neurons above 0:", round((pre > 0).float().mean().item(), 3), "| all layers, all tokens:", round((torch.stack(seen["pre"]) > 0).float().mean().item(), 3))
+    print("  lens:", [(l["top"], l["p"], l["tower"]) for l in lens], "\n  params", params, sum(params.values()))
+
+def sampling():
+    """Lecture 7: sampling"""
+    prompt = "The robot opened the door and saw"
+    ids = tok(prompt, return_tensors="pt").input_ids
+    with torch.no_grad():
+        logits = model(ids).logits[0, -1]
+        p, i = logits.softmax(-1).sort(descending=True)
+        cum = p.cumsum(0)
+        ranks = sorted({int(round(10 ** (k * math.log10(len(p)) / 119))) for k in range(120)})
+        greedy = model.generate(ids, max_new_tokens=40, do_sample=False, pad_token_id=50256)[0, ids.shape[1]:]
+        texts = []
+        for seed in range(6):
+            torch.manual_seed(seed)
+            s = model.generate(ids, max_new_tokens=40, do_sample=True, top_p=0.9, top_k=0, temperature=1.0, pad_token_id=50256)[0, ids.shape[1]:]
+            texts.append(tok.decode(s))
+    data = {
+        "prompt": prompt, "vocab": len(p), "top": [{"token": tok.decode([int(a)]), "logit": r(logits[a], 3), "p": r(b, 5)} for a, b in zip(i[:40], p[:40])],
+        "curve": [{"rank": k, "p": float(f"{float(p[k - 1]):.3g}")} for k in ranks], "nucleus": {str(q): int((cum < q).sum()) + 1 for q in (0.5, 0.9, 0.95, 0.99)},
+        "greedy": tok.decode(greedy), "sampled": texts,
+    }
+    save("sampling", data)
+    print("  top:", [(t["token"], t["p"]) for t in data["top"][:12]], "\n  nucleus", data["nucleus"], "\n  greedy:", repr(data["greedy"]), *[f"\n  seed {k}: {t!r}" for k, t in enumerate(texts)])
+
+def cache():
+    """Lecture 8: is the cache exact?"""
+    ids = tok(SENTENCE, return_tensors="pt").input_ids
+    with torch.no_grad():
+        full = model(ids).logits[0, -1]
+        past = model(ids[:, :-1], use_cache=True).past_key_values
+        cached = model(ids[:, -1:], past_key_values=past, use_cache=True).logits[0, -1]
+    print("\n== KV cache: largest logit difference with and without it:", float((full - cached).abs().max()))
+
+ALL = [tokens, embeddings, mlp, sampling, cache]
+for part in ALL:
+    if len(sys.argv) < 2 or part.__name__ in sys.argv[1:]:
+        part()

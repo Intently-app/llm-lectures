@@ -23,6 +23,27 @@ describe.each(lessons)('lesson $id', (entry) => {
   });
 });
 
+describe('token data', () => {
+  const d = JSON.parse(readFileSync('public/data/tokens.json', 'utf8'));
+  it('rebuilds the word from the merges, lowest rank first where it can', () => {
+    let parts: string[] = [...d.word.word];
+    for (const s of d.word.steps) {
+      expect([parts[s.at], parts[s.at + 1]]).toEqual([s.a, s.b]);
+      parts = [...parts.slice(0, s.at), s.a + s.b, ...parts.slice(s.at + 2)];
+    }
+    expect(parts).toEqual(d.word.tokens);
+    expect(d.word.steps.map((s: { rank: number }) => s.rank)).toEqual([1, 6, 10, 13, 29, 40, 86, 273, 1379, 3209, 10986]);
+  });
+  it('supports what the narration says', () => {
+    expect(d.vocab).toBe(256 + d.merges + 1);
+    const id = Object.fromEntries(d.sentence.map((t: { text: string; id: number }) => [t.text, t.id]));
+    expect(id).toMatchObject({ ' the': 262, ' climbed': 19952 });
+    expect(d.sentence).toHaveLength(7);
+    expect(d.examples.slice(0, 3).map((e: { ids: number[] }) => e.ids.length)).toEqual([2, 1, 2]);
+    expect(d.languages.map((l: { tokens: number }) => l.tokens)).toEqual([6, 12, 35]);
+  });
+});
+
 describe('GPT-2 data', () => {
   const d = JSON.parse(readFileSync('public/data/gpt2-repeat.json', 'utf8'));
   const T = d.tokens.length;

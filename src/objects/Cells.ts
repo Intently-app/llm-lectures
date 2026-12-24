@@ -18,7 +18,7 @@ export class Cells {
   private readonly right = new THREE.Vector3();
   private readonly up = new THREE.Vector3();
 
-  constructor(parent: THREE.Object3D, n: number, opts: { text?: boolean; plain?: boolean; shadow?: boolean } = {}) {
+  constructor(parent: THREE.Object3D, n: number, opts: { text?: boolean; /** Pixels kept per string, for words instead of numbers. */ slot?: number; plain?: boolean; shadow?: boolean } = {}) {
     this.n = n;
     const geo = opts.plain ? new THREE.BoxGeometry(1, 1, 1) : new RoundedBoxGeometry(1, 1, 1, 3, 0.07);
     const mat = new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0.05 });
@@ -27,7 +27,7 @@ export class Cells {
     this.mesh.frustumCulled = false;
     this.mesh.castShadow = this.mesh.receiveShadow = opts.shadow ?? false;
     parent.add(this.mesh);
-    if (opts.text) { this.text = new TextAtlas(n); parent.add(this.text.mesh); }
+    if (opts.text) { this.text = new TextAtlas(n, opts.slot); parent.add(this.text.mesh); }
     for (let i = 0; i < n; i++) this.hide(i);
   }
 
@@ -39,6 +39,14 @@ export class Cells {
     this.mesh.setMatrixAt(i, this.m);
     this.c.copy(color).multiplyScalar(gain).lerp(BG, dim * 0.86);
     this.mesh.setColorAt(i, this.c);
+  }
+
+  /** A thin bar from `from` to `to`; `grow` 0→1 draws it. */
+  line(i: number, from: THREE.Vector3, to: THREE.Vector3, width: number, color: THREE.Color, grow = 1, dim = 0, gain = 1) {
+    const dir = this.a.copy(to).sub(from), len = dir.length() * grow;
+    if (len < 0.01) { this.hide(i); return; }
+    const q = LINE_Q.setFromUnitVectors(LINE_X, dir.normalize());
+    this.put(i, LINE_P.copy(from).addScaledVector(dir, len / 2), q, len, width, width, color, dim, gain);
   }
 
   hide(i: number) {
@@ -69,6 +77,7 @@ export const valueLift = (camera: THREE.Camera, width: number) => {
   return 0.48 + (width / 2) * Math.min(1.2, Math.max(0, e[9] / Math.max(0.2, e[5])));
 };
 
+const LINE_X = new THREE.Vector3(1, 0, 0), LINE_Q = new THREE.Quaternion(), LINE_P = new THREE.Vector3();
 export const IDENTITY = new THREE.Quaternion();
 
 /** One rule everywhere: brighter means a larger value. The printed number carries the sign. */

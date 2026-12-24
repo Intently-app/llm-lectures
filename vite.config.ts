@@ -1,18 +1,18 @@
+import { execFileSync } from 'node:child_process';
 import { defineConfig, type Plugin } from 'vite';
-import { buildFormulas } from './tools/build-formulas.ts';
 
-/** Rebuilds the formula images when src/lessons/formulas.ts changes. */
+/** Rebuilds the formula images at the start and whenever a lecture's formulas.ts changes. */
 function formulas(): Plugin {
-  const run = async (bust = '') => buildFormulas((await import(new URL(`./src/lessons/formulas.ts${bust}`, import.meta.url).href)).formulas);
+  const run = () => { execFileSync(process.execPath, ['tools/build-formulas.ts'], { cwd: import.meta.dirname, stdio: 'inherit' }); };
   return {
     name: 'formulas',
-    async buildStart() { await run(); },
-    async handleHotUpdate({ file }) { if (file.endsWith('lessons/formulas.ts')) await run(`?${Date.now()}`); },
+    buildStart: run,
+    handleHotUpdate({ file }) { if (file.endsWith('formulas.ts')) run(); },
   };
 }
 
 export default defineConfig({
   base: './',
   plugins: [formulas()],
-  build: { target: 'es2023', chunkSizeWarningLimit: 900 },
+  build: { target: 'es2023', chunkSizeWarningLimit: 1000 },
 });

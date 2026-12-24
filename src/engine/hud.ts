@@ -24,7 +24,7 @@ export class Hud {
     const { steps } = lesson;
     hud.add(textCanvas([{ text: lesson.title, color: theme.mute, weight: 500 }], 26 * SCALE), 0, steps.length, 'left', 456);
     steps.forEach((s, i) => hud.add(textCanvas([{ text: s.title }], 46 * SCALE), i, i + 1, 'left', 402));
-    steps.forEach((s, i) => s.detail && hud.add(textCanvas(s.detail.runs, 31 * SCALE), i, i + 1, 'right', -432, s.detail.at));
+    steps.forEach((s, i) => s.detail && hud.add(textCanvas(s.detail.runs, 31 * SCALE), i, i + 1, s.detail.side ?? 'right', -432, s.detail.at));
     // A formula shared by consecutive steps stays up instead of blinking.
     for (let i = 0; i < steps.length; i++) {
       const id = steps[i].formula;

@@ -10,7 +10,8 @@ See README.md for commands and how to add a lecture.
 - **Anything that belongs in the video is drawn on the canvas** (`Tag`, `TextAtlas`, `Hud`). HTML is only for the
   presenter's panel.
 - **Colours carry meaning across the whole series** (`src/engine/theme.ts`): Q amber, K blue, V pink, scores and
-  attention mint, outputs lime, learned weights violet, invalid red. Formulas use the same colours.
+  attention mint, outputs lime, positions cyan, learned weights violet,
+  invalid red. Formulas use the same colours.
 - **Brighter means larger**, and the printed number carries the sign (`valueColor`).
 - Never show in-between numbers that mean nothing: when a value changes meaning, turn the cell (`flip`) and swap it
   halfway.
@@ -18,7 +19,8 @@ See README.md for commands and how to add a lecture.
 - Framing: title top left, formula bottom left, `detail` bottom right; keep the subject right of centre.
 - `WebGLRenderer` and built-in materials only. three.js still calls `WebGPURenderer` experimental; without custom
   shaders the switch stays small.
-- Every number or claim in `notes` is computed, tested in `tests/`, or measured by `tools/export_gpt2.py`.
+- Every number or claim in `notes` is computed, tested in `tests/`, or measured by `tools/export_gpt2.py`
+  or `tools/export_series.py`.
 
 ## Before saying a scene is done
 

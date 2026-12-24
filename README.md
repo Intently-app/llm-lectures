@@ -2,13 +2,18 @@
 
 3D animated scenes that explain how large language models work, for recording video lectures and later for the web.
 Built with three.js. Everything on screen is computed, not drawn by hand: a small worked example runs live in the
-browser, and the attention patterns in lecture 3 come from the real GPT-2.
+browser, and the numbers about GPT-2 are exported from the real model.
 
 | # | Lecture | Steps |
 |---|---|---|
-| 1 | **Attention, from the inside**: Q, K, V, one dot product, all scores, √dₖ, causal mask, softmax, weighted mix | 15 |
-| 2 | **Inside softmax**: why exponentials, normalising, shift invariance, temperature, masking, vanishing gradient | 11 |
-| 3 | **Many heads, in the real GPT-2**: 768 → 12 × 64, all 144 heads, previous-token and induction heads | 6 |
+| 1 | **From text to tokens**: bytes, merges, how merges are learned, the vocabulary, what tokens cost | 9 |
+| 3 | **Attention, from the inside**: Q, K, V, one dot product, all scores, √dₖ, causal mask, softmax, weighted mix | 15 |
+| 4 | **Inside softmax**: why exponentials, normalising, shift invariance, temperature, masking, vanishing gradient | 11 |
+| 5 | **Many heads, in the real GPT-2**: 768 → 12 × 64, all 144 heads, previous-token and induction heads | 6 |
+
+The order is the way a token travels through the model. Lectures 0 (overview), 2 (embeddings and position), 6 (MLP and
+residual stream), 7 (sampling) and 8 (KV cache) are on their way: see the
+[issues](https://github.com/Intently-app/llm-lectures/issues).
 
 ## Present
 
@@ -50,7 +55,7 @@ jerky.
 ## Add a lecture
 
 1. Copy a folder in `src/lessons/`, and add it to `src/lessons/index.ts`.
-2. Put its formulas in `src/lessons/formulas.ts`. `\cq{Q}` colours a symbol like the query blocks.
+2. Put its formulas in its own `formulas.ts`, and list that file in `src/lessons/formulas.ts`. `\cq{Q}` colours a symbol like the query blocks.
 3. Name the numbers that change (`channels`), then write `steps`: each moves some channels, and may move the camera
    (`shot`) and show a formula.
 4. In `create`, build objects once and return a function that draws them for given channel values.
@@ -59,7 +64,8 @@ jerky.
 `Mat` (a matrix of value blocks), `Matmul` with `Box` (matrix multiplication as a 3D box) and `Cells` (many blocks or
 bars) already cover most of a transformer.
 
-To export another GPT-2 prompt, add it to `tools/export_gpt2.py` and run `uv run tools/export_gpt2.py`.
+The GPT-2 data comes from `tools/export_gpt2.py` (attention patterns) and `tools/export_series.py` (everything else).
+Run one with `uv run tools/export_series.py`; it also prints the facts quoted in the notes.
 
 ## Publish
 

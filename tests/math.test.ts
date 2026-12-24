@@ -1,3 +1,4 @@
+import { corpus, merge, train } from '../src/math/bpe.ts';
 import { describe, expect, it } from 'vitest';
 import { softmax, softmaxJacobian } from '../src/math/linalg.ts';
 import { attend, tokens, V } from '../src/math/toy.ts';
@@ -42,4 +43,13 @@ describe('the worked attention example', () => {
   it('mixes values by those weights', () => {
     expect(Z[4][0]).toBeCloseTo(sum(A[4].map((a, j) => a * V[j][0])), 12);
   });
+});
+
+describe('byte-pair encoding', () => {
+  const rounds = train(corpus, 4);
+  it('merges the most common pair each round', () => {
+    expect(rounds.slice(0, 4).map((r) => [r.pairs[0].a + r.pairs[0].b, r.pairs[0].count])).toEqual([['es', 9], ['est', 9], ['lo', 7], ['low', 7]]);
+    expect(rounds[4].words).toEqual([['low'], ['low', 'e', 'r'], ['n', 'e', 'w', 'est'], ['w', 'i', 'd', 'est']]);
+  });
+  it('merges left to right without overlaps', () => expect(merge(['a', 'a', 'a'], 'a', 'a')).toEqual(['aa', 'a']));
 });

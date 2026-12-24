@@ -10,6 +10,7 @@ export const theme = {
   v: '#f0619a', // values
   s: '#5fe0b7', // scores and attention weights
   z: '#b6e34b', // outputs
+  p: '#56d4f0', // positions
   bad: '#e2574c', // masked, invalid, overflow
 } as const;
 export type Hue = keyof typeof theme;
