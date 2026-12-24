@@ -42,27 +42,27 @@ export const samplingLesson: Lesson = {
     },
     {
       id: 'greedy', title: 'Always take the best?', formula: 'sam.greedy',
-      notes: 'This is called greedy decoding, and this is GPT-2\'s real output. The most likely word at each step does not give the most likely text, and small models soon walk in circles: here it asks the same question again. For a short factual answer greedy is fine; for a story it is not.',
+      notes: 'This is called greedy decoding, and this is GPT-2\'s real output. The most likely word at each step need not give the most likely text, and small models soon walk in circles: here it asks the same question again. For a short factual answer greedy is fine; for a story it is not.',
       shot: { x: TEXT_X, y: 0, z: 0, r: 34, az: -9, el: 5 }, shotDur: 2.8,
       moves: [{ ch: 'greedy', to: 1, at: 1.6, dur: 5, ease: 'linear' }],
       hold: 2.5,
     },
     {
       id: 'temperature', title: 'Temperature', formula: 'sam.temp',
-      notes: 'The same τ as in the softmax lecture, now on all 50,257 scores. At 0.5 the best word gets 50% and the tail almost disappears. At 1.5 all other words together have 88%, and the text falls apart. So temperature alone is a blunt tool: more variety always brings more tail.',
+      notes: 'The same τ as in the softmax lecture, now on all 50,257 scores. At 0.5 the best word gets 50% and the tail almost disappears. At 1.5 all other words together have 88%, so almost nine draws in ten land outside these twelve words. So temperature alone is a blunt tool: more variety always brings more tail.',
       shot: { x: -0.4, y: 2.4, z: 0, r: 41, az: -13, el: 8 }, shotDur: 2.8,
       moves: [{ ch: 'tau', to: 0.5, at: 2.4, dur: 2 }, { ch: 'tau', to: 1.5, at: 5.4, dur: 3 }, { ch: 'tau', to: 1, at: 9.4, dur: 1.4 }],
       hold: 1.5,
     },
     {
       id: 'topk', title: 'Top-k: keep a fixed number', formula: 'sam.topk',
-      notes: 'Keep the k best words, cut the rest, and scale what is left back up to 1. The tail is gone. But the right k depends on the sentence. After "The small robot climbed the old", one word has 96%; here many words are reasonable. One fixed number cannot fit both.',
+      notes: 'Keep the k best words, cut the rest, and scale what is left back up to 1. The tail is gone. But the right k depends on the sentence. Remember the text from the heads lecture, "The small robot climbed the old tower. The small robot climbed the old": there one word has 96%. Here many words are reasonable. One fixed number cannot fit both.',
       moves: [{ ch: 'k', to: 5, at: 0.8, dur: 3 }],
       hold: 2,
     },
     {
       id: 'topp', title: 'Top-p: keep a share', formula: 'sam.topp',
-      notes: 'Also called nucleus sampling. Keep the smallest group of words that together reach the share P. With P = 0.5 that is eight words here. For the tower sentence it would be one. The cut follows how sure the model is. Values around 0.9 to 0.95 are common.',
+      notes: 'Also called nucleus sampling. Keep the smallest group of words that together reach the share P. With P = 0.5 that is eight words here. For the tower text it would be one. The cut follows how sure the model is. Values around 0.9 to 0.95 are common.',
       moves: [{ ch: 'k', to: K_OFF, at: 0, dur: 1 }, { ch: 'p', to: 0.5, at: 1.6, dur: 3.4 }],
       hold: 2,
     },
@@ -185,7 +185,7 @@ export const samplingLesson: Lesson = {
         changed = smooth(Math.abs(ch.tau - 1) * 8 + (K_OFF - ch.k) / 2 + (1 - ch.p) * 40);
         const active = parts.filter(([on]) => on).map(([, t]) => t).join('   ');
         if (active) setting.set([{ text: active, font: fonts.mono, weight: 500 }]);
-        setting.place(p.set(barX(REST) + 1, 7.6, 0), active ? changed * (1 - pointing) : 0, camera, 'right');
+        setting.place(p.set(barX(REST) - 2.1, 7.6, 0), active ? changed * (1 - pointing) : 0, camera, 'right');
       } else {
         for (let i = 0; i <= N; i++) { bars.hide(i); strip.hide(i); names[i]?.place(p, 0, camera); }
         needle.hide(0);

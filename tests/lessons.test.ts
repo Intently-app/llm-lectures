@@ -110,6 +110,8 @@ describe('GPT-2 data', () => {
     const prev = d.attention[4][11], ind = d.attention[5][5];
     for (let t = 1; t < T; t++) expect(prev[t][t - 1]).toBeGreaterThan(0.95);
     expect(d.tokens[ind[T - 1].indexOf(Math.max(...ind[T - 1]))]).toBe(' tower');
+    // Quoted in full in the sampling lecture: with only the second half of this text, ' tower' is not even in the top six.
+    expect(d.tokens.join('')).toBe('The small robot climbed the old tower. The small robot climbed the old');
     expect(d.next[0]).toMatchObject({ token: ' tower' });
     expect(d.next[0].p).toBeCloseTo(0.961, 2);
   });
