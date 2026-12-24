@@ -108,7 +108,10 @@ export const mlpLesson: Lesson = {
     // --- Inside one MLP --------------------------------------------------------------------------------------
     const small = { rows: 32, cols: 24 }, big = { rows: 48, cols: 64 }, S = 0.24;
     const IN_X = -12.6, OUT_X = 13;
-    const input = new Cells(root, 768, { plain: true }), hidden = new Cells(root, 3072, { plain: true }), output = new Cells(root, 768, { plain: true });
+    // 4,608 cells: the group is hidden as a whole, so they cost nothing while the camera is elsewhere.
+    const grids = new THREE.Group();
+    root.add(grids);
+    const input = new Cells(grids, 768, { plain: true }), hidden = new Cells(grids, 3072, { plain: true }), output = new Cells(grids, 768, { plain: true });
     const frame = new Cells(root, 4, { plain: true });
     const top = (v: number[]) => v.map(Math.abs).sort((x, y) => x - y)[Math.floor(v.length * 0.98)];
     const inMax = top(data.input), outMax = top(data.output), post = data.pre.map(gelu), preMax = 2;
@@ -154,7 +157,6 @@ export const mlpLesson: Lesson = {
       }
       cells.commit();
     };
-    let away = false;
 
     return (ch) => {
       const looking = (x: number) => Math.abs(ch['cam.x'] - x) < 42;
@@ -213,13 +215,12 @@ export const mlpLesson: Lesson = {
 
       // --- Inside one MLP --------------------------------------------------------------------------------
       const inside = looking(MLP_X);
-      if (inside || !away) {
-        const k = inside ? 1 : 0;
-        grid(input, small, IN_X, hue.x, ch.inp * k, (i) => data.input[i], inMax);
-        grid(hidden, big, 0, hue.w, ch.wide * k, (i) => lerp(data.pre[i], post[i] * 2 - preMax, ch.act), preMax, (i) => Math.max(0, post[i]) * 1.5 * ch.act);
-        grid(output, small, OUT_X, hue.z, ch.out * k, (i) => data.output[i], outMax);
+      grids.visible = inside;
+      if (inside) {
+        grid(input, small, IN_X, hue.x, ch.inp, (i) => data.input[i], inMax);
+        grid(hidden, big, 0, hue.w, ch.wide, (i) => lerp(data.pre[i], post[i] * 2 - preMax, ch.act), preMax, (i) => Math.max(0, post[i]) * 1.5 * ch.act);
+        grid(output, small, OUT_X, hue.z, ch.out, (i) => data.output[i], outMax);
       }
-      away = !inside;
       for (let s = 0; s < 4; s++) {
         const right = s > 1, up = s & 1 ? 1 : -1, g = inside ? smooth(right ? ch.out * 2 : ch.wide * 2) : 0;
         const x0 = (small.cols / 2) * S, y0 = (small.rows / 2) * S, x1 = (big.cols / 2) * S, y1 = (big.rows / 2) * S;
