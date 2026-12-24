@@ -23,7 +23,7 @@ export const cacheLesson: Lesson = {
   id: 'cache',
   title: 'Why generation is fast: the KV cache',
   summary: 'What is computed twice, why old keys and values can be kept, what that saves, and what it costs.',
-  channels: { chart: 0, big: 0, per: 0, mask: 0, mask5: 0, oldq: 0, cross: 0, pre: 0, users: 0, half: 0, win: 0, rows: 0, saved: 0, kv: 0, add: 0, ask: 0, answer: 0, grid: 0, fill: 0, mem: 0, heads: 0, share: 0 },
+  channels: { hl: 0, counted: 0, chart: 0, big: 0, per: 0, mask: 0, mask5: 0, oldq: 0, cross: 0, pre: 0, users: 0, half: 0, win: 0, rows: 0, saved: 0, kv: 0, add: 0, ask: 0, answer: 0, grid: 0, fill: 0, mem: 0, heads: 0, share: 0 },
   firstShot: { x: -1.2, y: 0, z: 0, r: 41, az: -10, el: 8 },
   steps: [
     {
@@ -35,7 +35,7 @@ export const cacheLesson: Lesson = {
     {
       id: 'waste', title: 'Most of it is repeated', formula: 'kv.naive', drift: -5,
       notes: 'Look at the red blocks. Every one of them was already worked through in the row above, with exactly the same words before it. We wrote ten tokens and paid 55 token passes. Only ten of those were new. The other 45 did work that had already been done once, or many times.',
-      shot: { x: -2.5, y: 0, z: 0, r: 37, az: -4, el: 7 }, shotDur: 12,
+      shot: { x: -2.5, y: 0, z: 0, r: 41, az: -4, el: 7 }, shotDur: 12,
       moves: [],
     },
     {
@@ -46,7 +46,7 @@ export const cacheLesson: Lesson = {
     },
     {
       id: 'long', title: 'A thousand tokens', formula: 'kv.naive', drift: -5,
-      notes: 'Carry on to a thousand tokens, which is a few pages of text, and the total is just over half a million token passes. Each pass goes through every layer of the model. Nobody could chat with a model that worked like this. So the question is: what can we keep from one run to the next?',
+      notes: 'Carry on to a thousand tokens, which is a few pages of text, and the total is just over half a million token passes. Each pass goes through every layer of the model. Chatting with a model that worked like this would be painfully slow. So the question is: what can we keep from one run to the next?',
       shot: { x: COUNT_X, y: 0.8, z: 0, r: 41, az: -16, el: 11 }, shotDur: 3,
       moves: [{ ch: 'big', to: 1, at: 4, dur: 1.5 }],
     },
@@ -60,11 +60,11 @@ export const cacheLesson: Lesson = {
       id: 'mask5', title: 'A new token changes nothing above it', formula: 'kv.mask', drift: -5,
       notes: 'Now add the fifth token, "it". A new row and a new column appear. The new row is the only one with new numbers. The new column is all zeros for the earlier tokens, because they are not allowed to look at it. So the first four rows are exactly what they were, and so is everything computed from them, in every layer.',
       shot: { x: MASK_X - 1.5, y: 0, z: 0, r: 30, az: -12, el: 9 }, shotDur: 2,
-      moves: [{ ch: 'mask5', to: 1, at: 5, dur: 2 }],
+      moves: [{ ch: 'mask5', to: 1, at: 5, dur: 2 }, { ch: 'hl', to: 1, at: 15.5, dur: 4 }],
     },
     {
       id: 'keys', title: 'Keys and values of the old tokens', formula: 'kv.same', drift: 5,
-      notes: 'Each token makes a key, which says what it has to offer, and a value, which is what it passes on. Here are K and V for the first four tokens. They were computed in earlier runs. Since those tokens have not changed, neither have these numbers.',
+      notes: 'Each token makes a key, which says what it has to offer, and a value, which is what it passes on. Here are K and V for the first four tokens. They were computed in earlier runs. Each one depends only on its own token and those before it, so a new token cannot change them.',
       shot: { x: KV_X - 1.2, y: 0.5, z: 0, r: 31, az: -13, el: 8 }, shotDur: 2.8,
       moves: [{ ch: 'kv', to: 1, at: 2, dur: 3, ease: 'linear' }],
     },
@@ -88,7 +88,7 @@ export const cacheLesson: Lesson = {
     },
     {
       id: 'weights', title: 'Five weights', formula: 'kv.step', drift: 5,
-      notes: 'Softmax turns the five numbers into five weights that add to 1. These are the same numbers as the last row in the attention lecture: 0.66 on "robot". That is the word "it" refers to, in our hand made example. The thick line will carry most.',
+      notes: 'Softmax turns the five numbers into five weights that add to 1. These are the same numbers as the last row in the attention lecture: 0.66 on "robot". That is the word "it" refers to, in our hand made example. So most of the result will be taken from it.',
       shot: { x: KV_X - 1.2, y: -0.3, z: 0, r: 36, az: -6, el: 8 }, shotDur: 2.4,
       moves: [{ ch: 'ask', to: 1, at: 1, dur: 4, ease: 'linear' }],
     },
@@ -132,22 +132,22 @@ export const cacheLesson: Lesson = {
       id: 'count', title: 'Count the numbers', formula: 'kv.size', drift: -5,
       notes: 'For GPT-2 small: keys and values, times 12 layers, times 12 heads, times 64 numbers each. That is 18,432 numbers for every single token. In 16-bit numbers it is 36 KiB per token, and at the full 1,024 tokens it is 36 MiB. Small. But larger models are another matter.',
       shot: { x: GROW_X - 1.5, y: -0.4, z: 0, r: 54, az: -24, el: 20 }, shotDur: 3,
-      moves: [],
+      moves: [{ ch: 'counted', to: 1, at: 7, dur: 1 }],
     },
     {
       id: 'memory', title: 'The price is memory', formula: 'kv.size', drift: 5,
       notes: 'Llama 3 with 8 billion parameters needs 1 GiB for a full context of 8,192 tokens. It has more layers, wider heads and a longer context, and each of those multiplies the size. The blue half of each block is the keys, the pink half the values.',
       shot: { x: MEM_X - 1.8, y: 2.6, z: 0, r: 40, az: -13, el: 9 }, shotDur: 2.8,
-      moves: [{ ch: 'mem', to: 0.65, at: 2, dur: 4, ease: 'linear' }],
+      moves: [{ ch: 'counted', to: 0, at: 0, dur: 0.5 }, { ch: 'mem', to: 2, at: 2, dur: 4, ease: 'linear' }],
     },
     {
       id: 'longctx', title: 'Long context, large cache', formula: 'kv.size', drift: -5,
       notes: 'Version 3.1 allows 131,072 tokens. That is 16 times longer, so the cache is 16 times larger: 16 GiB, for one conversation. It is more than the weights of the model themselves, which take 15 GiB in the same 16-bit numbers. Ten such conversations at once would need 160 GiB.',
       shot: { x: MEM_X - 1, y: 3, z: 0, r: 39, az: -7, el: 8 }, shotDur: 3,
-      moves: [{ ch: 'mem', to: 1, at: 1, dur: 3, ease: 'linear' }, { ch: 'users', to: 1, at: 14, dur: 1.2 }],
+      moves: [{ ch: 'mem', to: 4, at: 1, dur: 3, ease: 'linear' }, { ch: 'users', to: 1, at: 14, dur: 1.2 }],
     },
     {
-      id: 'halve', title: 'Store smaller numbers', formula: 'kv.size', drift: 5,
+      id: 'halve', title: 'Store smaller numbers', formula: 'kv.size8', drift: 5,
       notes: 'So people shrink it. The simplest way is to store each number in 8 bits and not 16. The cache is then half the size: 8 GiB for the long context. It is no longer exact, because the numbers are rounded, so it takes some care to keep the quality.',
       shot: { x: MEM_X - 1.8, y: 2.6, z: 0, r: 40, az: -13, el: 9 }, shotDur: 2,
       moves: [{ ch: 'users', to: 0, at: 0, dur: 0.6 }, { ch: 'half', to: 1, at: 6, dur: 2.5 }],
@@ -159,7 +159,7 @@ export const cacheLesson: Lesson = {
       moves: [{ ch: 'half', to: 0, at: 0, dur: 0.5 }, { ch: 'win', to: 1, at: 4, dur: 4 }],
     },
     {
-      id: 'heads', title: 'Thirty two heads that ask', formula: 'kv.size', drift: 5,
+      id: 'heads', title: 'Thirty-two heads that ask', formula: 'kv.size', drift: 5,
       notes: 'A third way changes the model itself. Llama 3 has 32 query heads, in amber. If each had its own key and value head, the drawers below, the cache for 8,192 tokens would need 4 GiB.',
       shot: { x: SHARE_X - 0.6, y: 0.4, z: 0, r: 40, az: -10, el: 8 }, shotDur: 2.8,
       moves: [{ ch: 'win', to: 0, at: 0, dur: 0.5 }, { ch: 'heads', to: 1, at: 2, dur: 3, ease: 'linear' }],
@@ -290,15 +290,15 @@ export const cacheLesson: Lesson = {
       chart.commit();
       const told2 = inCount * smooth(ch.chart * 3), x0 = COUNT_X - 12.4;
       lengthAxis.place(p.set(COUNT_X, -1.9, 1), told2, camera);
-      without.place(p.set(x0, 6.4, 0), told2 * (1 - per), camera, 'left');
-      wanted.place(p.set(x0, 5.2, 0), told2 * (1 - per), camera, 'left');
-      perName.place(p.set(x0, 6.4, 0), inCount * per, camera, 'left');
+      without.place(p.set(x0, 5.9, 0), told2 * (1 - smooth(per * 2)), camera, 'left');
+      wanted.place(p.set(x0, 4.7, 0), told2 * (1 - smooth(per * 2)), camera, 'left');
+      perName.place(p.set(x0, 5.9, 0), inCount * smooth(per * 2 - 1), camera, 'left');
       thousand.place(p.set(x0, -3.5, 0), inCount * smooth(ch.big), camera, 'left');
 
       // --- The mask -----------------------------------------------------------------------------------
       const inMask = looking(MASK_X) ? 1 : 0, grid = flat({ x: MASK_X, y: 0, z: 0 }, tokens.length, tokens.length, 1.3);
       const seenAt = (r: number, k: number) => inMask * (r < LAST && k < LAST ? stagger(ch.mask, r, LAST, 0.6) : smooth(ch.mask5));
-      maskMat.update({ from: grid, shape: `${ch.mask5 < 0.5 ? LAST : tokens.length} × ${ch.mask5 < 0.5 ? LAST : tokens.length}`, cellShow: seenAt, unsigned: () => true, dim: (r, k) => (k > r ? 0.75 : 0), glow: (r) => (r === LAST ? Math.sin(Math.PI * clamp01(ch.mask5)) : 0) }, camera);
+      maskMat.update({ from: grid, shape: `${ch.mask5 < 0.5 ? LAST : tokens.length} × ${ch.mask5 < 0.5 ? LAST : tokens.length}`, cellShow: seenAt, unsigned: () => true, dim: (r, k) => (k > r ? 0.75 : 0), glow: (r) => Math.sin(Math.PI * clamp01(r === LAST ? ch.mask5 : ch.hl)) * (r === LAST ? 1 : 1.6) }, camera);
       maskRows.update((r, o) => { grid.at(r, 0, o); o.x -= 1.1; return o; }, inMask * smooth(ch.mask * 3), camera, 'right', (r) => (r < LAST ? 1 : smooth(ch.mask5)));
 
       // --- Keys and values ----------------------------------------------------------------------------
@@ -316,7 +316,7 @@ export const cacheLesson: Lesson = {
       wMat.update({ from: flat({ x: KV_X + kvCenter.w, y: 0, z: 0 }, T, 1, 1.25), cellShow: (r) => weigh(r), unsigned: () => true }, camera);
       zMat.update({ from: single(kvCenter.z, DK), cellShow: (_, k) => smooth((answer - 0.45 - k * 0.12) * 5) }, camera);
       for (let r = 0; r < T; r++) {
-        const y = (2 - r) * 1.25, f = smooth((ask - 0.2 - r * 0.07) * 5), g = smooth((answer - r * 0.05) * 3);
+        const y = (2 - r) * 1.25, f = smooth((ask - 0.04 - r * 0.05) * 5), g = smooth((answer - r * 0.05) * 3);
         fans.line(r, a.set(KV_X + kvCenter.q + 2, 0, 0).clone(), b.set(KV_X + kvCenter.k - 5.3, y, 0).clone(), 0.05, hue.q, f, 0.35);
         fans.line(T + r, a.set(KV_X + kvCenter.v + 2, y, 0).clone(), b.set(KV_X + kvCenter.z - 2, 0, 0).clone(), 0.03 + 0.16 * row[r], hue.s, g, 0.2);
       }
@@ -345,7 +345,8 @@ export const cacheLesson: Lesson = {
       }
       rack.commit();
       const used = Math.round(Math.min(ch.fill * GPT2.tokens, lerp(GPT2.tokens, GPT2.tokens / 4, smooth(ch.win))));
-      if (inGrid) growNames[2].set([{ text: `${ch.win > 0.5 ? 'last ' : ''}${used.toLocaleString('en-US')} tokens`, color: theme.p, font: fonts.mono }, { text: `   ${fmt(cacheBytes({ ...GPT2, tokens: used }) / MiB, 0)} MiB`, font: fonts.mono }]);
+      if (inGrid && ch.counted > 0.5) growNames[2].set([{ text: '18,432 numbers per token', font: fonts.mono }, { text: `  × ${used.toLocaleString('en-US')} tokens`, color: theme.p, font: fonts.mono }, { text: `  = ${fmt(cacheBytes({ ...GPT2, tokens: used }) / MiB, 0)} MiB`, font: fonts.mono }]);
+      else if (inGrid) growNames[2].set([{ text: `${ch.win > 0.5 ? 'last ' : ''}${used.toLocaleString('en-US')} tokens`, color: theme.p, font: fonts.mono }, { text: `   ${fmt(cacheBytes({ ...GPT2, tokens: used }) / MiB, 0)} MiB`, font: fonts.mono }]);
       growNames[0].place(p.set(GROW_X - LEN / 2 - 0.4, 0, -7.4), inGrid * smooth(ch.grid * 2 - 1), camera, 'right');
       growNames[1].place(p.set(GROW_X - LEN / 2 - 0.6, -6.3, 0), inGrid * smooth(ch.grid * 2 - 1), camera, 'right');
       growNames[2].place(p.set(GROW_X + 5, 7.9, 0), inGrid * smooth(ch.grid * 2 - 1), camera);
@@ -354,7 +355,7 @@ export const cacheLesson: Lesson = {
       const inMem = looking(MEM_X) ? 1 : 0;
       costs.forEach((k, n) => {
         const weights = n === 3, bytes = weights ? k.bytes : k.bytes * lerp(1, 0.5, smooth(ch.half));
-        const on = inMem * stagger(ch.mem, n, costs.length), x = MEM_X + (n - 1.5) * 5.4, h = Math.max(0.06, (bytes / GiB) * UP) * on;
+        const on = inMem * smooth(ch.mem - n), x = MEM_X + (n - 1.5) * 5.4, h = Math.max(0.06, (bytes / GiB) * UP) * on;
         for (let kv = 0; kv < 2; kv++) {
           if (on < 0.002) { memory.hide(n * 2 + kv); continue; }
           memory.put(n * 2 + kv, p.set(x, weights ? h / 2 : h * (kv ? 0.75 : 0.25), 0), IDENTITY, weights && kv ? 0 : 2.5, weights ? h : h / 2, 2.5, weights ? hue.w : kv ? hue.v : hue.k, 0, 0.9);
