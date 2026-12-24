@@ -62,7 +62,7 @@ export const tokensLesson: Lesson = {
     },
     {
       id: 'learn', title: 'Count, merge, repeat', formula: 'tok.train',
-      notes: 'The most common pair is e-s: 6 times in "newest", 3 in "widest". It becomes one symbol, and we count again. After four rounds we have "est" and "low": useful pieces, found by counting alone. GPT-2 did this 50,000 times.',
+      notes: 'Two pairs lead with nine each: e-s and s-t. We take the first, e-s: 6 times in "newest", 3 in "widest". It becomes one symbol, and we count again. After four rounds we have "est" and "low": useful pieces, found by counting alone. GPT-2 did this 50,000 times.',
       moves: Array.from({ length: ROUNDS }, (_, i) => ({ ch: 'round', to: i + 1, at: 0.8 + i * 2.6, dur: 1.5 })),
       hold: 2,
     },
