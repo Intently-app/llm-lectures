@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { Timeline } from '../src/engine/timeline.ts';
 import { formulas } from '../src/lessons/formulas.ts';
+import { gelu } from '../src/math/linalg.ts';
 import { lessons } from '../src/lessons/index.ts';
 
 describe.each(lessons)('lesson $id', (entry) => {
@@ -56,6 +57,22 @@ describe('embedding data', () => {
     expect(d.order.without.change).toBe(0);
     expect(d.order.without.a).toEqual(d.order.without.b);
     expect(d.order.with.change).toBeCloseTo(0.075, 2);
+  });
+});
+
+describe('MLP data', () => {
+  const d = JSON.parse(readFileSync('public/data/mlp.json', 'utf8'));
+  it('supports what the narration says', () => {
+    expect([d.input.length, d.pre.length, d.output.length]).toEqual([768, 3072, 768]);
+    expect(d.sumError).toBeLessThan(1e-7);
+    expect(d.pre.filter((v: number) => gelu(v) > 0).length / 3072).toBeCloseTo(0.14, 2);
+    expect(d.active).toBeCloseTo(0.16, 2);
+    expect(d.lens.map((l: { top: string }) => l.top)).toEqual([...Array(3).fill(' old'), ' fashioned', 'est', 'est', ' fashioned', ' fashioned', ...Array(5).fill(' tower')]);
+    const total = Object.values<number>(d.params).reduce((a, b) => a + b, 0);
+    expect(total).toBe(124439808);
+    expect(d.params.mlp / total).toBeCloseTo(0.46, 2);
+    expect(d.params.tokens / total).toBeCloseTo(0.31, 2);
+    expect(d.params.mlp / d.params.attention).toBeCloseTo(2, 2);
   });
 });
 
