@@ -1,5 +1,6 @@
 import { corpus, merge, train } from '../src/math/bpe.ts';
 import { period, rotate, selfScore, thetas } from '../src/math/rope.ts';
+import { cacheBytes, naivePasses, LLAMA3_8B, GPT2 } from '../src/math/cache.ts';
 import { choose, draw } from '../src/math/sampling.ts';
 import { describe, expect, it } from 'vitest';
 import { softmax, softmaxJacobian } from '../src/math/linalg.ts';
@@ -93,5 +94,22 @@ describe('sampling', () => {
   });
   it('draws by laying the probabilities end to end', () => {
     expect([0, 0.49, 0.5, 0.79, 0.8, 0.999].map((u) => draw([0.5, 0.3, 0.2], u))).toEqual([0, 0, 1, 1, 2, 2]);
+  });
+});
+
+describe('KV cache', () => {
+  const GiB = 2 ** 30;
+  it('matches the sizes quoted in the notes', () => {
+    expect(naivePasses(12)).toBe(78);
+    expect(cacheBytes(GPT2) / 2 ** 20).toBe(36);
+    expect(cacheBytes(LLAMA3_8B) / GiB).toBe(1);
+    expect(cacheBytes({ ...LLAMA3_8B, tokens: 131072 }) / GiB).toBe(16);
+    expect(cacheBytes({ ...LLAMA3_8B, kvHeads: 32 }) / GiB).toBe(4);
+    expect(cacheBytes({ ...LLAMA3_8B, kvHeads: 1 }) / GiB).toBe(0.125);
+    expect((LLAMA3_8B.params * 2) / GiB).toBeCloseTo(15, 0);
+  });
+  it('counts the parameters of Llama 3 8B from its published sizes', () => {
+    const d = 4096, layer = 2 * d * d + 2 * d * 1024 + 3 * d * 14336 + 2 * d;
+    expect(2 * 128256 * d + 32 * layer + d).toBe(LLAMA3_8B.params);
   });
 });

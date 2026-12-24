@@ -9,4 +9,5 @@ export const lessons: Array<{ n: number; id: string; title: string; load: () => 
   { n: 5, id: 'heads', title: 'Many heads, in the real GPT-2', load: async () => (await import('./heads/index.ts')).heads },
   { n: 6, id: 'mlp', title: 'The MLP and the residual stream', load: async () => (await import('./mlp/index.ts')).mlpLesson },
   { n: 7, id: 'sampling', title: 'Choosing the next word', load: async () => (await import('./sampling/index.ts')).samplingLesson },
+  { n: 8, id: 'cache', title: 'Why generation is fast: the KV cache', load: async () => (await import('./cache/index.ts')).cacheLesson },
 ];

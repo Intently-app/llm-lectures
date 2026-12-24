@@ -13,8 +13,9 @@ browser, and the numbers about GPT-2 are exported from the real model.
 | 5 | **Many heads, in the real GPT-2**: 768 → 12 × 64, all 144 heads, previous-token and induction heads | 6 |
 | 6 | **The MLP and the residual stream**: 24 additions to one vector, 768 → 3,072 → 768, GELU, the logit lens, parameters | 8 |
 | 7 | **Choosing the next word**: the long tail, greedy loops, temperature, top-k, top-p, the random draw | 8 |
+| 8 | **Why generation is fast: the KV cache**: repeated work, why keys and values can be kept, memory, shared heads | 7 |
 
-The order is the way a token travels through the model. Lectures 0 (overview) and 8 (KV cache) are on their way: see the [issues](https://github.com/Intently-app/llm-lectures/issues).
+The order is the way a token travels through the model. Lecture 0 (the overview) is on its way: see the [issues](https://github.com/Intently-app/llm-lectures/issues).
 
 ## Present
 
