@@ -92,7 +92,7 @@ def embeddings():
         "nearest": [{"token": tok.decode([int(i)]), "cos": r(v, 3)} for v, i in list(zip(*near))[1:]],
         "tokens": [tok.decode([i]) for i in ids], "ids": ids,
         "wte": r(wte[ids][:, :24].tolist(), 3), "wpe": r(wpe[:len(ids), :24].tolist(), 3),
-        "positions": r(W3[::4].tolist(), 3), "positionVariance": r(evp.tolist(), 3), "wordVariance": r(ev.tolist(), 3),
+        "sameGroup": r(same), "positions": r(W3[::4].tolist(), 3), "positionVariance": r(evp.tolist(), 3), "wordVariance": r(ev.tolist(), 3),
     }
     print("  nearest neighbour in the same group:", round(same, 2), "| word variance", data["wordVariance"], "| position variance", data["positionVariance"])
     print("  near robot:", data["nearest"], "\n  mean |wte|", round(wte.norm(dim=1).mean().item(), 2), "mean |wpe|", round(wpe.norm(dim=1).mean().item(), 2))
@@ -118,11 +118,11 @@ def embeddings():
 def mlp():
     """Lecture 6: MLP and residual stream"""
     ids = tok(SENTENCE, return_tensors="pt").input_ids
-    seen = {"attn": [], "mlp": [], "pre": [], "post": []}
+    seen = {"attn": [], "mlp": [], "in": [], "pre": [], "post": []}
     hooks = [m for h in g.h for m in (
         h.attn.register_forward_hook(lambda _, a, o: seen["attn"].append(o[0][0, -1].detach())),
         h.mlp.register_forward_hook(lambda _, a, o: seen["mlp"].append(o[0, -1].detach())),
-        h.mlp.c_fc.register_forward_hook(lambda _, a, o: seen["pre"].append(o[0].detach())),
+        h.mlp.c_fc.register_forward_hook(lambda _, a, o: (seen["in"].append(a[0][0, -1].detach()), seen["pre"].append(o[0].detach()), None)[-1]),
         h.register_forward_hook(lambda _, a, o: seen["post"].append((o[0] if isinstance(o, tuple) else o)[0, -1].detach())),
     )]
     with torch.no_grad():
@@ -141,8 +141,9 @@ def mlp():
     params = {"tokens": wte.numel(), "positions": wpe.numel(), "attention": sum(count(h.attn) for h in g.h), "mlp": sum(count(h.mlp) for h in g.h), "norms": sum(count(h.ln_1) + count(h.ln_2) for h in g.h) + count(g.ln_f)}
     assert sum(params.values()) == count(model)
     data = {
-        "lens": lens, "pre": r(pre.tolist(), 2), "params": params,
+        "lens": lens, "input": r(seen["in"][5].tolist(), 2), "pre": r(pre.tolist(), 2), "output": r(seen["mlp"][5].tolist(), 2), "params": params,
         "attnNorm": r([v.norm().item() for v in seen["attn"]], 1), "mlpNorm": r([v.norm().item() for v in seen["mlp"]], 1),
+        "streamNorm": r([x0.norm().item(), *[v.norm().item() for v in seen["post"]]], 1), "sumError": float(err), "active": r((torch.stack(seen["pre"]) > 0).float().mean()),
     }
     save("mlp", data)
     print("  residual sum error", float(err), "| layer 5 neurons above 0:", round((pre > 0).float().mean().item(), 3), "| all layers, all tokens:", round((torch.stack(seen["pre"]) > 0).float().mean().item(), 3))

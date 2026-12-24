@@ -7,12 +7,13 @@ browser, and the numbers about GPT-2 are exported from the real model.
 | # | Lecture | Steps |
 |---|---|---|
 | 1 | **From text to tokens**: bytes, merges, how merges are learned, the vocabulary, what tokens cost | 9 |
+| 2 | **Embeddings and position**: the token table, neighbours, why order needs help, GPT-2's learned positions, RoPE | 11 |
 | 3 | **Attention, from the inside**: Q, K, V, one dot product, all scores, √dₖ, causal mask, softmax, weighted mix | 15 |
 | 4 | **Inside softmax**: why exponentials, normalising, shift invariance, temperature, masking, vanishing gradient | 11 |
 | 5 | **Many heads, in the real GPT-2**: 768 → 12 × 64, all 144 heads, previous-token and induction heads | 6 |
 
-The order is the way a token travels through the model. Lectures 0 (overview), 2 (embeddings and position), 6 (MLP and
-residual stream), 7 (sampling) and 8 (KV cache) are on their way: see the
+The order is the way a token travels through the model. Lectures 0 (overview), 6 (MLP and residual stream), 7
+(sampling) and 8 (KV cache) are on their way: see the
 [issues](https://github.com/Intently-app/llm-lectures/issues).
 
 ## Present

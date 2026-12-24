@@ -3,6 +3,7 @@ import type { Lesson } from '../engine/lesson.ts';
 /** The series, in order: the way a token travels through the model. Each lecture loads only when it is opened. */
 export const lessons: Array<{ n: number; id: string; title: string; load: () => Promise<Lesson> }> = [
   { n: 1, id: 'tokens', title: 'From text to tokens', load: async () => (await import('./tokens/index.ts')).tokensLesson },
+  { n: 2, id: 'embeddings', title: 'Embeddings and position', load: async () => (await import('./embeddings/index.ts')).embeddingsLesson },
   { n: 3, id: 'attention', title: 'Attention, from the inside', load: async () => (await import('./attention/index.ts')).attention },
   { n: 4, id: 'softmax', title: 'Inside softmax', load: async () => (await import('./softmax/index.ts')).softmaxLesson },
   { n: 5, id: 'heads', title: 'Many heads, in the real GPT-2', load: async () => (await import('./heads/index.ts')).heads },

@@ -44,6 +44,21 @@ describe('token data', () => {
   });
 });
 
+describe('embedding data', () => {
+  const d = JSON.parse(readFileSync('public/data/embeddings.json', 'utf8'));
+  const total = (v: number[]) => v.reduce((a, b) => a + b, 0);
+  it('supports what the narration says', () => {
+    expect(d.words).toHaveLength(60);
+    expect(d.sameGroup).toBe(1);
+    expect(total(d.wordVariance)).toBeCloseTo(0.28, 2);
+    expect(total(d.positionVariance)).toBeCloseTo(0.9, 2);
+    expect(d.nearest.slice(0, 3).map((t: { token: string }) => t.token)).toEqual([' robots', ' robotic', ' Robot']);
+    expect(d.order.without.change).toBe(0);
+    expect(d.order.without.a).toEqual(d.order.without.b);
+    expect(d.order.with.change).toBeCloseTo(0.075, 2);
+  });
+});
+
 describe('GPT-2 data', () => {
   const d = JSON.parse(readFileSync('public/data/gpt2-repeat.json', 'utf8'));
   const T = d.tokens.length;
