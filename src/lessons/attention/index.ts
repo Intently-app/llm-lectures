@@ -43,13 +43,13 @@ export const attention: Lesson = {
       moves: [{ ch: 'arcs', to: 0, at: 0, dur: 0.6 }, { ch: 'x', to: 1, at: 0.2, dur: 1.8, ease: 'linear' }],
     },
     {
-      id: 'project', drift: 7, title: 'Three learned views of the same X', formula: 'attn.proj',
-      notes: 'From these vectors the model makes three new ones for every token: a query, a key and a value. Each comes from multiplying X by its own table of learned weights. These three tables, and an output table that we meet later, are everything attention learns. Read each box as: left wall times roof gives the front.',
+      id: 'project', drift: -7, title: 'Three learned views of the same X', formula: 'attn.proj',
+      notes: 'From these vectors the model makes three new ones for every token: a query, a key and a value. Each comes from multiplying X by its own table of learned weights. These three tables, and an output table that we meet later, are almost everything attention learns. Read each box as: left wall times roof gives the front.',
       shot: { x: -1.4, y: 0.2, z: 0, r: 41, az: -25, el: 21 }, shotDur: 2.4,
       moves: [{ ch: 'split', to: 1, at: 0.2, dur: 2.2 }, { ch: 'w', to: 1, at: 1.8, dur: 1.4, ease: 'linear' }],
     },
     {
-      id: 'project-one', drift: -7, title: 'One number of Q', formula: 'attn.projOne',
+      id: 'project-one', drift: -3, title: 'One number of Q', formula: 'attn.projOne',
       notes: 'Take one number. The row for it comes in from the left, and one column of the query weights comes down from the roof. They meet at four points, one for each number in the embedding. Multiply at each meeting point, then add the four products along the depth. That sum is one entry of Q.',
       detail: { at: 6.2, runs: dotProductRuns(X[IT], WQ.map((r) => r[0]), theme.x, theme.w, theme.mute) },
       shot: { x: -11, y: 0.7, z: 0, r: 27, az: -25, el: 22 },
@@ -75,9 +75,9 @@ export const attention: Lesson = {
       ],
     },
     {
-      id: 'roles', drift: 7, title: 'Query, key and value', formula: 'attn.proj',
+      id: 'roles', drift: -3, title: 'Query, key and value', formula: 'attn.proj',
       notes: 'What are the three for? Think of a search. The query is what a token is looking for: it might be looking for a thing it can refer to. The key is what a token offers to others: robot offers itself as a thing. The value is what a token passes on once it is chosen. These meanings are a picture to think with; the model only learns whatever numbers work.',
-      shot: { x: -1.2, y: 0.2, z: 0, r: 38, az: -12, el: 14 }, shotDur: 22,
+      shot: { x: -1.2, y: 0.2, z: 0, r: 38, az: -28, el: 14 }, shotDur: 22,
       moves: [{ ch: 'role', to: 0, at: 0, dur: 0.1 }, { ch: 'roles', to: 1, at: 3, dur: 0.8 }, { ch: 'role', to: 1, at: 11, dur: 1 }, { ch: 'role', to: 2, at: 18, dur: 1 }],
     },
     {
@@ -127,7 +127,7 @@ export const attention: Lesson = {
     },
     {
       id: 'softmax', drift: 7, title: 'Softmax, one row at a time', formula: 'attn.soft',
-      notes: 'Now softmax, one row at a time, through the funnel from the map. It turns scores into shares: every number is positive and each row adds up to exactly 1. The minus infinities become zeros. Be careful to do this along the rows. Doing it along the columns is a common mistake, and the code still runs.',
+      notes: 'Now softmax, one row at a time, through the funnel from the map. It turns scores into shares: every number lies between 0 and 1, and each row adds up to exactly 1. The minus infinities become zeros. Be careful to do this along the rows. Doing it along the columns is a common mistake, and the code still runs.',
       shot: { x: -1.7, y: 0.05, z: 3.6, r: 20.5, az: -24, el: 13 },
       moves: [{ ch: 'soft', to: 1, at: 0.6, dur: 3, ease: 'linear' }],
     },
@@ -153,7 +153,7 @@ export const attention: Lesson = {
       id: 'looks', drift: 7, title: 'Every token looks back',
       notes: 'Here are the same weights drawn on the sentence, one word at a time. The can only see itself. Robot splits its attention between the and itself. Stopped looks mostly at robot, which is the thing that stopped. Because looks most at stopped. And it looks at robot. Every row of the square is one of these pictures.',
       shot: { x: ARCS_X - 1, y: 1, z: 0, r: 35, az: 0, el: 6 }, shotDur: 3,
-      moves: [{ ch: 'known', to: 1, at: 0, dur: 0.1 }, { ch: 'link', to: 1, at: 0, dur: 0.1 }, { ch: 'who', to: 0, at: 0, dur: 0.1 }, { ch: 'arcs', to: 1, at: 1.5, dur: 1.5 }, { ch: 'who', to: 1, at: 6, dur: 1, ease: 'linear' }, { ch: 'who', to: 2, at: 11, dur: 1, ease: 'linear' }, { ch: 'who', to: 3, at: 17, dur: 1, ease: 'linear' }, { ch: 'who', to: 4, at: 21, dur: 1, ease: 'linear' }],
+      moves: [{ ch: 'known', to: 1, at: 0, dur: 0.1 }, { ch: 'link', to: 1, at: 0, dur: 0.1 }, { ch: 'who', to: 0, at: 0, dur: 0.1 }, { ch: 'arcs', to: 1, at: 1.5, dur: 1.5 }, { ch: 'who', to: 1, at: 8, dur: 1, ease: 'linear' }, { ch: 'who', to: 2, at: 11.5, dur: 1, ease: 'linear' }, { ch: 'who', to: 3, at: 16, dur: 1, ease: 'linear' }, { ch: 'who', to: 4, at: 18.3, dur: 1, ease: 'linear' }],
     },
     {
       id: 'to-mix', drift: -7, title: 'Now the values', formula: 'attn.mix',
@@ -173,15 +173,15 @@ export const attention: Lesson = {
       moves: [{ ch: 'weigh', to: 0, dur: 0.6 }, { ch: 'row', to: 0, dur: 0.6 }, { ch: 'mix', to: 1, at: 0.7, dur: 4.4, ease: 'linear' }],
     },
     {
-      id: 'full', drift: 7, title: 'The whole operation', formula: 'attn.full',
+      id: 'full', drift: -7, title: 'The whole operation', formula: 'attn.full',
       notes: 'Here is the whole operation in one view. Two matrix products with a softmax between them. The first product decides where to look. The softmax turns that into shares. The second product fetches what is there. Everything else in attention is bookkeeping around these three moves.',
       shot: { x: 7.6, y: -0.2, z: 0, r: 42, az: -23, el: 19 }, shotDur: 3,
       moves: [{ ch: 'away', to: 0, at: 0.8, dur: 1.6 }],
     },
     {
       id: 'recap', drift: -7, title: 'Attention in one sentence',
-      notes: 'In one sentence: each word asks a question, every earlier word offers an answer, and the word takes a mix of values in proportion to how well the answers match. A real model does this with many heads side by side, which is lecture five. But first, the next lecture opens up the softmax, the funnel in the middle.',
-      shot: { x: ARCS_X - 1, y: 1, z: 0, r: 33, az: -9, el: 9 }, shotDur: 22,
+      notes: 'In one sentence: each word asks a question, every earlier word, and the word itself, offers an answer, and the word takes a mix of values in proportion to how well the answers match. A real model does this with many heads side by side, which is lecture five. But first, the next lecture opens up the softmax, the funnel in the middle.',
+      shot: { x: ARCS_X - 1, y: 1, z: 0, r: 33, az: -9, el: 9 }, shotDur: 3,
       moves: [{ ch: 'known', to: 1, at: 0, dur: 0.1 }, { ch: 'link', to: 1, at: 0, dur: 0.1 }, { ch: 'who', to: 4, at: 0, dur: 0.1 }, { ch: 'arcs', to: 1, at: 2, dur: 2 }, { ch: 'link', to: 0, at: 8, dur: 2 }, { ch: 'link', to: 1, at: 11, dur: 7, ease: 'linear' }],
     },
   ],
@@ -260,7 +260,7 @@ export const attention: Lesson = {
         if (seen < 0.002) { words.hide(j); return; }
         const size = smooth(seen * T - j), mine = Math.max(0, 1 - Math.abs(j - ch.who));
         words.put(j, p.set(wordX(j), -2.6, 0), IDENTITY, 3.4 * size, 1.3 * size, 0.6 * size, c.set(tokenHues[j]), (1 - mine) * 0.35, 0.55 + 0.35 * mine);
-        words.label(j, t, p, IDENTITY, 0.33, smooth(size * 2 - 1), 4.6);
+        words.label(j, t, p, IDENTITY, 0.33, smooth(size * 2 - 1), 4.6, (j === 0 || j === IT) && mine > 0.5); // dark on the two pale blocks
       });
       words.commit();
       [low, low + 1].forEach((i, side) => {

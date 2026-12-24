@@ -40,7 +40,11 @@ export class Player {
   /** Next step; if the current one is still moving, finish it first. */
   next() {
     if (!this.settled) { this.time = this.span.settled; return; }
-    if (this.step < this.lesson.steps.length - 1) this.go(this.step + 1);
+    if (this.step >= this.lesson.steps.length - 1) return;
+    // A drifting step is left before its drift has played: keep the view where it is, and let tick() ease it back.
+    const az = this.timeline.at(this.time)['cam.az'];
+    this.go(this.step + 1);
+    this.view.az += az - this.timeline.at(this.time)['cam.az'];
   }
   previous() {
     if (this.step > 0) this.go(this.step - 1, true);
