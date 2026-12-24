@@ -35,14 +35,14 @@ const copyX = (b: number) => AT.copies + b * AT.step;
 export type PartId = 'tokens' | 'embeddings' | 'attention' | 'softmax' | 'heads' | 'mlp' | 'next' | 'cache';
 /** The map: lecture number, name, where the name stands, and where its line starts (if not in the middle) and ends. */
 export const PARTS: Record<PartId, { n: number; name: string; x: number; y: number; from?: number; to: [number, number] }> = {
-  tokens: { n: 1, name: 'Tokens', x: AT.words, y: 7.8, to: [AT.words, 4.9] },
-  embeddings: { n: 2, name: 'Embeddings and position', x: -34.4, y: 10.6, to: [-34.4, 4.9] },
-  softmax: { n: 4, name: 'Softmax', x: -23, y: 7.8, to: [AT.softmax, 4.9] },
-  attention: { n: 3, name: 'Attention', x: -17, y: 10.6, to: [-18.6, 6.3] },
-  heads: { n: 5, name: 'Many heads', x: -8.6, y: 7.8, from: -12.4, to: [-15.2, 4.5] },
-  mlp: { n: 6, name: 'MLP', x: AT.mlp, y: -7.6, to: [AT.mlp, -4.7] },
-  next: { n: 7, name: 'The next word', x: 42, y: 7.8, to: [42, 4.9] },
-  cache: { n: 8, name: 'KV cache', x: AT.attention, y: -11.4, to: [AT.attention, -9] },
+  tokens: { n: 2, name: 'Tokens', x: AT.words, y: 7.8, to: [AT.words, 4.9] },
+  embeddings: { n: 3, name: 'Embeddings and position', x: -34.4, y: 10.6, to: [-34.4, 4.9] },
+  softmax: { n: 5, name: 'Softmax', x: -23, y: 7.8, to: [AT.softmax, 4.9] },
+  attention: { n: 4, name: 'Attention', x: -17, y: 10.6, to: [-18.6, 6.3] },
+  heads: { n: 6, name: 'Many heads', x: -8.6, y: 7.8, from: -12.4, to: [-15.2, 4.5] },
+  mlp: { n: 7, name: 'MLP', x: AT.mlp, y: -7.6, to: [AT.mlp, -4.7] },
+  next: { n: 8, name: 'The next word', x: 42, y: 7.8, to: [42, 4.9] },
+  cache: { n: 9, name: 'KV cache', x: AT.attention, y: -11.4, to: [AT.attention, -9] },
 };
 /** The camera that shows the whole model. */
 export const WHOLE: Shot = { x: -4.2, y: 0.8, z: 0, r: 134, az: -13, el: 11 };
@@ -71,7 +71,7 @@ export interface MachineState {
   /** A pulse through all twelve blocks. */
   flow: number;
   next: number; loop: number; cached: number;
-  /** Names of the eight lectures. */
+  /** Names of the lectures. */
   map: number;
   /** Everything steps back while a part is held in front of it. */
   back: number;
@@ -84,7 +84,7 @@ export interface MachineState {
 }
 export const COMPLETE: MachineState = { words: 1, ask: 0, stack: 1, build: 1, ids: 1, emb: 1, pos: 1, tour: 0, flow: 0, next: 1, loop: 1, cached: 1, map: 0, back: 0, rest: 1 };
 
-/** The whole of GPT-2 small as one object. Lecture 0 flies through it; every other lecture opens on it. */
+/** The whole of GPT-2 small as one object. Lecture 0 flies through it; the lecture about each part opens on it. */
 export class Machine {
   readonly group = new THREE.Group();
   readonly names: string[];

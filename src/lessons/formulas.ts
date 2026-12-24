@@ -1,3 +1,4 @@
+import { formulas as history } from './history/formulas.ts';
 import { formulas as tokens } from './tokens/formulas.ts';
 import { formulas as embeddings } from './embeddings/formulas.ts';
 import { formulas as attention } from './attention/formulas.ts';
@@ -8,4 +9,4 @@ import { formulas as sampling } from './sampling/formulas.ts';
 import { formulas as cache } from './cache/formulas.ts';
 
 /** Every formula on screen, turned into images by tools/build-formulas.ts. */
-export const formulas: Record<string, string> = { ...tokens, ...embeddings, ...attention, ...softmax, ...heads, ...mlp, ...sampling, ...cache };
+export const formulas: Record<string, string> = { ...history, ...tokens, ...embeddings, ...attention, ...softmax, ...heads, ...mlp, ...sampling, ...cache };

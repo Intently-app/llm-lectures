@@ -48,7 +48,7 @@ for pid, text in PROMPTS.items():
         v, idx = score.flatten().topk(5)
         print(f"  {name}: " + ", ".join(f"L{int(k) // 12}H{int(k) % 12}={float(x):.2f}" for x, k in zip(v, idx)))
     if pid == "names":
-        # What happens to p("Mary") when one head is switched off? (Quoted in lecture 5.)
+        # What happens to p("Mary") when one head is switched off? (Quoted in lecture 6.)
         mary = i[0]
         data["without"] = {}
         for l, h in [(10, 7), (11, 10), (9, 6), (9, 9)]:

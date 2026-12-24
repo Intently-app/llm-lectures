@@ -48,3 +48,9 @@ export const drawer = () => {
   const body = new RoundedBoxGeometry(1, 1, 0.92, 2, 0.05).translate(0, 0, -0.04);
   return mergeGeometries([paint(body.index ? body.toNonIndexed() : body, 0.8), paint(new THREE.BoxGeometry(0.42, 0.13, 0.1).toNonIndexed().translate(0, 0.04, 0.45), 1.7)])!;
 };
+
+/** Recurrent cell (lecture 1): an upright barrel, the same one used again for every token. */
+export const barrel = () => flatShaded(turned([[-0.5, 0], [-0.5, 0.3], [-0.22, 0.5], [0.22, 0.5], [0.5, 0.3], [0.5, 0]], 20).rotateZ(Math.PI / 2));
+
+/** LSTM gate (lecture 1): an hourglass valve, open more or less. */
+export const valve = () => flatShaded(turned([[-0.5, 0], [-0.5, 0.5], [0, 0.09], [0.5, 0.5], [0.5, 0]], 4).rotateZ(Math.PI / 2));

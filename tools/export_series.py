@@ -2,7 +2,7 @@
 # requires-python = ">=3.10,<3.14"
 # dependencies = ["torch", "transformers", "numpy", "huggingface_hub"]
 # ///
-"""Export the real GPT-2 numbers used by lectures 0, 1, 2, 6, 7 and 8.
+"""Export the real GPT-2 numbers used by lectures 0, 2, 3, 7, 8 and 9.
 
     uv run tools/export_series.py                  # everything
     uv run tools/export_series.py mlp sampling     # some of it
@@ -30,7 +30,7 @@ def save(name, data):
     print(f"\n== {path.name} {path.stat().st_size // 1024} KB")
 
 def tokens():
-    """Lecture 1: tokens"""
+    """Lecture 2: tokens"""
     merges = [tuple(l.split(" ")) for l in open(hf_hub_download("gpt2", "merges.txt"), encoding="utf8").read().split("\n")[1:] if l]
     rank = {m: i for i, m in enumerate(merges)}
     def bpe(word):
@@ -72,7 +72,7 @@ def tokens():
     print(data["word"], *data["sentence"], *data["examples"], *data["languages"], len(merges), sep="\n  ")
 
 def embeddings():
-    """Lecture 2: embeddings and position"""
+    """Lecture 3: embeddings and position"""
     def pca(x, k=3):
         c = x - x.mean(0)
         _, s, v = torch.linalg.svd(c, full_matrices=False)
@@ -130,7 +130,7 @@ def embeddings():
     save("embeddings", data)
 
 def mlp():
-    """Lecture 6: MLP and residual stream"""
+    """Lecture 7: MLP and residual stream"""
     ids = tok(SENTENCE, return_tensors="pt").input_ids
     seen = {"attn": [], "mlp": [], "in": [], "pre": [], "post": [], "raw": []}
     hooks = [m for h in g.h for m in (
@@ -165,7 +165,7 @@ def mlp():
     print("  lens:", [(l["top"], l["p"], l["tower"]) for l in lens], "\n  params", params, sum(params.values()))
 
 def sampling():
-    """Lecture 7: sampling"""
+    """Lecture 8: sampling"""
     prompt = "The robot opened the door and saw"
     ids = tok(prompt, return_tensors="pt").input_ids
     with torch.no_grad():
@@ -195,7 +195,7 @@ def sampling():
     print("  top:", [(t["token"], t["p"]) for t in data["top"][:12]], "\n  nucleus", data["nucleus"], "\n  greedy:", repr(data["greedy"]), *[f"\n  seed {k}: {t!r}" for k, t in enumerate(texts)])
 
 def cache():
-    """Lecture 8: is the cache exact?"""
+    """Lecture 9: is the cache exact?"""
     ids = tok(SENTENCE, return_tensors="pt").input_ids
     with torch.no_grad():
         full = model(ids).logits[0, -1]
@@ -204,7 +204,7 @@ def cache():
     print("\n== KV cache: largest logit difference with and without it:", float((full - cached).abs().max()))
 
 def overview():
-    """The whole model on one short sentence: lecture 0, and the opening of every other lecture"""
+    """The whole model on one short sentence: lecture 0, and the opening of each lecture about a part of the model"""
     ids = tok("The small robot climbed the old", return_tensors="pt").input_ids
     layer, head = 0, OVERVIEW_HEAD
     acts, qkv = [], []
