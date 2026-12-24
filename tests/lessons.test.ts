@@ -204,7 +204,7 @@ describe('GPT-2 data', () => {
   });
 });
 
-describe('what lecture 5 says', () => {
+describe('what lecture 6 says', () => {
   const read = (id: string) => JSON.parse(readFileSync(`public/data/gpt2-${id}.json`, 'utf8'));
   const two = read('names'), one = read('repeat');
   const k = kinds(one.attention, one.tokens), at = (l: number, h: number) => l * 12 + h;
@@ -239,7 +239,7 @@ describe('what lecture 5 says', () => {
   });
 });
 
-describe('what lecture 1 says', () => {
+describe('what lecture 2 says', () => {
   const d = JSON.parse(readFileSync('public/data/tokens.json', 'utf8'));
   type Row = { text: string; tokens: string[]; ids: number[]; bytes: number[] };
   const row = (set: string, text: string): Row => d.sets[set].find((r: Row) => r.text === text);
@@ -274,7 +274,7 @@ describe('what lecture 1 says', () => {
   });
 });
 
-describe('what lecture 3 says', () => {
+describe('what lecture 4 says', () => {
   const two = (v: number) => Math.round(v * 100) / 100;
   const len = (v: number[]) => Math.hypot(...v);
   const degrees = (j: number) => Math.round((Math.acos(S[4][j] / len(Q[4]) / len(K[j])) * 180) / Math.PI);
@@ -295,7 +295,7 @@ describe('what lecture 3 says', () => {
   });
 });
 
-describe('what lecture 4 says', () => {
+describe('what lecture 5 says', () => {
   const two = (v: number) => Math.round(v * 100) / 100;
   const x = attend().scaled[4];
   const at = (i: number, v: number) => softmax(x.map((w, j) => (j === i ? v : w)));

@@ -107,7 +107,7 @@ describe('KV cache', () => {
     expect(cacheBytes({ ...LLAMA3_8B, kvHeads: 32 }) / GiB).toBe(4);
     expect(cacheBytes({ ...LLAMA3_8B, kvHeads: 1 }) / GiB).toBe(0.125);
     expect((LLAMA3_8B.params * 2) / GiB).toBeCloseTo(15, 0);
-    // Said in lecture 8.
+    // Said in lecture 9.
     expect([naivePasses(10), naivePasses(10) - 10, naivePasses(100), naivePasses(1000)]).toEqual([55, 45, 5050, 500500]);
     expect(naivePasses(100) / naivePasses(50)).toBeCloseTo(4, 0);
     expect([cacheBytes({ ...GPT2, tokens: 1 }) / 2, cacheBytes({ ...GPT2, tokens: 1 }) / 1024]).toEqual([18432, 36]);

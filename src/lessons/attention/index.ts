@@ -180,7 +180,7 @@ export const attention: Lesson = {
     },
     {
       id: 'recap', drift: -7, title: 'Attention in one sentence',
-      notes: 'In one sentence: each word asks a question, every earlier word, and the word itself, offers an answer, and the word takes a mix of values in proportion to how well the answers match. A real model does this with many heads side by side, which is lecture five. But first, the next lecture opens up the softmax, the funnel in the middle.',
+      notes: 'In one sentence: each word asks a question, every earlier word, and the word itself, offers an answer, and the word takes a mix of values in proportion to how well the answers match. A real model does this with many heads side by side, which is lecture six. But first, the next lecture opens up the softmax, the funnel in the middle.',
       shot: { x: ARCS_X - 1, y: 1, z: 0, r: 33, az: -9, el: 9 }, shotDur: 3,
       moves: [{ ch: 'known', to: 1, at: 0, dur: 0.1 }, { ch: 'link', to: 1, at: 0, dur: 0.1 }, { ch: 'who', to: 4, at: 0, dur: 0.1 }, { ch: 'arcs', to: 1, at: 2, dur: 2 }, { ch: 'link', to: 0, at: 8, dur: 2 }, { ch: 'link', to: 1, at: 11, dur: 7, ease: 'linear' }],
     },

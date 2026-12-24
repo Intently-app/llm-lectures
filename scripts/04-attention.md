@@ -150,4 +150,4 @@ Here is the whole operation in one view. Two matrix products with a softmax betw
 
 _9:50 to 10:17_
 
-In one sentence: each word asks a question, every earlier word, and the word itself, offers an answer, and the word takes a mix of values in proportion to how well the answers match. A real model does this with many heads side by side, which is lecture five. But first, the next lecture opens up the softmax, the funnel in the middle.
+In one sentence: each word asks a question, every earlier word, and the word itself, offers an answer, and the word takes a mix of values in proportion to how well the answers match. A real model does this with many heads side by side, which is lecture six. But first, the next lecture opens up the softmax, the funnel in the middle.

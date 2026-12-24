@@ -7,7 +7,7 @@ browser, and the numbers about GPT-2 are exported from the real model.
 | # | Lecture | Steps |
 |---|---|---|
 | 0 | **Inside a language model**: one flight through a whole GPT-2, and the plan for the series | 13 |
-| 1 | **Before the transformer**: counting n-grams, convolution windows, recurrent networks, LSTM, the translation bottleneck, attention | 28 |
+| 1 | **Before the transformer**: counting n-grams, convolution windows, recurrent networks, LSTM, the translation bottleneck, attention | 27 |
 | 2 | **From text to tokens**: bytes, merges, how merges are learned, the vocabulary, what tokens cost | 24 |
 | 3 | **Embeddings and position**: the token table, neighbours, why order needs help, GPT-2's learned positions, RoPE | 23 |
 | 4 | **Attention, from the inside**: Q, K, V, one dot product, all scores, √dₖ, causal mask, softmax, weighted mix | 25 |
@@ -94,7 +94,7 @@ to `Cells` as `shape` and give each copy its real size.
 
 A new lecture starts on the map if you wrap it with `startOnMap` in `src/lessons/index.ts`: the model appears with that
 lecture's part lit, then folds into your first scene. A lecture that goes back to an old part shows that part's name and
-number from the map, for example "6 MLP".
+number from the map, for example "7 MLP".
 
 A part that is new needs four things: its shape in `shapes.ts`, its name in `PartId` and `PARTS`, code in `Machine` that
 draws it and lights it (both in `Machine.ts`), and the place the lecture opens from in `SPOT` (`startOnMap.ts`).

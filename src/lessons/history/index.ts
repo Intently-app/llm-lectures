@@ -39,12 +39,12 @@ const STEPS: Array<[string, string, string, ReturnType<typeof view>, Step['moves
     'Look at the word "the". In these six lines it is followed by "old" four times, by "robot" twice, and by "green" and "man" once each. So after "the", the model says: "old", with half of the probability. This is called a bigram model, because it works with pairs of words.'],
   ['trigram', 'Look further back', 'old.count', ATC, [move('gram', 2, 2, 1.5)],
     'To do better, use more context. After the two words "the old", only two words ever appear: "tower" three times and "man" once. The answer is much sharper. This is a trigram. In general an n-gram model looks at the last few words and nothing else.'],
-  ['unseen', 'Never seen means impossible', 'old.count', ATC, [move('gram', 3, 2, 1.5)],
+  ['unseen', 'Never seen means impossible', 'old.count', ATC, [move('gram', 3, 2, 1.5), move('like', 1, 9.5, 1.5), move('like', 0, 17, 1.5)],
     'Now ask about "the blue". Our text never contains it, so every count is zero, and the model has nothing to say. It does not know that blue is a colour like green. To a counting model, each word is just a different symbol. There are tricks to smooth the zeros, but none of them brings understanding.'],
   ['explode', 'The table explodes', 'old.table', ATC, [move('explode', 1, 1.5, 4)],
     'Longer context should help, so why not look back ten words? Because the table grows out of all reason. With the 50,257 tokens of GPT-2 there are about 2.5 billion possible pairs, and over 100 trillion possible runs of three. Almost all of them never appear in any text. Counting cannot get further than a few words.'],
   ['window', 'A small window that slides', 'old.cnn', ATN, [move('field', 1, 1, 1.5), move('slide', 1, 4, 9, true)],
-    'The next idea is to learn, not count. A convolutional network looks through a small window, here three words wide, and computes a new vector from them. The same small network slides along the whole sentence, so it learns once and works everywhere. Words become vectors, so similar words can behave alike.'],
+    'The next idea, in order of ideas and not of years, is to learn, not count. A convolutional network looks through a small window, here three words wide, and computes a new vector from them. The same small network slides along the whole sentence, so it learns once and works everywhere. Words become vectors, so similar words can behave alike.'],
   ['stack', 'Stack windows to see further', 'old.cnn', ATN, [move('slide', 0, 0, 0.6), move('layers', 4, 2, 10, true)],
     'One window sees three words. Put a second layer on top, and it sees five. A third sees seven, a fourth nine. Each layer adds two more words. All positions in a layer can be computed at the same time, which graphics processors love. This is a real strength, and it stays important.'],
   ['deep', 'Far means deep', 'old.cnn', ATN, [move('need', 1, 3, 2)],
@@ -54,15 +54,15 @@ const STEPS: Array<[string, string, string, ReturnType<typeof view>, Step['moves
   ['memory', 'One vector holds everything', 'old.rnn', ATR, [move('focus', 1, 2, 2)],
     'Think about what this asks. Everything the network knows about the past has to fit into that one vector, and every new word writes over it. In principle it can look back forever. There is no fixed window and no table. In practice the question is how long anything survives.'],
   ['fade', 'The signal fades backwards', 'old.grad', ATG, [move('grad', 1, 2, 6, true)],
-    'Training works by sending a correction backwards, from the error to the words that caused it. In a recurrent network it passes through every step in between, multiplied each time. Here we measured it in a small untrained network. Twenty words back, less than one millionth of the signal is left. This is the vanishing gradient.'],
+    'Training works by sending a correction backwards, from the error to the words that caused it. In a recurrent network it passes through every step in between, multiplied each time. Here we measured it in a small untrained network, with the usual random start. Twenty words back, less than one millionth of the signal is left. This is the vanishing gradient.'],
   ['task', 'Can it learn to remember?', 'old.rnn', ATT, [move('task', 1, 1, 2), move('gapk', 1, 9, 5, true)],
-    'So let us test it. A tiny model sees one of eight symbols, then a stretch of random noise, and at the end it must name the first symbol. Guessing gets one in eight. We train a new model for each length of noise, three times each, from nothing. All the results you will see were measured.'],
+    'So let us test it. A tiny model sees one of eight symbols, then a stretch of random noise, and at the end it must name the first symbol. Guessing gets one in eight. We train a new model for each length of noise, three times each, always with the same 2,000 training steps. All the results you will see were measured.'],
   ['rnnfail', 'The plain network fails at twenty', 'old.rnn', ATT, [move('chart', 1, 0.5, 1), move('rnnbar', 1, 2, 6, true)],
-    'Here is the plain recurrent network. Each thin bar is one training run. With five symbols of noise it always learns the task. With ten, two runs learn it and one does not. With twenty or more, it fails, down at the level of guessing. The memory is there, but training cannot find how to use it.'],
+    'Here is the plain recurrent network. Each thin bar is one training run. With five symbols of noise it always learns the task. With ten, two runs learn it and one does not. With twenty, no run learns it, though one gets almost half right. With thirty and more, it is down at the level of guessing. The memory is there, but training cannot find how to use it.'],
   ['lstm', 'A memory with gates', 'old.lstm', ATL, [move('rail', 1, 1, 2), move('cell', 1, 4, 8, true)],
     'The answer of 1997 was the long short-term memory, or LSTM. It adds a second memory that runs straight along, like a conveyor belt. Nothing multiplies it by a weight matrix on the way. The network can only change it through gates: small learned valves, each between fully shut and fully open.'],
-  ['gates', 'Forget, write, read', 'old.lstm', ATL, [move('gates', 3, 1, 12, true)],
-    'There are three gates. The first decides how much of the old memory to keep. The second decides how much of the new word to write. The third decides how much of the memory to show to the rest of the network. The forget gate was added a few years after the original design, and it mattered a great deal.'],
+  ['gates', 'Forget, write, read', 'old.lstm', ATL, [move('cell', 0, 0, 0.1), move('gates', 3, 1, 12, true), move('cell', 1, 0.5, 14, true)],
+    'There are three gates, usually called forget, input and output. The first decides how much of the old memory to keep. The second decides how much of the new word to write. The third decides how much of the memory to show to the rest of the network. The forget gate was added a few years after the original design, and it mattered a great deal.'],
   ['lstmgrad', 'More of the signal survives', 'old.grad', ATG, [move('gradl', 1, 2, 5, true)],
     'The same measurement as before, now with an LSTM in white. Twenty words back, almost one percent of the signal is left. That is small, but it is many thousands of times more than in the plain network. The straight conveyor belt gives the correction an easier road home.'],
   ['lstmbar', 'Further, but not far enough', 'old.lstm', ATT, [move('lstmbar', 1, 2, 6, true)],
@@ -70,7 +70,7 @@ const STEPS: Array<[string, string, string, ReturnType<typeof view>, Step['moves
   ['translate', 'Translating with two networks', 'old.seq', ATM, [move('enc', 1, 1, 5, true), move('one', 1, 7, 1.5), move('dec', 1, 10, 5, true)],
     'By 2014 LSTMs could translate. One network, the encoder, reads the French sentence word by word. Its final state is handed to a second network, the decoder, which writes the English sentence word by word. It was a breakthrough: the whole system learns from pairs of sentences.'],
   ['bottleneck', 'Everything through one vector', 'old.seq', ATM, [move('neck', 1, 2, 2)],
-    'But look at the middle. The whole source sentence, long or short, has to pass through one vector of fixed size. Researchers saw that translation quality dropped as sentences got longer. The early words were squeezed out. The problem was no longer only training. It was the shape of the design.'],
+    'But look at the middle. The whole source sentence, long or short, has to pass through one vector of fixed size. Researchers saw that translation quality dropped as sentences got longer. Too much had to fit. The problem was no longer only training. It was the shape of the design.'],
   ['attend', 'Let the decoder look back', 'old.att', ATM, [move('neck', 0, 0, 0.8), move('att', 4, 2, 12, true)],
     'The fix, in 2014, was attention. Keep every state of the encoder, not only the last. When the decoder writes a word, it gives each source word a weight, and reads a weighted mix of their states. For "small" it looks mostly at "petit". The weights are learned. Long sentences stopped being such a problem.'],
   ['whychain', 'Then why keep the chain?', 'old.att', ATM, [move('nochain', 1, 6, 2)],
@@ -80,9 +80,9 @@ const STEPS: Array<[string, string, string, ReturnType<typeof view>, Step['moves
   ['parallel', 'All words at once', 'old.par', ATP, [move('all', 1, 4, 1.5)],
     'With attention alone, every word looks at every earlier word directly. None of them waits for another, so the whole layer is computed in one go. Training on huge amounts of text became practical, and that, more than anything, is why the models could grow so large.'],
   ['learnsall', 'And no gap is too far', 'old.att', ATT, [move('attbar', 1, 2, 6, true)],
-    'Back to our task, with a single attention head, in green. It learns every gap, in every run, up to fifty, and it learns quickly. It does not have to carry the symbol through the noise. It goes back and reads it. For a gap of fifty that is one hop, not fifty.'],
+    'Back to our task, with a single attention head, in green. It learns every gap, in every run, up to fifty. It does not have to carry the symbol through the noise. It goes back and reads it. For a gap of fifty that is one hop, not fifty.'],
   ['cost', 'What attention costs', 'old.pairs', ATP, [move('stairs', 1, 3, 3)],
-    'It is not free. Every word is compared with every earlier word, so for a thousand words there are about half a million pairs, and the work grows with the square of the length. And with no chain, the model does not know the word order unless we tell it. We will deal with both.'],
+    'It is not free. Every word is compared with itself and every earlier word, so for a thousand words there are about half a million pairs, and the work grows with the square of the length. And with no chain, the model does not know the word order unless we tell it. We will deal with both.'],
   ['recap', 'Why the transformer looks like this', 'old.ask', AT0, [move('guess', 0, 0, 0.5), move('guess', 1, 10, 2)],
     'So, the road here. Counting could not handle anything new. Windows had a fixed reach. Recurrent networks forgot, and had to work one step at a time, and gates only stretched that. Attention reads any word directly and runs in parallel. Next, we open the transformer, starting where text goes in: tokens.'],
 ];
@@ -92,7 +92,7 @@ export const historyLesson: Lesson = {
   title: 'Before the transformer',
   summary: 'Counting, sliding windows, recurrent networks and LSTMs, what each could not do, and why attention replaced them.',
   channels: {
-    words: 0, guess: 0, corpus: 0, gram: 0, explode: 0, field: 0, slide: 0, layers: 0, need: 0, read: 0, focus: 0, grad: 0, gradl: 0,
+    words: 0, like: 0, guess: 0, corpus: 0, gram: 0, explode: 0, field: 0, slide: 0, layers: 0, need: 0, read: 0, focus: 0, grad: 0, gradl: 0,
     task: 0, gapk: 0, chart: 0, rnnbar: 0, lstmbar: 0, attbar: 0, rail: 0, cell: 0, gates: 0, enc: 0, one: 0, dec: 0, neck: 0, att: 0, nochain: 0, seq: 0, all: 0, stairs: 0,
   },
   firstShot: AT0,
@@ -114,7 +114,7 @@ export const historyLesson: Lesson = {
     // --- The question ----------------------------------------------------------------------------------------
     const sentence = words(WORDS.length + 1), guesses = GUESSES.map((g) => tag(g, 1, theme.z));
     // --- Counting --------------------------------------------------------------------------------------------
-    const lines = CORPUS.map((l) => tag(l, 0.8));
+    const lines = CORPUS.map((l) => tag(l, 0.8)), green = tag(CORPUS[3], 0.95, theme.z);
     const contexts = [['the'], ['the', 'old'], ['the', 'blue']].map((ctx) => ({ ctx, next: following(ctx) }));
     const heads = contexts.map((k) => tag(`after “${k.ctx.join(' ')}”`, 0.95, theme.z));
     const nextNames = contexts.map((k) => k.next.map(([w]) => tag(w, 0.85)));
@@ -141,15 +141,15 @@ export const historyLesson: Lesson = {
     const gapNames = data.gaps.map((g) => quiet(`gap ${g}`, 0.75)), chanceName = quiet(`guessing: ${fmt(100 / data.keys, 1)}%`, 0.7), full = quiet('100%', 0.7);
     const modelNames = [tag('plain recurrent', 0.9, theme.mute), tag('LSTM', 0.9, theme.x), tag('one attention head', 0.9, theme.s)];
     // --- Gates -------------------------------------------------------------------------------------------------------
-    const belt = new Cells(root, 3, { plain: true }), valves = new Cells(root, 3, { shape: valve() }), packet = new Cells(root, 1);
+    const flows = new Cells(root, 2, { plain: true }), belt = new Cells(root, 3, { plain: true }), valves = new Cells(root, 3, { shape: valve() }), packet = new Cells(root, 1);
     const gateNames = ['forget gate', 'write gate', 'read gate'].map((s) => tag(s, 0.9)), memoryName = tag('cell memory', 0.95), wordName = quiet('new word', 0.85), outName = quiet('hidden state', 0.85);
     // --- Translation ----------------------------------------------------------------------------------------------------
     const src = words(4), tgt = words(4), enc = new Cells(root, 4, { shape: barrel() }), dec = new Cells(root, 4, { shape: barrel() });
     const mt = new Cells(root, 8, { plain: true }), neck = new Cells(root, 1), looks = new Cells(root, 16, { plain: true });
     const neckName = tag('one vector of fixed size', 0.9, theme.bad), mtNames = [quiet('encoder', 0.8), quiet('decoder', 0.8)];
     // --- All at once -------------------------------------------------------------------------------------------------------
-    const P = 8, rowA = new Cells(root, P), rowB = new Cells(root, P), rowC = new Cells(root, P), chain = new Cells(root, P, { plain: true }), pairs = new Cells(root, (P * (P - 1)) / 2, { plain: true });
-    const parNames = [tag('recurrent: one at a time', 0.95), tag('attention: all at once', 0.95, theme.s)], counter = new Tag(root, ' ', 1.2);
+    const P = 8, rowA = new Cells(root, P), rowB = new Cells(root, P), rowC = new Cells(root, P), chain = new Cells(root, P, { plain: true }), pairs = new Cells(root, (P * (P + 1)) / 2, { plain: true });
+    const parNames = [tag('recurrent: one at a time', 0.95), tag('attention: all at once', 0.95, theme.s)], counter = new Tag(root, ' ', 1.2), once = new Tag(root, [{ text: '1 step', font: fonts.mono, color: theme.s }], 1.2);
     const stair = new Cells(root, 1, { shape: staircase(P) }), pairName = tag('1,000 words: about 500,000 pairs', 1);
 
     return (ch) => {
@@ -166,8 +166,9 @@ export const historyLesson: Lesson = {
 
       // --- Counting -----------------------------------------------------------------------------------
       const inCount = near(COUNT_X), ex = smooth(ch.explode), table0 = 1 - smooth(ex * 2);
-      lines.forEach((t, i) => t.place(p.set(COUNT_X - 12.5, 3.6 - i * 1.3, 0), inCount * table0 * stagger(ch.corpus, i, lines.length), camera, 'left'));
-      const g = Math.min(2, Math.max(0, Math.round(ch.gram) - 1)), turn = Math.abs(Math.cos(Math.PI * clamp01(ch.gram - Math.floor(ch.gram))));
+      lines.forEach((t, i) => t.place(p.set(COUNT_X - 12.5, 3.6 - i * 1.3, 0), inCount * table0 * stagger(ch.corpus, i, lines.length) * (i === 3 ? 1 - ch.like : 1), camera, 'left'));
+      green.place(p.set(COUNT_X - 12.5, 3.6 - 3 * 1.3, 0), inCount * table0 * ch.like, camera, 'left');
+      const g = Math.min(2, Math.max(0, Math.round(ch.gram) - 1)), turn = ch.gram <= 1 ? 1 : Math.abs(Math.cos(Math.PI * clamp01(ch.gram - Math.floor(ch.gram))));
       const shown = inCount * table0 * smooth(ch.gram) * turn, total = contexts[g].next.reduce((s, [, n]) => s + n, 0);
       heads.forEach((t, i) => t.place(p.set(COUNT_X + 1.2, 5.2, 0), i === g ? shown : 0, camera, 'left'));
       for (let i = 0; i < 4; i++) {
@@ -216,7 +217,7 @@ export const historyLesson: Lesson = {
 
       // --- Recurrent ------------------------------------------------------------------------------------------
       const inRnn = near(RNN_X), rx = (i: number) => RNN_X + (i - (R - 1) / 2) * 3.9, focus = smooth(ch.focus);
-      const now = Math.min(R - 1, Math.max(0, Math.ceil(ch.read) - 1));
+      const now = Math.min(R - 1, Math.max(0, Math.floor(ch.read - 0.6)));
       for (let i = 0; i < R; i++) {
         const on = inRnn * smooth(ch.read - i), seen = inRnn * smooth(ch.read * 2 - i);
         block(inputs, i, WORDS[i], rx(i), -3.8, 3.1, hue.mute, seen, i === now ? 0 : 0.45);
@@ -248,19 +249,19 @@ export const historyLesson: Lesson = {
       const told = inGrad * smooth(ch.grad * 4);
       backs.forEach(({ k, tag: t }) => t.place(p.set(gx(k), -3.3, 0.8), told, camera));
       gradAxis.place(p.set(GRAD_X, -4.3, 0.8), told, camera);
-      gradTop.place(p.set(gx(0) + 0.6, 4.4, 0), told, camera, 'left');
-      gradLow.place(p.set(gx(0) + 0.6, -2.4, 0), told, camera, 'left');
+      gradTop.place(p.set(gx(0) + 1.3, 4.4, 0), told, camera, 'left');
+      gradLow.place(p.set(gx(0) + 1.3, -2.4, 0), told, camera, 'left');
       gradNames[0].place(p.set(GRAD_X - 11, 6, 0), told, camera, 'left');
       gradNames[1].place(p.set(GRAD_X - 11, 4.8, 0), inGrad * lstm, camera, 'left');
       at20[0].place(p.set(gx(20), 2.6, 1), told * smooth(ch.grad * 3 - 2) * (1 - lstm), camera);
       at20[1].place(p.set(gx(20), 4.6, 1), inGrad * smooth(ch.gradl * 3 - 2), camera);
 
       // --- The recall task --------------------------------------------------------------------------------------------
-      const inTask = near(TASK_X), chart = smooth(ch.chart), gap = ch.gapk > 0.5 ? 12 : 5;
+      const inTask = near(TASK_X), chart = smooth(ch.chart), gap = ch.gapk > 0.5 ? 10 : 5;
       for (let i = 0; i < 14; i++) {
         const used = i < gap + 2, on = used ? inTask * (1 - chart) * stagger(ch.task, i, gap + 2) : 0, key = i === 0, ask = i === gap + 1;
         const x = TASK_X + (i - (gap + 1) / 2) * 1.8;
-        block(taskBlocks, i, key ? 'C' : ask ? '?' : NOISE[i], x, 0, 1.65, key ? hue.p : ask ? hue.z : hue.mute, on, 0, key || ask);
+        block(taskBlocks, i, key ? 'C' : ask ? '?' : NOISE[i], x, 0, 1.65, key ? hue.x : ask ? hue.z : hue.mute, on, 0, key || ask);
       }
       taskBlocks.commit();
       taskName.set([{ text: `one symbol of ${data.keys}, then ${gap} of noise`, color: theme.ink }]);
@@ -295,16 +296,20 @@ export const historyLesson: Lesson = {
       belt.commit();
       gx0.forEach((x, i) => {
         const on = inGate * rail, lit = smooth(ch.gates - i) * (1 - smooth(ch.gates - i - 1) * (ch.gates < 2.99 ? 1 : 0));
-        if (on < 0.002) valves.hide(i); else valves.put(i, p.set(x, 0.6, 0), IDENTITY, 1.7 * on, 2 * on, 1.7 * on, i === 2 ? hue.x : hue.w, 0.35 * (1 - lit), 0.85 + 0.4 * lit);
-        gateNames[i].place(p.set(x, -1.6, 1), inGate * smooth(ch.gates - i), camera);
+        if (on < 0.002) valves.hide(i); else valves.put(i, p.set(x, 0.6, 0), IDENTITY, 1.7 * on, 2 * on, 1.7 * on, hue.w, 0.35 * (1 - lit), 0.85 + 0.4 * lit);
+        gateNames[i].place(p.set(x + 2.5, 0.5, 1), inGate * smooth(ch.gates - i), camera);
       });
       valves.commit();
+      for (const [n, from, to, amount] of [[0, [gx0[1], -3.1], [gx0[1], -0.6], smooth(ch.gates)], [1, [gx0[2], -0.6], [gx0[2], -3.1], smooth(ch.gates - 2)]] as const) {
+        if (inGate * amount < 0.002) flows.hide(n); else flows.line(n, a.set(from[0], from[1], 0).clone(), b.set(to[0], to[1], 0).clone(), 0.08, hue.mute, amount, 0.2);
+      }
+      flows.commit();
       const run = ch.cell, px = GATE_X - 11 + run * 22, size = 1.3 - 0.45 * smooth((px - gx0[0]) * 2) + 0.55 * smooth((px - gx0[1]) * 2);
       if (inGate * rail < 0.002 || run < 0.001) packet.hide(0); else packet.put(0, p.set(px, 2.4, 0), IDENTITY, size, size, size, hue.z, 0, 1.1);
       packet.commit();
       memoryName.place(p.set(GATE_X - 11.5, 4, 0), inGate * rail, camera, 'left');
-      wordName.place(p.set(GATE_X - 9, -3.9, 0), inGate * smooth(ch.gates), camera);
-      outName.place(p.set(GATE_X + 9, -3.9, 0), inGate * smooth(ch.gates - 2), camera);
+      wordName.place(p.set(gx0[1], -3.9, 0), inGate * smooth(ch.gates), camera);
+      outName.place(p.set(gx0[2], -3.9, 0), inGate * smooth(ch.gates - 2), camera);
 
       // --- Translation ---------------------------------------------------------------------------------------------------------
       const inMt = near(MT_X), sx4 = (i: number) => MT_X - 11 + i * 3.4, tx4 = (i: number) => MT_X + 0.8 + i * 3.4;
@@ -353,16 +358,17 @@ export const historyLesson: Lesson = {
       }
       rowA.commit(); rowB.commit(); rowC.commit(); chain.commit();
       let n2 = 0;
-      for (let i = 1; i < P; i++) for (let j = 0; j < i; j++, n2++) {
+      for (let i = 0; i < P; i++) for (let j = 0; j <= i; j++, n2++) {
         const on = inPar * smooth(ch.all);
-        // From each word to every earlier one, all drawn at the same moment.
+        // From each word to itself and every earlier one, all drawn at the same moment.
         if (on < 0.002) pairs.hide(n2);
         else pairs.line(n2, a.set(qx(i), -3.15, 0).clone(), b.set(qx(j), -0.85, 0).clone(), 0.045, hue.s, on, 0.25);
       }
       pairs.commit();
       parNames[0].place(p.set(qx(0) - 1, 4.6, 0), inPar * smooth(ch.seq * 4) * (1 - stairs), camera, 'left');
       parNames[1].place(p.set(qx(0) - 1, 1.2, 0), inPar * smooth(ch.all) * (1 - stairs), camera, 'left');
-      counter.set([{ text: ch.all > 0.5 ? '1 step' : `step ${Math.min(P, Math.ceil(ch.seq))} of ${P}`, font: fonts.mono, color: ch.all > 0.5 ? theme.s : theme.ink }]);
+      counter.set([{ text: ch.seq >= P - 0.01 ? `${P} steps` : `step ${Math.min(P, Math.ceil(ch.seq))} of ${P}`, font: fonts.mono }]);
+      once.place(p.set(qx(P - 1) + 1, 1.2, 0), inPar * smooth(ch.all) * (1 - stairs), camera, 'right');
       counter.place(p.set(qx(P - 1) + 1, 5.8, 0), inPar * smooth(ch.seq * 4) * (1 - stairs), camera, 'right');
       if (inPar * stairs < 0.002) stair.hide(0); else stair.put(0, p.set(PAR_X, 3.4, 0), IDENTITY, 4.6 * stairs, 4.6 * stairs, 1, hue.s, 0, 0.85);
       stair.commit();

@@ -104,7 +104,7 @@ export const overview: Lesson = {
     },
     {
       id: 'map', title: 'The plan',
-      notes: 'This is our map. Eight parts, a lecture for each, after one on what came before the transformer. Remember the shapes: the staircase, the funnel, the diamond, the rack. They look the same in every lecture, and each lecture starts on this map, so you always know where you are. You need to know what a vector and a matrix product are; everything else we build on the way. Let us start with the text.',
+      notes: 'This is our map. Eight parts, a lecture for each, after one on what came before the transformer. Remember the shapes: the staircase, the funnel, the diamond, the rack. They look the same in every lecture, and each of those eight starts on this map, so you always know where you are. You need to know what a vector and a matrix product are; everything else we build on the way. Let us start with what came before.',
       moves: [{ ch: 'map', to: 1, at: 0.3, dur: 4, ease: 'linear' }],
       hold: 4,
     },
