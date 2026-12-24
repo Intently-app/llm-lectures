@@ -10,7 +10,7 @@ import { AllPackages } from 'mathjax-full/js/input/tex/AllPackages.js';
 import { theme } from '../src/engine/theme.ts';
 
 /** \cq{…} colours its argument like the query blocks, and so on for every theme colour. */
-const hues = ['x', 'w', 'q', 'k', 'v', 's', 'z', 'bad', 'mute'] as const;
+const hues = ['x', 'w', 'q', 'k', 'v', 's', 'z', 'p', 'bad', 'mute'] as const;
 const colours = hues.map((h) => `\\definecolor{${h}}{RGB}{${[1, 3, 5].map((i) => parseInt(theme[h].slice(i, i + 2), 16)).join(',')}}`).join('');
 const macros = Object.fromEntries(hues.map((h) => [`c${h}`, [`{\\color{${h}}{#1}}`, 1]]));
 

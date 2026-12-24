@@ -26,8 +26,8 @@ export interface Step {
   title: string;
   /** Key in src/lessons/formulas.ts. */
   formula?: string;
-  /** Worked numbers at the bottom right, from `at` seconds into the step. */
-  detail?: { runs: TextRun[]; at: number };
+  /** A line at the bottom, from `at` seconds into the step: worked numbers (right) or a sentence (left). */
+  detail?: { runs: TextRun[]; at: number; side?: 'left' | 'right' };
   /** Speaker notes: only in the presenter panel, never in the video. */
   notes: string;
   shot?: Shot;

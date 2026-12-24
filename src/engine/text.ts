@@ -85,12 +85,13 @@ export class TextAtlas {
   private readonly pos: Float32Array;
   private readonly col: Float32Array;
   private dirty = true;
-  static readonly W = 256;
+  private readonly W: number;
   static readonly H = 104;
 
-  constructor(n: number) {
-    const { W, H } = TextAtlas;
-    this.cols = Math.max(1, Math.min(16, Math.ceil(Math.sqrt((n * H) / W))));
+  /** `slot` is the width in pixels kept for one string; longer strings are squeezed into it. */
+  constructor(n: number, slot = 256) {
+    const W = (this.W = slot), { H } = TextAtlas;
+    this.cols = Math.max(1, Math.min(Math.floor(4096 / W), Math.ceil(Math.sqrt((n * H) / W))));
     const rows = Math.ceil(n / this.cols);
     const c = document.createElement('canvas');
     c.width = this.cols * W;
@@ -122,7 +123,7 @@ export class TextAtlas {
   }
 
   put(i: number, text: string, p: THREE.Vector3, right: THREE.Vector3, up: THREE.Vector3, width: number, color: THREE.Color, alpha: number) {
-    const { W, H } = TextAtlas;
+    const { W } = this, { H } = TextAtlas;
     const a = text ? alpha : 0;
     if (a > 0.01 && text !== this.strings[i]) {
       this.strings[i] = text;

@@ -15,7 +15,7 @@ let player: Player | undefined;
 let shownStep = -1;
 
 const fileName = (step?: number) => {
-  const p = player!, n = lessons.findIndex((l) => l.id === p.lesson.id) + 1;
+  const p = player!, n = lessons.find((l) => l.id === p.lesson.id)!.n;
   return step === undefined ? `${n}-${p.lesson.id}` : `${n}-${p.lesson.id}-${String(step + 1).padStart(2, '0')}-${p.lesson.steps[step].id}`;
 };
 
@@ -113,7 +113,7 @@ canvas.addEventListener('wheel', (e) => { e.preventDefault(); if (player) player
 $('prev').onclick = () => player?.previous();
 $('next').onclick = () => player?.next();
 $('hide').onclick = () => clean(true);
-$<HTMLSelectElement>('lesson').append(...lessons.map((l, i) => new Option(`${i + 1}. ${l.title}`, l.id)));
+$<HTMLSelectElement>('lesson').append(...lessons.map((l) => new Option(`${l.n}. ${l.title}`, l.id)));
 $<HTMLSelectElement>('lesson').onchange = (e) => { const s = e.target as HTMLSelectElement; s.blur(); void open(s.value); };
 
 async function save(range: { from: number; to: number }, name: string, o: { width: number; fps: number; hud: boolean }) {
