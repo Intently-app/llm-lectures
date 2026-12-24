@@ -125,7 +125,7 @@ describe('sampling data', () => {
     const two = (v: number) => Math.round(v * 100) / 100, sum = (v: ArrayLike<number>, n: number) => Array.from(v).slice(0, n).reduce((a, b) => a + b, 0);
     const base = choose(scores).probs, sure: number[] = d.sure.p;
     expect([0, 1, 2].map((i) => two(base[i]))).toEqual([0.18, 0.16, 0.08]);
-    expect(d.top.slice(0, 12).every((t: { logit: number }) => t.logit < 0 && t.logit > -82)).toBe(true); // "near minus 78"
+    expect(d.top.slice(0, 12).every((t: { logit: number }) => t.logit < 0 && t.logit > -82)).toBe(true); // "near minus 80"
     expect(rest(0.5)).toBeLessThan(0.01);
     expect([0, 1].map((i) => two(choose(scores, { tau: 0.2 }).probs[i]))).toEqual([0.68, 0.31]);
     expect(two(choose(scores, { tau: 1.5 }).probs[0])).toBe(0.03);

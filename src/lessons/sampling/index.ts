@@ -15,7 +15,7 @@ interface SamplingData {
   top: Array<{ logit: number }>; sure: { prompt: string; names: string[]; p: number[] };
 }
 
-const N = 12, PITCH = 2.05, TALL = 9; // bars shown, their distance, and height for probability 1
+const N = 12, PITCH = 2.05, TALL = 7.4; // bars shown, their distance, and height for probability 1
 const REST = N; // the bar for every other token
 const TAIL_X = 80, TEXT_X = 160, RUNS_X = 240;
 const DRAWS = 1000, SEEDS = [0, 1, 3]; // which real sampled texts stand side by side
@@ -38,11 +38,11 @@ export const samplingLesson: Lesson = {
     {
       id: 'probs', title: 'Softmax: scores become probabilities', formula: 'sam.scores', drift: -4,
       notes: 'Softmax turns the scores into probabilities, all positive and adding to 1. These are GPT-2\'s real numbers. The word a gets 18 percent, the gets 16, that gets 8, and then it falls quickly. Notice how a small difference in score, less than one point between a and that, becomes a ratio of more than two.',
-      shot: { x: -2, y: 2.6, z: 0, r: 37, az: -7, el: 8 }, shotDur: 2.4,
+      shot: { x: -0.4, y: 2.6, z: 0, r: 40, az: -7, el: 8 }, shotDur: 2.4,
       moves: [{ ch: 'raw', to: 0, at: 4, dur: 2 }],
     },
     {
-      id: 'rest', title: 'Most of it is elsewhere', formula: 'sam.scores', drift: 4,
+      id: 'rest', title: 'Almost half is elsewhere', formula: 'sam.scores', drift: 4,
       notes: 'Twelve words are drawn here, but the vocabulary is far larger. The grey bar is all the other 50,245 tokens put together, and it holds 45 percent. So almost half of the probability is spread over words that you cannot see on this picture. Any method for choosing has to decide what to do with them.',
       shot: { x: 1, y: 3, z: 0, r: 40, az: -15, el: 10 }, shotDur: 2.4,
       moves: [{ ch: 'other12', to: 1, at: 2, dur: 2 }],
@@ -115,7 +115,7 @@ export const samplingLesson: Lesson = {
     },
     {
       id: 'onefits', title: 'One k cannot fit both', formula: 'sam.topk', drift: -4,
-      notes: 'Apply k equal to 5 to both. For the sure sentence it keeps the right word, and also four words that had almost no chance. For the open sentence it throws away more than half of what was reasonable. A fixed number is too many in one place and too few in another.',
+      notes: 'Apply k equal to 5 to both. For the sure sentence it keeps the right word, and also four words that had almost no chance. For the open sentence it throws away more than half of the probability. A fixed number is too many in one place and too few in another.',
       shot: { x: -1, y: 2.6, z: 0, r: 39, az: -6, el: 10 }, shotDur: 2.6,
       moves: [{ ch: 'k', to: 5, at: 2, dur: 2 }, { ch: 'other', to: 0, at: 11, dur: 3 }],
     },
@@ -128,12 +128,12 @@ export const samplingLesson: Lesson = {
     {
       id: 'follows', title: 'The cut follows the model', formula: 'sam.topp', drift: -4,
       notes: 'Now set P to 0.9, a common value. For the open sentence that keeps 1,476 tokens: the model is unsure, so many words stay in play. For the sure sentence it keeps exactly one. The same setting is wide where there is real choice and narrow where there is none.',
-      shot: { x: 1, y: 2.6, z: 0, r: 39, az: -16, el: 10 }, shotDur: 2.6,
+      shot: { x: -0.4, y: 2.6, z: 0, r: 41, az: -13, el: 9 }, shotDur: 2.6,
       moves: [{ ch: 'p', to: 0.9, at: 1, dur: 3 }, { ch: 'other', to: 1, at: 9, dur: 3 }, { ch: 'other', to: 0, at: 19, dur: 3 }],
     },
     {
       id: 'order', title: 'The settings work in order', formula: 'sam.topp', drift: 4,
-      notes: 'In practice these are combined, and applied in a fixed order. First the temperature reshapes all the scores. Then top-k cuts to a number. Then top-p trims that to a share. Here the temperature is 0.8, k is 10, and P is 0.9. What survives is a short list of sensible words.',
+      notes: 'In practice these are combined, and usually applied in this order. First the temperature reshapes all the scores. Then top-k cuts to a number. Then top-p trims that to a share. Here the temperature is 0.8, k is 10, and P is 0.9. What survives is a short list of sensible words.',
       shot: { x: -0.4, y: 2.4, z: 0, r: 41, az: -13, el: 8 }, shotDur: 2.4,
       moves: [{ ch: 'p', to: 1, at: 0, dur: 1 }, { ch: 'tau', to: 0.8, at: 3, dur: 2 }, { ch: 'k', to: 10, at: 8, dur: 2 }, { ch: 'p', to: 0.9, at: 13, dur: 2 }],
     },
@@ -147,7 +147,7 @@ export const samplingLesson: Lesson = {
       id: 'tally', title: 'Draw a thousand times', formula: 'sam.draw', drift: 4,
       notes: 'What does drawing look like over many tries? Here the bars start empty, and we draw again and again from the full distribution, with no cut. The white lines mark the true probabilities. After a few draws the picture is ragged. After a thousand, every bar sits close to its line. Randomness in one draw, order in many.',
       shot: { x: -0.4, y: 2.4, z: 0, r: 41, az: -13, el: 8 }, shotDur: 2.8,
-      moves: [{ ch: 'strip', to: 0, at: 0, dur: 1 }, { ch: 'needle', to: 0, at: 0, dur: 0.5 }, { ch: 'p', to: 1, at: 0, dur: 0.8 }, { ch: 'counting', to: 1, at: 1, dur: 1 }, { ch: 'tally', to: 1000, at: 4, dur: 18 }],
+      moves: [{ ch: 'strip', to: 0, at: 0, dur: 1 }, { ch: 'needle', to: 0, at: 0, dur: 0.5 }, { ch: 'p', to: 1, at: 0, dur: 0.8 }, { ch: 'counting', to: 1, at: 1, dur: 1 }, { ch: 'tally', to: 10, at: 0.5, dur: 0.1 }, { ch: 'tally', to: 1000, at: 4, dur: 18 }],
     },
     {
       id: 'seed', title: 'Another seed, another story', drift: -4,
@@ -157,7 +157,7 @@ export const samplingLesson: Lesson = {
     },
     {
       id: 'which', title: 'Which settings?', formula: 'sam.topp', drift: -5,
-      notes: 'There is no best setting, it depends on the job. For code, facts and data extraction, use a low temperature: you want the same right answer every time. For stories and ideas, keep it near 1 and let top-p trim the tail. Change one setting at a time and read the results, because these knobs interact.',
+      notes: 'There is no best setting, it depends on the job. For code, facts and data extraction, use a low temperature: you want the most likely answer, with little variation. For stories and ideas, keep it near 1 and let top-p trim the tail. Change one setting at a time and read the results, because these knobs interact.',
       shot: { x: -0.4, y: 2.4, z: 0, r: 41, az: -13, el: 8 }, shotDur: 2.8,
       moves: [{ ch: 'runs', to: 0, at: 0, dur: 0.5 }, { ch: 'tau', to: 0.3, at: 5, dur: 3 }, { ch: 'p', to: 0.9, at: 11, dur: 1 }, { ch: 'tau', to: 1, at: 12, dur: 3 }],
     },
@@ -170,7 +170,7 @@ export const samplingLesson: Lesson = {
     {
       id: 'cost', title: 'One token at a time', drift: -4,
       notes: 'Notice what this costs. To write forty tokens, the model runs forty times. And each time it reads the whole text so far again, including all the words it has already worked through. Most of that work repeats what was done the step before.',
-      shot: { x: TEXT_X, y: -1.4, z: 0, r: 37, az: -3, el: 8 }, shotDur: 12,
+      shot: { x: TEXT_X, y: -0.6, z: 0, r: 40, az: -3, el: 8 }, shotDur: 12,
       moves: [],
     },
     {
@@ -199,6 +199,7 @@ export const samplingLesson: Lesson = {
     const bars = new Cells(root, N + 1, { text: true, shadow: true });
     const names = data.names.slice(0, N).map((t) => new Tag(root, t.trim(), 0.8));
     const restName = quiet(`${(data.vocab - N).toLocaleString('en-US')} others`, 0.72);
+    const cutName = quiet('all others', 0.72);
     const prompt = new Tag(root, [{ text: `${data.prompt} `, weight: 500 }, { text: '…', color: theme.z }], 0.85);
     const setting = new Tag(root, ' ', 1.05);
 
@@ -206,7 +207,6 @@ export const samplingLesson: Lesson = {
     const sureNames = data.sure.names.slice(0, N).map((t) => new Tag(root, t.trim(), 0.8));
     const surePrompt = new Tag(root, [{ text: 'The small robot climbed … the old ', weight: 500 }, { text: '…', color: theme.z }], 0.85);
     const sureRest = 1 - data.sure.p.reduce((x, y) => x + y, 0);
-    const sureLogs = data.sure.p.map(Math.log); // enough for any cut that stays within these twelve
     const true1 = choose(scores).probs, hits: number[] = [];
     let seed = 7;
     const random = () => { // mulberry32: the same draws every time
@@ -215,6 +215,7 @@ export const samplingLesson: Lesson = {
       t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
+    const trueRest = 1 - true1.slice(0, N).reduce((x, y) => x + y, 0);
     for (let i = 0; i < DRAWS; i++) hits.push(Math.min(REST, draw(true1, random())));
     const truth = new Cells(root, N + 1, { plain: true });
 
@@ -271,14 +272,17 @@ export const samplingLesson: Lesson = {
         let from = 0;
         // The sure sentence: the bars sink flat, change meaning, and rise again.
         const sure = ch.other > 0.5, flip = Math.abs(Math.cos(Math.PI * ch.other));
-        const sureShown = sure ? (ch.k <= K_OFF - 0.5 || ch.p < 0.9995 ? choose(sureLogs, { k: Math.min(N, k), p: ch.p }).probs : data.sure.p) : null;
+        const sureCut = sure && (k < N || ch.p < 1 - sureRest);
+        let keep = 0, held = 0;
+        while (sureCut && keep < Math.min(N, k) && (keep === 0 || held < ch.p)) held += data.sure.p[keep++];
+        const sureShown = sure ? data.sure.p.map((x, n) => (sureCut ? (n < keep ? x / held : 0) : x)) : null;
         const count = Math.round(ch.tally), tallies = new Array<number>(N + 1).fill(0);
         for (let n = 0; n < count; n++) tallies[hits[n]]++;
         const filtered = ch.k <= K_OFF - 0.5 || ch.p < 0.9995;
         for (let i = 0; i <= N; i++) {
           let v = i === REST ? rest : probs[i];
-          if (sureShown) v = i === REST ? (filtered ? 0 : sureRest) : sureShown[i];
-          const real = v;
+          if (sureShown) v = i === REST ? (sureCut ? 0 : sureRest) : sureShown[i];
+          const real = ch.counting > 0.5 ? (i === REST ? trueRest : true1[i]) : v;
           if (ch.counting > 0.5) v = count ? tallies[i] / count : 0;
           const scoresIn = ch.raw > 0.5 && i < REST; // before softmax: scores, drawn above the smallest of the twelve
           const low = data.top[N - 1].logit, asScore = i < REST ? (data.top[i].logit - low + 0.5) * 1.7 : 0;
@@ -290,16 +294,20 @@ export const samplingLesson: Lesson = {
             const wide = i === REST ? 2.2 : 1.45;
             bars.put(i, p.set(x, h / 2, 0), IDENTITY, wide, h, 1.45, c, cut ? 0.8 : Math.max(pointing * (1 - picked) * 0.45, i === REST ? 0 : ch.other12 * 0.7), 0.88 + 0.3 * picked);
             const digits = v * 100 < 9.95 ? 1 : 0;
-            bars.label(i, scoresIn ? fmt(data.top[i].logit, 1) : cut ? '0' : `${fmt(v * 100, digits)}%`, q.set(x, h + valueLift(camera, 1.45) - 0.02, 0), camera.quaternion, 0, flip < 0.3 ? 0 : on * (cut ? 0.35 : 1), 1.95);
+            bars.label(i, scoresIn ? fmt(data.top[i].logit, 1) : cut ? '0' : `${fmt(v * 100, digits)}%`, q.set(x, Math.max(h, ch.counting * real * TALL) + valueLift(camera, 1.45) - 0.02, 0), camera.quaternion, 0, flip < 0.3 ? 0 : on * (cut ? 0.35 : 1), 1.95);
           }
           const fade = on * (cut ? 0.35 : 1);
-          if (i === REST) restName.place(q.set(x + 0.8, -0.75, 0.8), fade * (1 - smooth(ch.raw)), camera, 'right', 28);
+          if (i === REST) {
+            const some = filtered && !sure;
+            restName.place(q.set(x + 0.8, -0.75, 0.8), some ? 0 : fade * (1 - smooth(ch.raw)), camera, 'right', 28);
+            cutName.place(q.set(x + 0.8, -0.75, 0.8), some ? fade : 0, camera, 'right', 28);
+          }
           else {
             names[i].place(q.set(x + 0.45, -0.6, 0.8), sure ? 0 : fade, camera, 'right', 32);
             sureNames[i].place(q.set(x + 0.45, -0.6, 0.8), sure ? fade : 0, camera, 'right', 32);
           }
           // Where the draws should end up.
-          if (ch.counting < 0.01) truth.hide(i); else truth.put(i, p.set(x, real * TALL, 0), IDENTITY, (i === REST ? 2.5 : 1.75) * ch.counting, 0.09, 1.75, white, 0, 1.2);
+          if (ch.counting < 0.01) truth.hide(i); else truth.put(i, p.set(x, real * TALL, 0.76), IDENTITY, (i === REST ? 2.2 : 1.45) * ch.counting, 0.08, 0.1, white, 0, 1.2);
           // The same probabilities laid end to end.
           const s = smooth(ch.strip) * (v > 0 ? 1 : 0), len = v * STRIP;
           if (s < 0.002 || len < 0.02) strip.hide(i);
@@ -324,7 +332,7 @@ export const samplingLesson: Lesson = {
       } else {
         for (let i = 0; i <= N; i++) { bars.hide(i); strip.hide(i); truth.hide(i); names[i]?.place(p, 0, camera); sureNames[i]?.place(p, 0, camera); }
         needle.hide(0);
-        for (const t of [restName, setting, chosen]) t.place(p, 0, camera);
+        for (const t of [restName, cutName, setting, chosen]) t.place(p, 0, camera);
       }
       bars.commit(); strip.commit(); needle.commit(); truth.commit();
       const flip = Math.abs(Math.cos(Math.PI * ch.other));

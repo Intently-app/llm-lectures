@@ -20,7 +20,7 @@ _0:38 to 1:02_
 
 Softmax turns the scores into probabilities, all positive and adding to 1. These are GPT-2's real numbers. The word a gets 18 percent, the gets 16, that gets 8, and then it falls quickly. Notice how a small difference in score, less than one point between a and that, becomes a ratio of more than two.
 
-## 4. Most of it is elsewhere
+## 4. Almost half is elsewhere
 
 _1:02 to 1:26_
 
@@ -96,7 +96,7 @@ But compare another text, the one from the lecture on heads: the small robot cli
 
 _5:44 to 6:07_
 
-Apply k equal to 5 to both. For the sure sentence it keeps the right word, and also four words that had almost no chance. For the open sentence it throws away more than half of what was reasonable. A fixed number is too many in one place and too few in another.
+Apply k equal to 5 to both. For the sure sentence it keeps the right word, and also four words that had almost no chance. For the open sentence it throws away more than half of the probability. A fixed number is too many in one place and too few in another.
 
 ## 17. Top-p: keep a share
 
@@ -106,15 +106,15 @@ The better idea is to keep a share and not a number. Take the smallest group of 
 
 ## 18. The cut follows the model
 
-_6:28 to 6:52_
+_6:28 to 6:51_
 
 Now set P to 0.9, a common value. For the open sentence that keeps 1,476 tokens: the model is unsure, so many words stay in play. For the sure sentence it keeps exactly one. The same setting is wide where there is real choice and narrow where there is none.
 
 ## 19. The settings work in order
 
-_6:52 to 7:14_
+_6:51 to 7:14_
 
-In practice these are combined, and applied in a fixed order. First the temperature reshapes all the scores. Then top-k cuts to a number. Then top-p trims that to a share. Here the temperature is 0.8, k is 10, and P is 0.9. What survives is a short list of sensible words.
+In practice these are combined, and usually applied in this order. First the temperature reshapes all the scores. Then top-k cuts to a number. Then top-p trims that to a share. Here the temperature is 0.8, k is 10, and P is 0.9. What survives is a short list of sensible words.
 
 ## 20. Then draw
 
@@ -130,15 +130,15 @@ What does drawing look like over many tries? Here the bars start empty, and we d
 
 ## 22. Another seed, another story
 
-_8:02 to 8:27_
+_8:02 to 8:26_
 
 The random numbers come from a generator that starts at a seed. The same seed gives the same text again, every time. A different seed gives a different text. These are three real runs of GPT-2 on our sentence, with P equal to 0.9. It is the same sentence with the same settings, and three quite different stories.
 
 ## 23. Which settings?
 
-_8:27 to 8:51_
+_8:26 to 8:51_
 
-There is no best setting, it depends on the job. For code, facts and data extraction, use a low temperature: you want the same right answer every time. For stories and ideas, keep it near 1 and let top-p trim the tail. Change one setting at a time and read the results, because these knobs interact.
+There is no best setting, it depends on the job. For code, facts and data extraction, use a low temperature: you want the most likely answer, with little variation. For stories and ideas, keep it near 1 and let top-p trim the tail. Change one setting at a time and read the results, because these knobs interact.
 
 ## 24. Add the word, and start again
 
