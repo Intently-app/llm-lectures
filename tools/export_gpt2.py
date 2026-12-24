@@ -47,6 +47,21 @@ for pid, text in PROMPTS.items():
     def rank(name, score):
         v, idx = score.flatten().topk(5)
         print(f"  {name}: " + ", ".join(f"L{int(k) // 12}H{int(k) % 12}={float(x):.2f}" for x, k in zip(v, idx)))
+    if pid == "names":
+        # What happens to p("Mary") when one head is switched off? (Quoted in lecture 5.)
+        mary = i[0]
+        data["without"] = {}
+        for l, h in [(10, 7), (11, 10), (9, 6), (9, 9)]:
+            def cut_head(_, args, h=h):
+                x = args[0].clone()
+                x[..., h * 64 : (h + 1) * 64] = 0
+                return (x,)
+            hook = model.transformer.h[l].attn.c_proj.register_forward_pre_hook(cut_head)
+            with torch.no_grad():
+                data["without"][f"L{l}H{h}"] = round(float(model(ids).logits[0, -1].softmax(-1)[mary]), 4)
+            hook.remove()
+        path.write_text(json.dumps(data, separators=(",", ":")))
+        print(f"  p(Mary) with one head off: {data['without']}")
     rank("previous token", torch.stack([att[:, :, t, t - 1] for t in range(2, T)]).mean(0))
     rank("last -> token 1", att[:, :, -1, 1])
     if pid == "names":
@@ -71,4 +86,7 @@ for pid, text in PROMPTS.items():
             cut = model(ids, output_attentions=True)
         hook.remove()
         a2, p2 = torch.stack(cut.attentions)[:, 0], cut.logits[0, -1].softmax(-1)[i[0]]
+        if pid == "repeat":
+            data["without"] = {"L4H11": {"induction": [round(float(induction(att)[5, 5]), 4), round(float(induction(a2)[5, 5]), 4)], "next": round(float(p2), 4)}}
+            path.write_text(json.dumps(data, separators=(",", ":")))
         print(f"  with L4H11 off: L5H5 induction {induction(att)[5, 5]:.2f} -> {induction(a2)[5, 5]:.2f}, p({tok.decode([int(i[0])])!r}) {p[0]:.3f} -> {p2:.3f}")

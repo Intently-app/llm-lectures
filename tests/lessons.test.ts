@@ -6,6 +6,7 @@ import { formulas } from '../src/lessons/formulas.ts';
 import { gelu, softmax } from '../src/math/linalg.ts';
 import { choose } from '../src/math/sampling.ts';
 import { lessons } from '../src/lessons/index.ts';
+import { kinds } from '../src/math/heads.ts';
 import { PARTS } from '../src/parts/Machine.ts';
 import { drawer, funnel, narrow, plusRing, staircase, washer, widen } from '../src/parts/shapes.ts';
 
@@ -159,5 +160,40 @@ describe('GPT-2 data', () => {
     expect(d.tokens.join('')).toBe('The small robot climbed the old tower. The small robot climbed the old');
     expect(d.next[0]).toMatchObject({ token: ' tower' });
     expect(d.next[0].p).toBeCloseTo(0.961, 2);
+  });
+});
+
+describe('what lecture 5 says', () => {
+  const read = (id: string) => JSON.parse(readFileSync(`public/data/gpt2-${id}.json`, 'utf8'));
+  const two = read('names'), one = read('repeat');
+  const k = kinds(one.attention, one.tokens), at = (l: number, h: number) => l * 12 + h;
+  const pct = (p: number) => Math.round(p * 100);
+  it('cost of the heads', () => {
+    const block = 768 * 2304 + 2304 + 768 * 768 + 768; // c_attn (Q, K, V) and c_proj, with their biases
+    expect(block).toBe(2_362_368);
+    expect(Math.round((block * 12) / 1e6)).toBe(28);
+    expect((block * 12) / 124_439_808).toBeLessThan(0.25);
+  });
+  it('parked, previous-token and induction heads', () => {
+    expect(k.first.filter((v) => v > 0.5)).toHaveLength(104);
+    expect(k.previous.filter((v) => v > 0.5)).toHaveLength(2);
+    expect(k.previous[at(4, 11)]).toBeGreaterThan(0.995);
+    expect(k.previous[at(2, 2)]).toBeCloseTo(0.57, 2);
+    expect(k.induction[at(5, 5)]).toBeCloseTo(0.69, 2);
+    expect(one.attention[5][5][13][6]).toBeCloseTo(0.91, 2); // "old" looks at "tower"
+    expect(k.self[at(0, 3)]).toBeGreaterThan(0.8);
+    expect(pct(one.next[0].p)).toBe(96);
+  });
+  it('switching the previous-token head off', () => {
+    expect(one.without.L4H11.induction.map(pct)).toEqual([69, 65]);
+    expect(pct(one.without.L4H11.next)).toBe(95);
+  });
+  it('the sentence about Mary', () => {
+    const mary = two.tokens.indexOf(' Mary'), john = two.next.find((t: { token: string }) => t.token === ' John');
+    const last = (l: number, h: number) => two.attention[l][h][13][mary];
+    const all = two.attention.flatMap((layer: number[][][]) => layer.map((a) => a[13][mary]));
+    expect(last(10, 7)).toBe(Math.max(...all));
+    expect([last(10, 7), last(9, 9)].map(pct)).toEqual([58, 36]);
+    expect([two.next[0].p, john.p, two.without.L9H9, two.without.L10H7].map(pct)).toEqual([45, 6, 41, 68]);
   });
 });

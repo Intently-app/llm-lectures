@@ -9,7 +9,8 @@
     "build": "npm run formulas && tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "render": "node tools/render.ts"
+    "render": "node tools/render.ts",
+    "script": "vitest run tests/script.test.ts -u"
   },
   "dependencies": {
     "@fontsource-variable/instrument-sans": "^5.3.1",
