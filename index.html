@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LLM lectures</title>
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <main id="stage"><canvas id="canvas" aria-label="3D lecture scene"></canvas></main>
+  <aside id="panel" aria-label="Presenter notes and controls">
+    <p id="step-count"></p>
+    <h1 id="step-title"></h1>
+    <p id="notes"></p>
+    <div id="controls"></div>
+  </aside>
+  <footer id="bar">
+    <select id="lesson" aria-label="Lecture"></select>
+    <nav id="steps" aria-label="Steps"></nav>
+    <button id="prev" title="Previous step (←)">Back</button>
+    <button id="next" title="Next step (→ or space)">Next</button>
+    <button id="export" title="Save a video file">Export…</button>
+    <button id="hide" title="Hide everything except the scene (H)">Hide panel</button>
+  </footer>
+  <dialog id="export-dialog">
+    <form method="dialog">
+      <h2>Export video</h2>
+      <label>What <select name="what"><option value="step">This step</option><option value="all">Whole lecture, one file</option></select></label>
+      <label>Size <select name="size"><option value="3840">4K (3840 × 2160)</option><option value="1920">Full HD (1920 × 1080)</option></select></label>
+      <label>Frame rate <select name="fps"><option>60</option><option>30</option></select></label>
+      <label class="check"><input type="checkbox" name="hud" checked> Include titles and formulas</label>
+      <menu><button value="cancel">Cancel</button><button value="go" class="primary">Export</button></menu>
+    </form>
+  </dialog>
+  <p id="status" role="status"></p>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

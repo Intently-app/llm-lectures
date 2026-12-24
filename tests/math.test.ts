@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest';
+import { softmax, softmaxJacobian } from '../src/math/linalg.ts';
+import { attend, tokens, V } from '../src/math/toy.ts';
+
+const sum = (x: number[]) => x.reduce((a, b) => a + b, 0);
+const x = [-0.42, 2.77, 1.2, -0.29, 1.19];
+
+describe('softmax', () => {
+  it('sums to 1 and keeps the order', () => {
+    const p = softmax(x);
+    expect(sum(p)).toBeCloseTo(1, 12);
+    expect(p.indexOf(Math.max(...p))).toBe(1);
+  });
+  it('ignores a constant added to every score', () => {
+    softmax(x.map((v) => v + 3)).forEach((p, i) => expect(p).toBeCloseTo(softmax(x)[i], 12));
+  });
+  it('goes to arg max when cold and to uniform when hot', () => {
+    expect(softmax(x, 0.05)[1]).toBeGreaterThan(0.999);
+    softmax(x, 1e4).forEach((p) => expect(p).toBeCloseTo(0.2, 3));
+  });
+  it('gives masked scores exactly 0 and survives huge scores', () => {
+    expect(softmax([1, -Infinity, 2])[1]).toBe(0);
+    expect(softmax([1000, 999]).every(Number.isFinite)).toBe(true);
+  });
+  it('has the Jacobian we draw (checked against finite differences)', () => {
+    const J = softmaxJacobian(softmax(x)), h = 1e-6;
+    for (let j = 0; j < x.length; j++) {
+      const up = softmax(x.map((v, k) => (k === j ? v + h : v))), down = softmax(x.map((v, k) => (k === j ? v - h : v)));
+      for (let i = 0; i < x.length; i++) expect(J[i][j]).toBeCloseTo((up[i] - down[i]) / (2 * h), 7);
+    }
+  });
+});
+
+describe('the worked attention example', () => {
+  const { A, Z } = attend();
+  it('is causal and every row sums to 1', () => {
+    A.forEach((r, i) => { expect(sum(r)).toBeCloseTo(1, 12); r.forEach((v, j) => { if (j > i) expect(v).toBe(0); }); });
+  });
+  it('makes "it" look at "robot" with the 0.66 the notes quote', () => {
+    expect(A[tokens.indexOf('it')][tokens.indexOf('robot')]).toBeCloseTo(0.66, 2);
+  });
+  it('mixes values by those weights', () => {
+    expect(Z[4][0]).toBeCloseTo(sum(A[4].map((a, j) => a * V[j][0])), 12);
+  });
+});

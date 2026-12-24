@@ -1,0 +1,66 @@
+# LLM lectures
+
+3D animated scenes that explain how large language models work, for recording video lectures and later for the web.
+Built with three.js. Everything on screen is computed, not drawn by hand: a small worked example runs live in the
+browser, and the attention patterns in lecture 3 come from the real GPT-2.
+
+| # | Lecture | Steps |
+|---|---|---|
+| 1 | **Attention, from the inside**: Q, K, V, one dot product, all scores, √dₖ, causal mask, softmax, weighted mix | 15 |
+| 2 | **Inside softmax**: why exponentials, normalising, shift invariance, temperature, masking, vanishing gradient | 11 |
+| 3 | **Many heads, in the real GPT-2**: 768 → 12 × 64, all 144 heads, previous-token and induction heads | 6 |
+
+## Present
+
+```bash
+npm install
+npm run dev        # open the address it prints
+```
+
+| Key | Does |
+|---|---|
+| → or space | Next step. While a step is still moving: jump to its end |
+| ← | Previous step |
+| R | Replay this step |
+| H | Hide the panel, so only the scene is recorded |
+| T | Hide titles and formulas |
+| F | Full screen |
+| Drag, shift-drag, scroll | Orbit, pan, zoom. The next step takes the camera back |
+| C | Reset the camera now |
+
+The panel shows your speaker notes and sliders (temperature, mask, single scores). Neither is ever in an export.
+The address keeps your place: `?lesson=softmax&step=8`.
+
+## Export video
+
+Use **Export…** in the app, or the command line:
+
+```bash
+npm run render -- softmax              # every step as its own 4K, 60 fps clip, in out/
+npm run render -- softmax --step 3,5   # some steps
+npm run render -- softmax --whole      # one file
+npm run render -- softmax --no-text    # without titles and formulas
+npm run render -- softmax --stills     # a PNG of each step, for a quick check
+```
+
+One clip per step is the easiest to edit: each ends on a still picture, so freeze the last frame for as long as you
+talk. Frames are drawn one at a time for their exact timestamp, so a busy computer makes an export slower, never
+jerky.
+
+## Add a lecture
+
+1. Copy a folder in `src/lessons/`, and add it to `src/lessons/index.ts`.
+2. Put its formulas in `src/lessons/formulas.ts`. `\cq{Q}` colours a symbol like the query blocks.
+3. Name the numbers that change (`channels`), then write `steps`: each moves some channels, and may move the camera
+   (`shot`) and show a formula.
+4. In `create`, build objects once and return a function that draws them for given channel values.
+5. `npm test`, then `npm run render -- <id> --stills --mid` and look at the pictures.
+
+`Mat` (a matrix of value blocks), `Matmul` with `Box` (matrix multiplication as a 3D box) and `Cells` (many blocks or
+bars) already cover most of a transformer.
+
+To export another GPT-2 prompt, add it to `tools/export_gpt2.py` and run `uv run tools/export_gpt2.py`.
+
+## Publish
+
+`npm run build` writes a static site to `dist/`. Each lecture loads only when opened.
