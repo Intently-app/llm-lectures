@@ -179,10 +179,13 @@ def sampling():
             torch.manual_seed(seed)
             s = model.generate(ids, max_new_tokens=40, do_sample=True, top_p=0.9, top_k=0, temperature=1.0, pad_token_id=50256)[0, ids.shape[1]:]
             texts.append(tok.decode(s))
+        # A text where the model is sure, for comparison: the repeated sentence of the heads lecture.
+        sure, at = model(tok(SENTENCE, return_tensors="pt").input_ids).logits[0, -1].softmax(-1).sort(descending=True)
     data = {
         "prompt": prompt, "vocab": len(p), "top": [{"token": tok.decode([int(a)]), "logit": r(logits[a], 3), "p": r(b, 5)} for a, b in zip(i[:40], p[:40])],
         "curve": [{"rank": k, "p": float(f"{float(p[k - 1]):.3g}")} for k in ranks], "nucleus": {str(q): int((cum < q).sum()) + 1 for q in (0.5, 0.9, 0.95, 0.99)},
         "names": [tok.decode([int(a)]) for a in i[:1500]], "greedy": tok.decode(greedy), "sampled": texts,
+        "sure": {"prompt": SENTENCE, "names": [tok.decode([int(a)]) for a in at[:12]], "p": [r(b, 5) for b in sure[:12]]},
     }
     save("sampling", data)
     # All scores, best first, as thousandths below the best one: two bytes each.

@@ -122,6 +122,22 @@ describe('sampling data', () => {
     expect(choose(scores, { p: 0.5 }).kept).toBe(8);
     expect(d.nucleus).toMatchObject({ '0.5': 8, '0.9': 1476, '0.99': 8541 });
     expect(d.greedy.split('"What are you doing here?"')).toHaveLength(3);
+    const two = (v: number) => Math.round(v * 100) / 100, sum = (v: ArrayLike<number>, n: number) => Array.from(v).slice(0, n).reduce((a, b) => a + b, 0);
+    const base = choose(scores).probs, sure: number[] = d.sure.p;
+    expect([0, 1, 2].map((i) => two(base[i]))).toEqual([0.18, 0.16, 0.08]);
+    expect(d.top.slice(0, 12).every((t: { logit: number }) => t.logit < 0 && t.logit > -82)).toBe(true); // "near minus 78"
+    expect(rest(0.5)).toBeLessThan(0.01);
+    expect([0, 1].map((i) => two(choose(scores, { tau: 0.2 }).probs[i]))).toEqual([0.68, 0.31]);
+    expect(two(choose(scores, { tau: 1.5 }).probs[0])).toBe(0.03);
+    expect(two(sum(base, 5))).toBe(0.47);
+    expect(two(sure[0])).toBe(0.96);
+    expect(sure[0]).toBeGreaterThan(0.9); // P = 0.9 keeps one word
+    expect(Math.max(...sure.slice(1, 5))).toBeLessThan(0.01); // "almost no chance"
+    expect(choose(scores, { p: 0.9 }).kept).toBe(1476);
+    expect(choose(scores, { tau: 0.8, k: 10, p: 0.9 }).kept).toBeLessThanOrEqual(10);
+    expect(d.sure.names[0]).toBe(' tower');
+    const starts = [0, 1, 3].map((i) => d.sampled[i].trim().split(' ')[0]);
+    expect(new Set(starts).size).toBeGreaterThan(1);
   });
 });
 
