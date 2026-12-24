@@ -69,7 +69,7 @@ export const overview: Lesson = {
     },
     {
       id: 'heads', title: 'Lecture 5: many heads at once',
-      notes: 'One staircase is not enough. Every block has a pack of twelve, called heads, and they work side by side. These are the twelve heads of the first block on our sentence. Three of them mostly look at the token itself; the others spread out in different ways. In that lecture we look at all 144 heads of the model and find two with a job we can name.',
+      notes: 'One staircase is not enough. Every block has a pack of twelve, called heads, and they work side by side. These are the twelve heads of the first block on our sentence. Four of them mostly look at the token itself; the others spread out in different ways. In that lecture we look at all 144 heads of the model and find two with a job we can name.',
       shot: { x: NET_X - 0.6, y: 0.9, z: Z, r: 44, az: -14, el: 4 }, shotDur: 2.6,
       moves: [{ ch: 'soft', to: 0, dur: 1 }, { ch: 'fan', to: 1, at: 1, dur: 3 }],
       hold: 2,
@@ -121,17 +121,18 @@ export const overview: Lesson = {
     const p = new THREE.Vector3(), home = machine.headNet;
 
     return (ch) => {
-      const net = smooth(ch.net), fan = smooth(ch.fan), close = smooth(ch.close), held = smooth(ch.mlp), softOn = smooth(ch.soft * 4);
+      const net = smooth(ch.net), fan = smooth(ch.fan), out = Math.max(net, fan) >= 0.002, // the front card is either in the model or held up
+         close = smooth(ch.close), held = smooth(ch.mlp), softOn = smooth(ch.soft * 4);
       machine.update({
         words: ch.words, ask: ch.ask, stack: ch.stack, build: ch.build, ids: ch.ids, emb: ch.emb, pos: ch.pos, tour: ch.tour, flow: ch.flow,
         next: ch.next, loop: ch.loop, cached: ch.cached, map: ch.map, rest: 1,
-        back: Math.max(net, fan, held, softOn), netOut: ch.net > 0.001 || ch.fan > 0.001 ? 1 : 0,
+        back: Math.max(net, fan, held, softOn), netOut: out ? 1 : 0,
       }, camera);
 
       // --- Attention: the front head on its own, or all twelve side by side ------------------------------
       for (let h = 0; h < H; h++) {
         const front = h === data.head;
-        if ((front ? Math.max(net, fan) : fan) < 0.002) { nets.hide(h); continue; }
+        if (front ? !out : fan < 0.002) { nets.hide(h); continue; }
         const go = front ? Math.max(net, fan) : stagger(ch.fan, h, H, 0.3), wide = lerp(1.32, 0.66, fan);
         const x = lerp(NET_X, NET_X + ((h % 4) - 1.5) * 5.1, fan), y = lerp(0, (1 - Math.floor(h / 4)) * 4.4, fan);
         const s: NetState = {

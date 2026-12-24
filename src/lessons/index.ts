@@ -14,7 +14,7 @@ export const lessons: Entry[] = [
   { n: 3, id: 'attention', title: 'Attention, from the inside', load: async () => startOnMap((await import('./attention/index.ts')).attention, 'attention',
     'Now we are inside the first block, at the staircase. Every token has a vector, but no token knows about the others yet. This is the part that connects them. We build it with a small example, small enough to check every number by hand.') },
   { n: 4, id: 'softmax', title: 'Inside softmax', load: async () => startOnMap((await import('./softmax/index.ts')).softmaxLesson, 'softmax',
-    'We are still in the attention part, at the funnels in front of the staircase. Last time we used softmax and moved on. Today we stop and look inside. You will find the same funnel once more at the far right, just before the next word.') },
+    'We are still in the attention part, at the funnels in front of the staircase. Last time we used softmax and moved on. Today we stop and look inside. Every block has these funnels, and one more stands at the far right, just before the next word.') },
   { n: 5, id: 'heads', title: 'Many heads, in the real GPT-2', load: async () => startOnMap((await import('./heads/index.ts')).heads, 'heads',
     'Same place as two lectures ago, but look behind the front card: there are twelve of them, one behind the other. Today we take the pack apart, with the real patterns of GPT-2.') },
   { n: 6, id: 'mlp', title: 'The MLP and the residual stream', load: async () => startOnMap((await import('./mlp/index.ts')).mlpLesson, 'mlp',

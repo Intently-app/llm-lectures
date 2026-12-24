@@ -54,7 +54,7 @@ export const cacheLesson: Lesson = {
     },
     {
       id: 'grow', title: 'The cache grows with every token', formula: 'kv.size',
-      notes: 'This is the rack from the start, in full: one shelf for each layer, and on it one blue drawer of keys and one pink drawer of values for each head. For GPT-2 small that is 12 layers, 12 heads and 64 numbers each, so every token adds 18,432 numbers. At the full 1,024 tokens it is 36 MiB in 16-bit numbers. Small. But look at larger models.',
+      notes: 'This is the rack from the start, in full. On the map a drawer was one token; now we look at all layers and heads at once, so a drawer belongs to one head and gets longer with every token. There is one shelf for each layer, and on it one blue drawer of keys and one pink drawer of values for each head. For GPT-2 small that is 12 layers, 12 heads and 64 numbers each, so every token adds 18,432 numbers. At the full 1,024 tokens it is 36 MiB in 16-bit numbers. Small. But look at larger models.',
       shot: { x: GROW_X - 1.5, y: -0.4, z: 0, r: 56, az: -38, el: 16 }, shotDur: 2.8,
       moves: [{ ch: 'grid', to: 1, at: 1.4, dur: 1.2 }, { ch: 'fill', to: 1, at: 2.8, dur: 5, ease: 'linear' }],
       hold: 2,

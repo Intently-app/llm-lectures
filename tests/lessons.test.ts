@@ -110,10 +110,10 @@ describe('overview data', () => {
     const row = heads[d.head][5];
     expect(d.tokens[row.indexOf(Math.max(...row))]).toBe(' the');
     expect(Math.round(Math.max(...row) * 100)).toBe(41);
-    // "Three of them mostly look at the token itself"; the first token has no choice, so it does not count.
+    // "Four of them mostly look at the token itself"; the first token has no choice, so it does not count.
     const self = heads.map((h) => h.slice(1).reduce((sum, r, i) => sum + r[i + 1], 0) / 5);
-    expect(self.filter((v) => v > 0.8)).toHaveLength(3);
-    expect(self.filter((v) => v > 0.65)).toHaveLength(3);
+    expect(self.filter((v) => v > 0.5)).toHaveLength(4);
+    expect(self.filter((v) => v > 0.3)).toHaveLength(4); // and it is not a close call
     expect(d.next.slice(0, 4).map((t: { token: string }) => t.token)).toEqual([' ladder', ' stairs', ' wooden', ' building']);
     expect(d.neurons.map((r: number[]) => r.length)).toEqual(Array(6).fill(40));
     expect(d.neurons.flat().filter((v: number) => v > 0).length / 240).toBeLessThan(0.15);
@@ -122,8 +122,10 @@ describe('overview data', () => {
     softmax(d.scores).forEach((v, i) => expect(v).toBeCloseTo(heads[d.head][5][i], 2));
   });
   it('covers every lecture that exists', () => {
-    expect(lessons.map((l) => l.n)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
-    expect(Object.values(PARTS).map((p) => p.n).sort()).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    const planned = Object.values(PARTS).map((p) => p.n).sort((a, b) => a - b);
+    expect(lessons.map((l) => l.n)).toEqual(lessons.map((_, i) => i));
+    expect(planned).toEqual(planned.map((_, i) => i + 1));
+    expect(lessons.length).toBeGreaterThan(planned.length); // every part on the map has its lecture
   });
   it('is the opening of every other lecture', async () => {
     for (const l of lessons.slice(1)) expect((await l.load()).steps[0].id).toBe('here');

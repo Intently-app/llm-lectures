@@ -84,7 +84,11 @@ They are in `src/parts/`. `Icons` draws many small ones at once. The solids in `
 to `Cells` as `shape` and give each copy its real size.
 
 A new lecture starts on the map if you wrap it with `startOnMap` in `src/lessons/index.ts`: the model appears with that
-lecture's part lit, then folds into your first scene. A part that is new needs an entry in `PARTS` (`Machine.ts`).
+lecture's part lit, then folds into your first scene. A lecture that goes back to an old part shows that part's name and
+number from the map, for example "6 MLP".
+
+A part that is new needs four things: its shape in `shapes.ts`, its name in `PartId` and `PARTS`, code in `Machine` that
+draws it and lights it (both in `Machine.ts`), and the place the lecture opens from in `SPOT` (`startOnMap.ts`).
 
 ### Other objects
 

@@ -109,7 +109,7 @@ export const softmaxLesson: Lesson = {
   controls: [
     { ch: 'tau', label: 'Temperature τ', min: 0.1, max: 10, step: 0.05, from: 'probabilities' },
     { ch: 'c', label: 'Add to every score', min: -3, max: 5, step: 0.1, from: 'shift' },
-    ...tokens.map((t, i) => ({ ch: `x${i}`, label: `Score of “${t}”`, min: -3, max: 4, step: 0.05 })),
+    ...tokens.map((t, i) => ({ ch: `x${i}`, label: `Score of “${t}”`, min: -3, max: 4, step: 0.05, from: 'scores' })),
   ],
 
   create({ root, camera }) {

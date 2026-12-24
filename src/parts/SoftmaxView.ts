@@ -20,7 +20,7 @@ export class SoftmaxView {
     this.names = names.map((t, i) => new Tag(parent, [{ text: t, color: tokenHues[i % tokenHues.length] }], 0.72));
     this.shares = names.map(() => new Tag(parent, ' ', 0.72));
     this.one = new Tag(parent, '100%', 0.85);
-    this.heads = ['scores', 'shares'].map((t) => new Tag(parent, [{ text: t, color: theme.mute, weight: 500 }], 0.75));
+    this.heads = ['scores', 'shares'].map((t) => new Tag(parent, [{ text: t, weight: 500 }], 0.75));
   }
 
   /** `at` is the middle of the funnel. `show` 0→1: scores, then the funnel, then the column fills. */

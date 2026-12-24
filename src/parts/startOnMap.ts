@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Lesson } from '../engine/lesson.ts';
-import { lerp, smooth } from '../engine/timeline.ts';
+import { easings, lerp, smooth } from '../engine/timeline.ts';
 import { loadData } from '../lessons/data.ts';
 import { AT, COMPLETE, Machine, WHOLE, type MachineData, type PartId } from './Machine.ts';
 
@@ -11,6 +11,8 @@ const SPOT: Record<PartId, { x: number; y: number }> = {
 };
 /** Seconds the model needs to fold into the lecture's part, and when the lecture's own first moves begin. */
 const LEAVE = 1.8, BEGIN = 1.1;
+/** How far `leave` has come by then. Until that moment the lecture's own objects stay hidden, whatever they draw at rest. */
+const BEGUN = easings.inOut(BEGIN / LEAVE);
 
 /**
  * Puts a "you are here" step in front of a lecture: the whole model, with this lecture's part lit and named. On the
@@ -30,10 +32,13 @@ export function startOnMap(lesson: Lesson, part: PartId, notes: string): Lesson 
       ...rest,
     ],
     async create(ctx) {
-      const [update, data] = await Promise.all([lesson.create(ctx), loadData<MachineData>('overview')]);
+      const scene = new THREE.Group();
+      ctx.root.add(scene);
+      const [update, data] = await Promise.all([lesson.create({ ...ctx, root: scene }), loadData<MachineData>('overview')]);
       const machine = new Machine(ctx.root, data), pivot = new THREE.Vector3(spot.x, spot.y, 0), corner = new THREE.Vector3(shift.x, shift.y, shift.z);
       return (ch) => {
         update(ch);
+        scene.visible = ch.leave >= BEGUN - 1e-6;
         const size = 1 - smooth(ch.leave), g = machine.group;
         g.visible = size > 0.004;
         if (!g.visible) return;
