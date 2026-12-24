@@ -1,7 +1,8 @@
 import { formulas as tokens } from './tokens/formulas.ts';
+import { formulas as embeddings } from './embeddings/formulas.ts';
 import { formulas as attention } from './attention/formulas.ts';
 import { formulas as softmax } from './softmax/formulas.ts';
 import { formulas as heads } from './heads/formulas.ts';
 
 /** Every formula on screen, turned into images by tools/build-formulas.ts. */
-export const formulas: Record<string, string> = { ...tokens, ...attention, ...softmax, ...heads };
+export const formulas: Record<string, string> = { ...tokens, ...embeddings, ...attention, ...softmax, ...heads };

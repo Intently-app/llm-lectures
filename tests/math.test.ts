@@ -1,4 +1,5 @@
 import { corpus, merge, train } from '../src/math/bpe.ts';
+import { period, rotate, selfScore, thetas } from '../src/math/rope.ts';
 import { describe, expect, it } from 'vitest';
 import { softmax, softmaxJacobian } from '../src/math/linalg.ts';
 import { attend, tokens, V } from '../src/math/toy.ts';
@@ -52,4 +53,26 @@ describe('byte-pair encoding', () => {
     expect(rounds[4].words).toEqual([['low'], ['low', 'e', 'r'], ['n', 'e', 'w', 'est'], ['w', 'i', 'd', 'est']]);
   });
   it('merges left to right without overlaps', () => expect(merge(['a', 'a', 'a'], 'a', 'a')).toEqual(['aa', 'a']));
+});
+
+describe('RoPE', () => {
+  const dot = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1];
+  it('gives scores that depend only on the distance', () => {
+    const q: [number, number] = [0.8, -1.3], k: [number, number] = [1.1, 0.4], th = 0.37;
+    const score = (m: number, n: number) => dot(rotate(q, m * th), rotate(k, n * th));
+    expect(score(4, 0)).toBeCloseTo(score(10, 6), 12);
+    expect(score(4, 0)).not.toBeCloseTo(score(10, 9), 2);
+    expect(Math.hypot(...rotate(q, 2.1))).toBeCloseTo(Math.hypot(...q), 12);
+  });
+  it('turns at the speeds quoted in the notes', () => {
+    const t = thetas(64);
+    expect(t).toHaveLength(32);
+    expect(period(t[0])).toBeCloseTo(6.28, 2);
+    expect(period(t[16])).toBeCloseTo(628.3, 1);
+  });
+  it('scores equal vectors highest at distance 0', () => {
+    const t = thetas(64);
+    expect(selfScore(0, t)).toBe(1);
+    for (let d = 1; d < 25; d++) expect(selfScore(d, t)).toBeLessThan(0.97);
+  });
 });
