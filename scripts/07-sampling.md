@@ -124,36 +124,36 @@ Now lay the remaining probabilities end to end. Together they have length exactl
 
 ## 21. Draw a thousand times
 
-_7:37 to 8:02_
+_7:37 to 8:01_
 
-What does drawing look like over many tries? Here the bars start empty, and we draw again and again from the full distribution, with no cut. The white lines mark the true probabilities. After a few draws the picture is ragged. After a thousand, every bar sits close to its line. Randomness in one draw, order in many.
+What does drawing look like over many tries? Here we draw again and again from the full distribution, with no cut, starting with ten draws. The white lines mark the true probabilities. After a few draws the picture is ragged. After a thousand, every bar sits close to its line. Randomness in one draw, order in many.
 
 ## 22. Another seed, another story
 
-_8:02 to 8:26_
+_8:01 to 8:26_
 
 The random numbers come from a generator that starts at a seed. The same seed gives the same text again, every time. A different seed gives a different text. These are three real runs of GPT-2 on our sentence, with P equal to 0.9. It is the same sentence with the same settings, and three quite different stories.
 
 ## 23. Which settings?
 
-_8:26 to 8:51_
+_8:26 to 8:50_
 
 There is no best setting, it depends on the job. For code, facts and data extraction, use a low temperature: you want the most likely answer, with little variation. For stories and ideas, keep it near 1 and let top-p trim the tail. Change one setting at a time and read the results, because these knobs interact.
 
 ## 24. Add the word, and start again
 
-_8:51 to 9:15_
+_8:50 to 9:14_
 
 Whatever is chosen goes to the end of the text, and the whole model runs again for the next word. Above is the greedy text, below a sampled one with P equal to 0.9. The sampled text has no loop and takes more surprising turns. It also wanders, and that is the price of the variety.
 
 ## 25. One token at a time
 
-_9:15 to 9:34_
+_9:14 to 9:33_
 
 Notice what this costs. To write forty tokens, the model runs forty times. And each time it reads the whole text so far again, including all the words it has already worked through. Most of that work repeats what was done the step before.
 
 ## 26. From scores to a word
 
-_9:34 to 9:56_
+_9:33 to 9:56_
 
 To sum up. The model gives a score to every token, and softmax makes probabilities. Temperature reshapes them, top-k and top-p cut the tail, and one random number picks the word. None of this changes the model, only how we read it. Next: how to avoid doing the same work again and again.

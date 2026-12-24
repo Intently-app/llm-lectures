@@ -145,7 +145,7 @@ export const samplingLesson: Lesson = {
     },
     {
       id: 'tally', title: 'Draw a thousand times', formula: 'sam.draw', drift: 4,
-      notes: 'What does drawing look like over many tries? Here the bars start empty, and we draw again and again from the full distribution, with no cut. The white lines mark the true probabilities. After a few draws the picture is ragged. After a thousand, every bar sits close to its line. Randomness in one draw, order in many.',
+      notes: 'What does drawing look like over many tries? Here we draw again and again from the full distribution, with no cut, starting with ten draws. The white lines mark the true probabilities. After a few draws the picture is ragged. After a thousand, every bar sits close to its line. Randomness in one draw, order in many.',
       shot: { x: -0.4, y: 2.4, z: 0, r: 41, az: -13, el: 8 }, shotDur: 2.8,
       moves: [{ ch: 'strip', to: 0, at: 0, dur: 1 }, { ch: 'needle', to: 0, at: 0, dur: 0.5 }, { ch: 'p', to: 1, at: 0, dur: 0.8 }, { ch: 'counting', to: 1, at: 1, dur: 1 }, { ch: 'tally', to: 10, at: 0.5, dur: 0.1 }, { ch: 'tally', to: 1000, at: 4, dur: 18 }],
     },
