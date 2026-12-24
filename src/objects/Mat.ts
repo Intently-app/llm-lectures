@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { fmt, nameRuns, Tag } from '../engine/text.ts';
+import { fmt, nameRuns, Tag, type TextRun } from '../engine/text.ts';
 import { theme, type Hue } from '../engine/theme.ts';
 import { lerp, stagger } from '../engine/timeline.ts';
 import { maxAbs, type Matrix } from '../math/linalg.ts';
@@ -28,6 +28,8 @@ export interface MatState {
   flip?: (a: number, b: number) => number;
   bad?: (a: number, b: number) => number;
   tag?: number;
+  /** Replaces the shape label, for a matrix that gains rows. */
+  shape?: string;
 }
 
 /** A matrix of value blocks that can travel between poses, with a name and shape label. */
@@ -38,6 +40,8 @@ export class Mat {
   private readonly max: number;
   private readonly hue: THREE.Color;
   private readonly tag: Tag;
+  private readonly label: (shape: string) => TextRun[];
+  private readonly shape: string;
   private readonly p = new THREE.Vector3(); private readonly p2 = new THREE.Vector3();
   private readonly q = new THREE.Quaternion(); private readonly c = new THREE.Color();
   private readonly badHue = new THREE.Color(theme.bad);
@@ -48,7 +52,9 @@ export class Mat {
     this.max = max;
     this.hue = new THREE.Color(theme[hue]);
     this.cells = new Cells(parent, this.rows * this.cols, { text: true });
-    this.tag = new Tag(parent, [...nameRuns(name, theme[hue]), { text: `  ${shape}`, color: theme.mute, size: 0.62, weight: 500 }], 0.95);
+    this.shape = shape;
+    this.label = (text) => [...nameRuns(name, theme[hue]), { text: `  ${text}`, color: theme.mute, size: 0.62, weight: 500 }];
+    this.tag = new Tag(parent, this.label(shape), 0.95);
   }
 
   update(s: MatState, camera: THREE.Camera) {
@@ -85,6 +91,7 @@ export class Mat {
     // The name floats above it, wherever the matrix currently is.
     s.from.tag(p);
     if (s.to && mv > 0) p.lerp(s.to.tag(p2), stagger(mv, 0, 1, 0.35));
+    this.tag.set(this.label(s.shape ?? this.shape));
     this.tag.place(p, shown * (s.tag ?? 1), camera);
   }
 }

@@ -46,7 +46,7 @@ export const cacheLesson: Lesson = {
     },
     {
       id: 'saved', title: 'Only the new token runs', formula: 'kv.saved',
-      notes: 'The same ten runs, now with a cache. The blue tokens are only looked up. 55 token passes become 10. The result is the same: in GPT-2 the scores with and without a cache differ by less than 0.0001, which is rounding. The new token still looks at every stored key, so very long texts do get slower. The prompt is read in one go, which is why the first word takes longest.',
+      notes: 'The same ten runs, now with a cache. The blue tokens are only looked up. 55 token passes become 10. The result is the same: in GPT-2 the scores with and without a cache differ by at most about 0.0001, which is rounding. The new token still looks at every stored key, so very long texts do get slower. The prompt is read in one go, which is why the first word takes longest.',
       shot: { x: -1.2, y: 0, z: 0, r: 41, az: -10, el: 8 }, shotDur: 2.8,
       moves: [{ ch: 'saved', to: 1, at: 2.2, dur: 3, ease: 'linear' }],
       hold: 2,
@@ -79,7 +79,7 @@ export const cacheLesson: Lesson = {
     const hue = Object.fromEntries((['x', 'w', 'q', 'k', 'v', 's', 'z', 'bad', 'mute'] as const).map((h) => [h, new THREE.Color(theme[h])])) as Record<'x' | 'w' | 'q' | 'k' | 'v' | 's' | 'z' | 'bad' | 'mute', THREE.Color>;
     const p = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Color();
     const quiet = (text: string, h: number) => new Tag(root, [{ text, color: theme.mute, weight: 500 }], h);
-    const size = (bytes: number) => (bytes < GiB / 10 ? `${fmt(bytes / MiB, 0)} MiB` : `${fmt(bytes / GiB, bytes / GiB < 1 ? 1 : 0)} GiB`);
+    const size = (bytes: number) => (bytes < GiB ? `${fmt(bytes / MiB, 0)} MiB` : `${fmt(bytes / GiB, 0)} GiB`);
 
     // --- Runs of the model --------------------------------------------------------------------------------
     const runs = new Cells(root, (N * (N + 1)) / 2, { text: true, slot: 420 });
@@ -147,9 +147,10 @@ export const cacheLesson: Lesson = {
       // First only K and V, close together; then they move apart to make room for the weights.
       const apart = smooth(ask * 3), kx = lerp(-2.6, kvCenter.k, apart), vx = lerp(4.4, kvCenter.v, apart);
       const old = (r: number) => (r < LAST ? 0.3 * smooth(ch.add * 3 - 2) * (1 - apart) : 0);
+      const shape = `${ch.add < 0.5 ? LAST : T} × ${DK}`;
       const seen = (r: number) => near * (r < LAST ? stagger(ch.kv, r, LAST, 0.6) : smooth(ch.add));
-      kMat.update({ from: at(kx), cellShow: (r) => seen(r), dim: (r) => old(r), glow: (r) => (r === LAST ? Math.sin(Math.PI * clamp01(ch.add)) : 0) }, camera);
-      vMat.update({ from: at(vx), cellShow: (r) => seen(r), dim: (r) => old(r), glow: (r) => (r === LAST ? Math.sin(Math.PI * clamp01(ch.add)) : 0) }, camera);
+      kMat.update({ from: at(kx), shape, cellShow: (r) => seen(r), dim: (r) => old(r), glow: (r) => (r === LAST ? Math.sin(Math.PI * clamp01(ch.add)) : 0) }, camera);
+      vMat.update({ from: at(vx), shape, cellShow: (r) => seen(r), dim: (r) => old(r), glow: (r) => (r === LAST ? Math.sin(Math.PI * clamp01(ch.add)) : 0) }, camera);
       names.update((r, o) => { at(kx).at(r, 0, o); o.x -= 1.05; return o; }, near * smooth(ch.kv * 3), camera, 'right', (r) => (r < LAST ? 1 : smooth(ch.add)));
       qMat.update({ from: single(kvCenter.q, DK), cellShow: () => smooth(ask * 4) }, camera);
       const weigh = (r: number) => smooth((ask - 0.45 - r * 0.07) * 6);
