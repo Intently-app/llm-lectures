@@ -96,6 +96,8 @@ def embeddings():
     same = sum(labels[i] == labels[j] for i, j in enumerate(nn.tolist())) / len(words)
     W = wte / wte.norm(dim=1, keepdim=True)
     near = (W @ W[one(" robot")[0]]).topk(9)
+    every = wte / wte.norm(dim=1, keepdim=True)
+    typical = float((every.sum(0).double().square().sum() - len(every)) / (len(every) * (len(every) - 1)))  # mean cosine of two different tokens
     W3, evp = pca(wpe)
     W3 = W3 / W3.abs().max()
     ids = one("The small robot climbed the old tower")
@@ -104,7 +106,7 @@ def embeddings():
         "nearest": [{"token": tok.decode([int(i)]), "cos": r(v, 3)} for v, i in list(zip(*near))[1:]],
         "tokens": [tok.decode([i]) for i in ids], "ids": ids,
         "wte": r(wte[ids][:, :24].tolist(), 3), "wpe": r(wpe[:len(ids), :24].tolist(), 3),
-        "sameGroup": r(same), "positions": r(W3[::4].tolist(), 3), "positionVariance": r(evp.tolist(), 3), "wordVariance": r(ev.tolist(), 3),
+        "sameGroup": r(same), "typicalCos": r(typical), "positions": r(W3[::4].tolist(), 3), "positionVariance": r(evp.tolist(), 3), "wordVariance": r(ev.tolist(), 3),
     }
     print("  nearest neighbour in the same group:", round(same, 2), "| word variance", data["wordVariance"], "| position variance", data["positionVariance"])
     print("  near robot:", data["nearest"], "\n  mean |wte|", round(wte.norm(dim=1).mean().item(), 2), "mean |wpe|", round(wpe.norm(dim=1).mean().item(), 2))
