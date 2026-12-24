@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Lesson } from '../../engine/lesson.ts';
+import { drawer } from '../../parts/shapes.ts';
 import { fmt, Tag } from '../../engine/text.ts';
 import { fonts, theme } from '../../engine/theme.ts';
 import { clamp01, lerp, smooth, stagger } from '../../engine/timeline.ts';
@@ -53,7 +54,7 @@ export const cacheLesson: Lesson = {
     },
     {
       id: 'grow', title: 'The cache grows with every token', formula: 'kv.size',
-      notes: 'Every layer and every head keeps its own keys, in blue, and values, in pink. For GPT-2 small that is 12 layers, 12 heads and 64 numbers each, so every token adds 18,432 numbers. At the full 1,024 tokens it is 36 MiB in 16-bit numbers. Small. But look at larger models.',
+      notes: 'This is the rack from the start, in full: one shelf for each layer, and on it one blue drawer of keys and one pink drawer of values for each head. For GPT-2 small that is 12 layers, 12 heads and 64 numbers each, so every token adds 18,432 numbers. At the full 1,024 tokens it is 36 MiB in 16-bit numbers. Small. But look at larger models.',
       shot: { x: GROW_X - 1.5, y: -0.4, z: 0, r: 56, az: -38, el: 16 }, shotDur: 2.8,
       moves: [{ ch: 'grid', to: 1, at: 1.4, dur: 1.2 }, { ch: 'fill', to: 1, at: 2.8, dur: 5, ease: 'linear' }],
       hold: 2,
@@ -99,6 +100,8 @@ export const cacheLesson: Lesson = {
 
     // --- Growing cache ------------------------------------------------------------------------------------------
     const L = GPT2.layers, H = GPT2.kvHeads, LEN = 17, store = new Cells(root, L * H * 2, { plain: true });
+    // The rack from the overview, seen from its side: one shelf per layer, one pair of drawers per head.
+    const rack = new Cells(root, 8, { plain: true }), handles = new Cells(root, L * H * 2, { plain: true });
     const growNames = [new Tag(root, '12 layers', 0.95), new Tag(root, '12 heads', 0.95), new Tag(root, ' ', 1.15)];
 
     // --- Memory ---------------------------------------------------------------------------------------------------
@@ -112,7 +115,7 @@ export const cacheLesson: Lesson = {
     const memory = new Cells(root, costs.length * 2, { text: true, shadow: true });
 
     // --- Shared heads -------------------------------------------------------------------------------------------------
-    const PITCH = 0.86, asks = new Cells(root, HEADS), kept = new Cells(root, HEADS * 2), ties = new Cells(root, HEADS, { plain: true });
+    const PITCH = 0.86, asks = new Cells(root, HEADS), kept = new Cells(root, HEADS * 2, { shape: drawer() }), ties = new Cells(root, HEADS, { plain: true });
     const headX = (i: number) => SHARE_X + (i - (HEADS - 1) / 2) * PITCH;
     /** Middle of the group that head i belongs to when g groups share the work. */
     const groupX = (i: number, g: number) => { const n = HEADS / g, first = Math.floor(i / n) * n; return (headX(first) + headX(first + n - 1)) / 2; };
@@ -167,11 +170,20 @@ export const cacheLesson: Lesson = {
       const inGrid = looking(GROW_X) ? 1 : 0, len = Math.max(0.05, ch.fill * LEN);
       for (let l = 0; l < L; l++) for (let h = 0; h < H; h++) for (let kv = 0; kv < 2; kv++) {
         const n = (l * H + h) * 2 + kv, s = inGrid * stagger(ch.grid, l, L, 0.6);
-        if (s < 0.002) { store.hide(n); continue; }
+        if (s < 0.002) { store.hide(n); handles.hide(n); continue; }
         const y = (l - (L - 1) / 2) * 0.86, z = ((H - 1) / 2 - h) * 1.15 + (kv ? -0.24 : 0.24);
         store.put(n, p.set(GROW_X - LEN / 2 + len / 2, y, z), IDENTITY, len, 0.62 * s, 0.4 * s, kv ? hue.v : hue.k, 0, 0.6 + 0.3 * (l % 2));
+        handles.put(n, p.set(GROW_X - LEN / 2 - 0.08, y, z), IDENTITY, 0.12 * s, 0.1 * s, 0.2 * s, hue.x, 0, 1.1);
       }
-      store.commit();
+      store.commit(); handles.commit();
+      const post = inGrid * smooth(ch.grid * 2), RY = (L * 0.86) / 2 + 0.12, RZ = (H * 1.15) / 2 + 0.05;
+      for (let e = 0; e < 8; e++) {
+        if (post < 0.002) { rack.hide(e); continue; }
+        const front = e & 1 ? 1 : -1, side = e & 2 ? 1 : -1; // four posts, then four rails along the shelves
+        if (e < 4) rack.put(e, p.set(GROW_X + (side * (LEN + 0.3)) / 2, 0, front * RZ), IDENTITY, 0.16, RY * 2 * post, 0.16, hue.mute, 0.1, 0.8);
+        else rack.put(e, p.set(GROW_X, side * RY, front * RZ), IDENTITY, (LEN + 0.3) * post, 0.16, 0.16, hue.mute, 0.1, 0.8);
+      }
+      rack.commit();
       const used = Math.round(ch.fill * GPT2.tokens);
       if (inGrid) growNames[2].set([{ text: `${used.toLocaleString('en-US')} tokens`, color: theme.p, font: fonts.mono }, { text: `   ${fmt(cacheBytes({ ...GPT2, tokens: used }) / MiB, 0)} MiB`, font: fonts.mono }]);
       growNames[0].place(p.set(GROW_X - LEN / 2 - 0.4, 0, -7.4), inGrid * smooth(ch.grid * 2 - 1), camera, 'right');
@@ -199,7 +211,7 @@ export const cacheLesson: Lesson = {
         if (on < 0.002) { asks.hide(n); kept.hide(n * 2); kept.hide(n * 2 + 1); ties.hide(n); continue; }
         const lead = (g: number) => (n % (HEADS / g) === 0 ? 1 : 0), x = lerp(groupX(n, g0), groupX(n, g1), f), s = on * lerp(lead(g0), lead(g1), f);
         asks.put(n, p.set(headX(n), 3.4, 0), IDENTITY, 0.68 * on, 1.3 * on, 0.68 * on, hue.q);
-        for (let kv = 0; kv < 2; kv++) kept.put(n * 2 + kv, p.set(x, kv ? -3 : -1.6, 0), IDENTITY, 0.68 * s, 1.3 * s, 0.68 * s, kv ? hue.v : hue.k);
+        for (let kv = 0; kv < 2; kv++) kept.put(n * 2 + kv, p.set(x, kv ? -3 : -1.6, 0), IDENTITY, 0.78 * s, 1.3 * s, 0.8 * s, kv ? hue.v : hue.k);
         ties.line(n, a.set(headX(n), 2.65, 0).clone(), b.set(x, -0.85, 0).clone(), 0.06, hue.mute, smooth(on * 2 - 1), 0.25);
       }
       asks.commit(); kept.commit(); ties.commit();

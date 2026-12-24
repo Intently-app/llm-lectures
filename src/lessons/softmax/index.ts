@@ -5,6 +5,7 @@ import { theme, tokenHues } from '../../engine/theme.ts';
 import { lerp, smooth, stagger } from '../../engine/timeline.ts';
 import { softmax as softmaxOf, softmaxJacobian } from '../../math/linalg.ts';
 import { attend, tokens } from '../../math/toy.ts';
+import { funnel } from '../../parts/shapes.ts';
 import { Cells, IDENTITY, valueLift } from '../../objects/Cells.ts';
 
 /** The scores of "it" from the attention lecture, after dividing by √dₖ. */
@@ -24,21 +25,23 @@ export const softmaxLesson: Lesson = {
   title: 'Inside softmax',
   summary: 'From raw scores to probabilities, then temperature, masking, overflow and why gradients vanish.',
   channels: {
-    in: 0, naive: 0, exp: 0, curve: 0, stack: 0, norm: 0, prob: 0, logits: 0, c: 0, tau: 1, m: 0, land: 0, jac: 0,
+    in: 0, goal: 0, naive: 0, exp: 0, curve: 0, stack: 0, norm: 0, prob: 0, logits: 0, c: 0, tau: 1, m: 0, land: 0, jac: 0,
     ...Object.fromEntries(row.map((v, i) => [`x${i}`, v])),
   },
   firstShot: { x: 0, y: 0.9, z: 0, r: 27, az: -14, el: 9 },
   steps: [
     {
       id: 'scores', title: 'Five scores in, five probabilities out', formula: 'soft.goal',
-      notes: 'These are the scores of "it" from the attention lecture. They can be any real number: two of them are negative. We want positive numbers that sum to 1 and keep the order.',
-      moves: [{ ch: 'in', to: 1, at: 0.2, dur: 1.8, ease: 'linear' }],
+      notes: 'These are the scores of "it" from the attention lecture. They can be any real number: two of them are negative. We want positive numbers that sum to 1 and keep the order. That is what the funnel does: five scores go in, and out comes one column, cut into five shares. Now we look at what happens in between.',
+      shot: { x: 4.6, y: 1.2, z: 0, r: 38, az: -14, el: 9 },
+      moves: [{ ch: 'in', to: 1, at: 0.2, dur: 1.8, ease: 'linear' }, { ch: 'goal', to: 1, at: 2.4, dur: 2.6, ease: 'linear' }],
+      hold: 2,
     },
     {
       id: 'naive', title: 'Why not just divide by the sum?', formula: 'soft.naive',
       notes: 'Negative scores give negative "probabilities". And if the scores happened to sum to zero we would divide by zero. We need a function that makes everything positive first.',
       shot: { x: 0, y: 1, z: 0, r: 27, az: -8, el: 6 },
-      moves: [{ ch: 'naive', to: 1, at: 0.4, dur: 1.6 }],
+      moves: [{ ch: 'goal', to: 0, dur: 1 }, { ch: 'naive', to: 1, at: 0.8, dur: 1.6 }],
       hold: 2,
     },
     {
@@ -120,6 +123,7 @@ export const softmaxLesson: Lesson = {
     root.add(floor);
 
     const bars = new Cells(root, N, { text: true, shadow: true });
+    const cone = new Cells(root, 1, { shape: funnel(), shadow: true }), goal = new Cells(root, N, { shadow: true });
     const back = new Cells(root, N, { text: true, shadow: true });
     const land = new Cells(root, N * ROWS, { plain: true, shadow: true });
     const jac = new Cells(root, N * N, { text: true, shadow: true });
@@ -192,6 +196,17 @@ export const softmaxLesson: Lesson = {
 
       total.set(ch.norm > 0.5 ? '1.00' : `Σ = ${fmt(sumE)}`);
       total.place(q.set(TOWER_X, sumE * lerp(EXP, PROB / sumE, smooth(ch.norm)) + 0.75, 0), smooth(ch.stack * 4 - 3) * (1 - smooth(ch.prob * 3)), camera);
+
+      // --- The goal: the funnel from the map, and what has to come out of it. ---------------------
+      const fn = smooth(ch.goal * 2.5);
+      if (fn < 0.002) cone.hide(0); else cone.put(0, p.set(10, 2.4, 0), IDENTITY, 3.4 * fn, 4.6 * fn, 4.6 * fn, mint, 0, 0.85);
+      let level = 0;
+      for (let i = 0; i < N; i++) {
+        const out = stagger(ch.goal * 1.6 - 0.6, i, N), part = pr[i] * 4.8;
+        if (out < 0.002) goal.hide(i); else goal.put(i, p.set(lerp(11.4, 14.6, out), lerp(2.4, level + part / 2, out), 0), IDENTITY, 1.5 * out, Math.max(0.03, part - 0.04) * out, 1.5 * out, hues[i]);
+        level += part;
+      }
+      cone.commit(); goal.commit();
 
       // --- The curve: each score is looked up on the same height scale as the bars. ------------
       const cu = smooth(ch.curve);

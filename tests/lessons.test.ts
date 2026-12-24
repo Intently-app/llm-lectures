@@ -1,10 +1,13 @@
 import { readFileSync } from 'node:fs';
+import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { Timeline } from '../src/engine/timeline.ts';
 import { formulas } from '../src/lessons/formulas.ts';
-import { gelu } from '../src/math/linalg.ts';
+import { gelu, softmax } from '../src/math/linalg.ts';
 import { choose } from '../src/math/sampling.ts';
 import { lessons } from '../src/lessons/index.ts';
+import { PARTS } from '../src/parts/Machine.ts';
+import { drawer, funnel, narrow, plusRing, staircase, washer, widen } from '../src/parts/shapes.ts';
 
 describe.each(lessons)('lesson $id', (entry) => {
   it('is wired up correctly', async () => {
@@ -99,14 +102,42 @@ describe('sampling data', () => {
 
 describe('overview data', () => {
   const d = JSON.parse(readFileSync('public/data/overview.json', 'utf8'));
+  const heads: number[][][] = d.attention[d.layer];
   it('supports what the narration says', () => {
-    const row = d.attention[0][5];
-    expect(d.tokens[row.indexOf(Math.max(...row))]).toBe(' climbed');
-    expect(d.attention).toHaveLength(12);
+    expect(d.tokens.join('')).toBe('The small robot climbed the old');
+    expect(d.layer).toBe(0); // the block that is drawn open is the first one
+    expect(d.attention.map((l: unknown[]) => l.length)).toEqual(Array(12).fill(12));
+    const row = heads[d.head][5];
+    expect(d.tokens[row.indexOf(Math.max(...row))]).toBe(' the');
+    expect(Math.round(Math.max(...row) * 100)).toBe(41);
+    // "Three of them mostly look at the token itself"; the first token has no choice, so it does not count.
+    const self = heads.map((h) => h.slice(1).reduce((sum, r, i) => sum + r[i + 1], 0) / 5);
+    expect(self.filter((v) => v > 0.8)).toHaveLength(3);
+    expect(self.filter((v) => v > 0.65)).toHaveLength(3);
     expect(d.next.slice(0, 4).map((t: { token: string }) => t.token)).toEqual([' ladder', ' stairs', ' wooden', ' building']);
     expect(d.neurons.map((r: number[]) => r.length)).toEqual(Array(6).fill(40));
+    expect(d.neurons.flat().filter((v: number) => v > 0).length / 240).toBeLessThan(0.15);
   });
-  it('covers every lecture that exists', () => expect(lessons.map((l) => l.n)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]));
+  it('turns the real scores into the row that is shown', () => {
+    softmax(d.scores).forEach((v, i) => expect(v).toBeCloseTo(heads[d.head][5][i], 2));
+  });
+  it('covers every lecture that exists', () => {
+    expect(lessons.map((l) => l.n)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(Object.values(PARTS).map((p) => p.n).sort()).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+  });
+  it('is the opening of every other lecture', async () => {
+    for (const l of lessons.slice(1)) expect((await l.load()).steps[0].id).toBe('here');
+  });
+});
+
+describe('shapes', () => {
+  it.each(Object.entries({ funnel, widen, narrow, plusRing, washer, drawer, staircase: () => staircase(6) }))('%s fills one unit, so scenes can size it', (_, make) => {
+    const g = make();
+    g.computeBoundingBox();
+    const size = g.boundingBox!.getSize(new Vector3());
+    expect(size.x).toBeCloseTo(1, 1); expect(size.y).toBeCloseTo(1, 1); expect(size.z).toBeLessThanOrEqual(1.01);
+    expect(Array.from(g.attributes.normal.array).every(Number.isFinite)).toBe(true);
+  });
 });
 
 describe('GPT-2 data', () => {

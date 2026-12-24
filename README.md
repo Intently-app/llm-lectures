@@ -6,15 +6,15 @@ browser, and the numbers about GPT-2 are exported from the real model.
 
 | # | Lecture | Steps |
 |---|---|---|
-| 0 | **Inside a language model**: one flight through a whole GPT-2, and the plan for the series | 12 |
-| 1 | **From text to tokens**: bytes, merges, how merges are learned, the vocabulary, what tokens cost | 9 |
-| 2 | **Embeddings and position**: the token table, neighbours, why order needs help, GPT-2's learned positions, RoPE | 11 |
-| 3 | **Attention, from the inside**: Q, K, V, one dot product, all scores, √dₖ, causal mask, softmax, weighted mix | 15 |
-| 4 | **Inside softmax**: why exponentials, normalising, shift invariance, temperature, masking, vanishing gradient | 11 |
-| 5 | **Many heads, in the real GPT-2**: 768 → 12 × 64, all 144 heads, previous-token and induction heads | 6 |
-| 6 | **The MLP and the residual stream**: 24 additions to one vector, 768 → 3,072 → 768, GELU, the logit lens, parameters | 8 |
-| 7 | **Choosing the next word**: the long tail, greedy loops, temperature, top-k, top-p, the random draw | 8 |
-| 8 | **Why generation is fast: the KV cache**: repeated work, why keys and values can be kept, memory, shared heads | 7 |
+| 0 | **Inside a language model**: one flight through a whole GPT-2, and the plan for the series | 13 |
+| 1 | **From text to tokens**: bytes, merges, how merges are learned, the vocabulary, what tokens cost | 10 |
+| 2 | **Embeddings and position**: the token table, neighbours, why order needs help, GPT-2's learned positions, RoPE | 12 |
+| 3 | **Attention, from the inside**: Q, K, V, one dot product, all scores, √dₖ, causal mask, softmax, weighted mix | 16 |
+| 4 | **Inside softmax**: why exponentials, normalising, shift invariance, temperature, masking, vanishing gradient | 12 |
+| 5 | **Many heads, in the real GPT-2**: 768 → 12 × 64, all 144 heads, previous-token and induction heads | 7 |
+| 6 | **The MLP and the residual stream**: 24 additions to one vector, 768 → 3,072 → 768, GELU, the logit lens, parameters | 9 |
+| 7 | **Choosing the next word**: the long tail, greedy loops, temperature, top-k, top-p, the random draw | 9 |
+| 8 | **Why generation is fast: the KV cache**: repeated work, why keys and values can be kept, memory, shared heads | 8 |
 
 The order is the way a token travels through the model. Ideas and open work are in the
 [issues](https://github.com/Intently-app/llm-lectures/issues).
@@ -64,6 +64,29 @@ jerky.
    (`shot`) and show a formula.
 4. In `create`, build objects once and return a function that draws them for given channel values.
 5. `npm test`, then `npm run render -- <id> --stills --mid` and look at the pictures.
+
+### Parts of the model
+
+Each part has one shape, the same in every lecture, so viewers know it before you name it. `npm run dev` and
+`?lesson=parts` shows them side by side, in colour and in grey.
+
+| Part | Shape | Use it with |
+|---|---|---|
+| Attention | staircase of beads on wires, twelve cards deep | `AttentionNet` |
+| Softmax | funnel | `SoftmaxView`, or the `funnel` solid |
+| MLP | narrow, wide, narrow diamond, one per token | `MlpView`, or `widen` and `narrow` |
+| Add | ring with a plus | `plusRing` |
+| Norm | washer on the line | `washer` |
+| KV cache | rack of blue and pink drawers | `drawer` |
+| The whole model | all of the above | `Machine` |
+
+They are in `src/parts/`. `Icons` draws many small ones at once. The solids in `shapes.ts` fill a 1 × 1 × 1 box: pass one
+to `Cells` as `shape` and give each copy its real size.
+
+A new lecture starts on the map if you wrap it with `startOnMap` in `src/lessons/index.ts`: the model appears with that
+lecture's part lit, then folds into your first scene. A part that is new needs an entry in `PARTS` (`Machine.ts`).
+
+### Other objects
 
 `Mat` (a matrix of value blocks), `Matmul` with `Box` (matrix multiplication as a 3D box) and `Cells` (many blocks or
 bars) already cover most of a transformer.
