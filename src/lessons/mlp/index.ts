@@ -58,7 +58,7 @@ export const mlpLesson: Lesson = {
     },
     {
       id: 'grow', title: 'The stream keeps growing', formula: 'mlp.sum', drift: 5,
-      notes: 'Since everything is added and nothing removed, the vector gets longer. It starts at length 4.8, as the embedding plus the position. After the first block it is 54, after six blocks 90, and at the end 499. So each block is handed a much larger vector than the one before. That has to be dealt with.',
+      notes: 'Each part adds to the vector, and in practice it gets longer. It starts at length 4.8, as the embedding plus the position. After the first block it is 54, after six blocks 90, and at the end 499. So late blocks are handed a much larger vector than early ones. That has to be dealt with.',
       shot: { x: GROW_X, y: 2.6, z: 0, r: 33, az: -10, el: 9 }, shotDur: 3,
       moves: [{ ch: 'beam', to: 0, at: 0, dur: 0.6 }, { ch: 'blocks', to: 0, at: 0, dur: 0.6 }, { ch: 'flow', to: 0, at: 0, dur: 0.6 }, { ch: 'sizes', to: 0, at: 0, dur: 0.6 }, { ch: 'grow', to: 1, at: 2.5, dur: 14, ease: 'linear' }],
     },
@@ -71,18 +71,18 @@ export const mlpLesson: Lesson = {
     {
       id: 'think', title: 'The MLP does not mix', formula: 'mlp.block', drift: 5,
       notes: 'The MLP is different. Every token goes through it alone. The same function, with the same weights, runs on each line, and no line can see another. So a block has a simple rhythm: attention collects information from other tokens, and then the MLP works on what has been collected, one token at a time.',
-      shot: { x: LANES_X + 1, y: 0.4, z: 0, r: 34, az: -8, el: 11 }, shotDur: 24,
+      shot: { x: LANES_X - 1.6, y: 0.4, z: 0, r: 39, az: -5, el: 11 }, shotDur: 24,
       moves: [{ ch: 'think', to: 1, at: 4, dur: 14, ease: 'linear' }],
     },
     {
       id: 'norm', title: 'First, LayerNorm brings the size back', formula: 'mlp.norm', drift: -5,
-      notes: 'Before a part reads the stream, the vector is normalised. Above are the 768 real numbers going into layer 5 of GPT-2: they reach past 40. Below is what the MLP actually receives, drawn at the same scale: you can hardly see it. The numbers are shifted to mean zero, scaled to spread one, then given a learned scale and shift.',
+      notes: 'Before a part reads the stream, the vector is normalised. Above are the 768 real numbers going into the MLP of the sixth block of GPT-2: they reach past 40. Below is what the MLP actually receives, drawn at the same scale: you can hardly see it. The numbers are shifted to mean zero, scaled to spread one, then given a learned scale and shift.',
       shot: { x: NORM_X - 2, y: 0.4, z: 0, r: 44, az: 0, el: 4 }, shotDur: 3,
       moves: [{ ch: 'lanes', to: 0, at: 0, dur: 0.6 }, { ch: 'mix', to: 0, at: 0, dur: 0.6 }, { ch: 'think', to: 0, at: 0, dur: 0.6 }, { ch: 'ln', to: 1, at: 2, dur: 5, ease: 'linear' }, { ch: 'lnOut', to: 1, at: 9, dur: 4, ease: 'linear' }],
     },
     {
       id: 'normzoom', title: 'Same shape, tamer size', formula: 'mlp.norm', drift: 5,
-      notes: 'Magnify the lower row ten times and the pattern is there again. The spread went from 3.17 to 0.23. So however large the stream has become, every part sees input of a familiar size, and training stays stable. Note that LayerNorm works on a copy: the stream itself is not touched.',
+      notes: 'Magnify the lower row ten times and nearly the same pattern is there. The spread went from 3.17 to 0.23. So however large the stream has become, every part sees input of a familiar size, and training stays stable. Note that LayerNorm works on a copy: the stream itself is not touched.',
       shot: { x: NORM_X - 2, y: 0.2, z: 0, r: 43, az: -4, el: 5 }, shotDur: 20,
       moves: [{ ch: 'lnZoom', to: 1, at: 2, dur: 4 }],
     },
@@ -95,7 +95,7 @@ export const mlpLesson: Lesson = {
     {
       id: 'linear', title: 'Two matrices alone would be one', formula: 'mlp.linear', drift: 5,
       notes: 'Then a second matrix brings it back to 768. But two matrices in a row are only one matrix. If nothing happened in between, all 3,072 numbers in the middle would be pointless, because the two could be multiplied together in advance. Something that is not linear must stand between them.',
-      shot: { x: MLP_X, y: 0, z: 0, r: 44, az: -6, el: 12 }, shotDur: 22,
+      shot: { x: MLP_X, y: 0, z: 0, r: 44, az: -6, el: 12 }, shotDur: 8,
       moves: [{ ch: 'out', to: 1, at: 2, dur: 3, ease: 'linear' }, { ch: 'skip', to: 1, at: 9, dur: 3 }],
     },
     {
@@ -124,8 +124,8 @@ export const mlpLesson: Lesson = {
     },
     {
       id: 'top', title: 'Even fewer are strong', formula: 'mlp.full', drift: -5,
-      notes: 'Line the neurons up from strongest to weakest and look at the first 128. The fall is very steep. Only 15 of the 3,072 are above 1, and 279 are above 0.1. The other 2,800 or so add almost nothing. A handful of strong matches carry most of what this layer has to say about this token.',
-      shot: { x: TOP_X, y: 2.4, z: 0, r: 31, az: -8, el: 9 }, shotDur: 3,
+      notes: 'Line the neurons up from strongest to weakest and look at the first 128. The fall is very steep. Only 15 of the 3,072 are above 1, and 279 are above 0.1. The other 2,800 or so are each small, but there are so many of them that together they still count. So do not read a layer as only its strongest neurons.',
+      shot: { x: TOP_X - 1.5, y: 2.4, z: 0, r: 36, az: -8, el: 9 }, shotDur: 3,
       moves: [{ ch: 'inp', to: 0, at: 0, dur: 0.6 }, { ch: 'wide', to: 0, at: 0, dur: 0.6 }, { ch: 'act', to: 0, at: 0, dur: 0.6 }, { ch: 'out', to: 0, at: 0, dur: 0.6 }, { ch: 'skip', to: 0, at: 0, dur: 0.6 }, { ch: 'top', to: 1, at: 2.5, dur: 12, ease: 'linear' }],
     },
     {
@@ -148,7 +148,7 @@ export const mlpLesson: Lesson = {
     },
     {
       id: 'early', title: 'First it repeats, then it finishes', formula: 'mlp.lens', drift: -5,
-      notes: 'Read from the left. At first the model only repeats old, the token it is standing on. Then it tries to carry on the word: old fashioned, or oldest. These are good guesses from grammar alone. The model has not yet used the fact that the same sentence appeared once before.',
+      notes: 'Read from the left. At first the model only repeats old, the token it is standing on. Then it tries to carry on the word: old fashioned, or oldest. These are reasonable guesses after the word old. The earlier sentence does not show in the top guess yet.',
       shot: { x: LENS_X - 2, y: 1.8, z: 0, r: 46, az: -8, el: 8 }, shotDur: 22,
       moves: [],
     },
@@ -232,7 +232,7 @@ export const mlpLesson: Lesson = {
     const reading = new Tag(root, ' ', 0.85), axisNames = [quiet('−4', 0.62), quiet('−2', 0.62), quiet('0', 0.62), quiet('2', 0.62)];
 
     // --- Logit lens --------------------------------------------------------------------------------------------------
-    const G = data.lens.length, pct = (v: number) => `${fmt(v * 100, v > 0 && v < 0.005 ? 1 : 0)}%`, lens = new Cells(root, G, { text: true, shadow: true });
+    const G = data.lens.length, pct = (v: number) => `${fmt(v * 100, v < 0.005 ? 1 : 0)}%`, lens = new Cells(root, G, { text: true, shadow: true });
     const guesses = data.lens.map((l) => new Tag(root, [{ text: l.top.startsWith(' ') ? l.top.trim() : `-${l.top}`, color: l.top === ' tower' ? theme.z : theme.ink }], 0.72));
     const stops = data.lens.map((_, i) => quiet(i ? `${i}` : 'input', 0.62));
     const after = quiet('blocks passed', 0.62);
@@ -251,7 +251,7 @@ export const mlpLesson: Lesson = {
     const rows = [data.beforeNorm, data.input], rowCells = rows.map(() => new Cells(root, 768, { plain: true }));
     const UNIT = 4.2 / Math.max(...data.beforeNorm.map(Math.abs)); // one scale for both rows
     const rowTags = rows.map((v, i) => new Tag(root, [{ text: i ? 'what the MLP reads' : 'in the stream', color: theme.ink }, { text: `   spread ${fmt(spread(v))}`, color: theme.mute, size: 0.85 }], 0.85));
-    const zoomTag = new Tag(root, [{ text: 'drawn ×10', color: theme.z }], 0.85);
+    const zoomTag = new Tag(root, [{ text: 'drawn ×10', color: theme.ink }], 0.85);
     const TOP = 128, strongest = [...post].sort((x, y) => y - x).slice(0, TOP), topBars = new Cells(root, TOP, { shadow: true });
     const above = [1, 0.1].map((t) => post.filter((v) => v > t).length);
     const topTags = [new Tag(root, `${above[0]} of 3,072 above 1`, 0.95), new Tag(root, [{ text: `${above[1]} above 0.1`, color: theme.mute }], 0.95), quiet('the 128 strongest neurons, in order', 0.75)];
@@ -357,7 +357,7 @@ export const mlpLesson: Lesson = {
       bins.forEach((k, i) => {
         const g = atGelu ? stagger(ch.hist, i, bins.length, 0.7) : 0, h = (k.n / fullest) * 6 * g;
         if (h < 0.01) { hist.hide(i); return; }
-        hist.put(i, p.set(gx(k.x), h / 2, -2.6), IDENTITY, BIN * CURVE.sx * 0.9, h, 0.7, hue.w, k.x < 0 ? 0.62 : 0.1, 0.8);
+        hist.put(i, p.set(gx(k.x), h / 2, -0.7), IDENTITY, BIN * CURVE.sx * 0.9, h, 0.7, hue.w, k.x < 0 ? 0.62 : 0.1, 0.8);
       });
       hist.commit();
       const ax = atGelu ? smooth(ch.curve * 2) : 0, inX = ch.probe, outY = gelu(inX), bl = atGelu ? smooth(ch.ball) : 0;
@@ -410,7 +410,7 @@ export const mlpLesson: Lesson = {
         v.forEach((value, i) => {
           const g = stagger(reveal, i, 768, 0.8), h = value * UNIT * zoom * g;
           if (g < 0.002) rowCells[r].hide(i);
-          else rowCells[r].put(i, p.set(NORM_X - 13 + i * TILE, mid + h / 2, 0), IDENTITY, TILE, Math.max(0.02, Math.abs(h)), 0.2, r ? hue.z : hue.x, 0, 1);
+          else rowCells[r].put(i, p.set(NORM_X - 13 + i * TILE, mid + h / 2, 0), IDENTITY, TILE, Math.max(0.02, Math.abs(h)), 0.2, hue.x, r ? 0 : 0.25, r ? 1.25 : 0.9);
         });
         rowCells[r].commit();
         rowTags[r].place(p.set(NORM_X - 9, mid + (r ? 2.3 : 4.6), 0), smooth(reveal * 3), camera, 'left');

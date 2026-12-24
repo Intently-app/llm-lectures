@@ -94,6 +94,7 @@ describe('MLP data', () => {
     expect(spread(d.input)).toBeCloseTo(0.23, 2);
     expect(Math.max(...d.beforeNorm)).toBeGreaterThan(40);
     expect([0, 1, 6, 12].map((i) => Math.round(d.streamNorm[i]))).toEqual([5, 54, 90, 499]);
+    d.streamNorm.slice(1).forEach((v: number, i: number) => expect(v).toBeGreaterThan(d.streamNorm[i])); // "in practice it gets longer"
     expect(d.attnNorm[11]).toBeGreaterThan(4 * Math.max(...d.attnNorm.slice(0, 11))); // "several times larger"
     expect([1, 0.1].map((t) => d.pre.filter((v: number) => gelu(v) > t).length)).toEqual([15, 279]);
     expect(d.pre.filter((v: number) => v < 0).length / 3072).toBeGreaterThan(5 / 6);
