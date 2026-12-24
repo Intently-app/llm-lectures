@@ -204,7 +204,7 @@ def cache():
     print("\n== KV cache: largest logit difference with and without it:", float((full - cached).abs().max()))
 
 def overview():
-    """The whole model on one short sentence: lecture 0, and the opening of every other lecture"""
+    """The whole model on one short sentence: lecture 0, and the opening of each lecture about a part of the model"""
     ids = tok("The small robot climbed the old", return_tensors="pt").input_ids
     layer, head = 0, OVERVIEW_HEAD
     acts, qkv = [], []

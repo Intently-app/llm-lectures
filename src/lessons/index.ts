@@ -4,7 +4,7 @@ import { startOnMap } from '../parts/startOnMap.ts';
 interface Entry { n: number; id: string; title: string; load: () => Promise<Lesson> }
 
 /** The series, in order: the way a token travels through the model. Each lecture loads only when it is opened.
- *  Every lecture after the overview starts on the map: the whole model, with its own part lit. */
+ *  Every lecture about a part of the model starts on the map: the whole model, with its own part lit. */
 export const lessons: Entry[] = [
   { n: 0, id: 'overview', title: 'Inside a language model', load: async () => (await import('./overview/index.ts')).overview },
   { n: 1, id: 'history', title: 'Before the transformer', load: async () => (await import('./history/index.ts')).historyLesson },

@@ -84,7 +84,7 @@ export interface MachineState {
 }
 export const COMPLETE: MachineState = { words: 1, ask: 0, stack: 1, build: 1, ids: 1, emb: 1, pos: 1, tour: 0, flow: 0, next: 1, loop: 1, cached: 1, map: 0, back: 0, rest: 1 };
 
-/** The whole of GPT-2 small as one object. Lecture 0 flies through it; every other lecture opens on it. */
+/** The whole of GPT-2 small as one object. Lecture 0 flies through it; the lecture about each part opens on it. */
 export class Machine {
   readonly group = new THREE.Group();
   readonly names: string[];

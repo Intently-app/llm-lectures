@@ -129,7 +129,7 @@ export const historyLesson: Lesson = {
     const stateName = tag('hidden state', 0.85), cellName = tag('one cell, used again', 0.85, theme.mute);
     // --- Gradient -------------------------------------------------------------------------------------------------
     const G = data.gradient.rnn.length, gradR = new Cells(root, G, { plain: true }), gradL = new Cells(root, G, { plain: true });
-    const gradAxis = quiet('words back from the error', 0.8), gradTop = quiet('all of the signal', 0.7), gradLow = quiet('one part in ten billion', 0.7);
+    const gradAxis = quiet('words back from the error', 0.8), gradTop = quiet('all of the signal', 0.7), gradLow = quiet('1 in 10 billion', 0.7);
     const backs = [0, 10, 20, G - 1].map((k) => ({ k, tag: quiet(`${k}`, 0.7) }));
     const gradNames = [tag('plain recurrent', 0.95, theme.mute), tag('LSTM', 0.95, theme.x)];
     const share = (v: number) => (v >= 0.01 ? `${fmt(v * 100, 0)}%` : v < 1e-6 ? `1 / ${Math.round(1 / v / 1e6)} million` : `1 / ${Math.round(1 / v).toLocaleString('en-US')}`);
@@ -236,7 +236,7 @@ export const historyLesson: Lesson = {
       }
       state.commit();
       stateName.place(p.set(sx + 0.9, 3.4, 0), inRnn * smooth(ch.read), camera, 'left');
-      cellName.place(p.set(rx(0) - 0.8, 2.2, 0), inRnn * smooth(ch.read - 1) * (1 - smooth((ch.read - 1.5) / 4)), camera, 'left');
+      cellName.place(p.set(rx(0) - 0.8, 2.2, 0), inRnn * smooth((ch.read - 2.6) * 2) * (1 - smooth((ch.read - 3.5) / 2)), camera, 'left');
 
       // --- Gradient ------------------------------------------------------------------------------------------------
       const inGrad = near(GRAD_X), gx = (k: number) => GRAD_X + 11 - k * 0.76, gh = (v: number) => Math.max(0.05, (Math.log10(Math.max(v, 1e-10)) + 10) * 0.7);
