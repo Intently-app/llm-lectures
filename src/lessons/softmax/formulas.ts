@@ -2,6 +2,8 @@
 export const formulas: Record<string, string> = {
   'soft.goal': String.raw`x\in\mathbb{R}^{n}\;\longrightarrow\;p_i\ge 0,\quad\sum_i p_i=1`,
   'soft.naive': String.raw`p_i\overset{?}{=}\frac{x_i}{\sum_j x_j}\qquad\cbad{\text{negative scores give negative shares}}`,
+  'soft.square': String.raw`p_i\overset{?}{=}\frac{x_i^2}{\sum_j x_j^2}`,
+  'soft.base': String.raw`2^{x}=e^{x\ln 2}=e^{x/1.44}`,
   'soft.exp': String.raw`x_i\;\longmapsto\;e^{x_i}>0\qquad \frac{e^{a}}{e^{b}}=e^{a-b}`,
   'soft.sum': String.raw`\sum_j e^{x_j}`,
   'soft.full': String.raw`p_i=\frac{e^{x_i}}{\sum_j e^{x_j}}`,

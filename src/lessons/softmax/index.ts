@@ -18,6 +18,7 @@ const TOWER_X = 9;
 const SCORES_X = -14.5; // the row of scores beside the probabilities
 const ROWS = 30, ROW_Z = 0.78, LAND_Z = -3.2;
 const landTau = (r: number) => 10 ** (-1 + (2 * r) / (ROWS - 1));
+const OVER_X = -38; // the overflow story has its own place
 const JAC = { x: 14.8, pitch: 1.75, scale: 14 };
 
 export const softmaxLesson: Lesson = {
@@ -25,85 +26,148 @@ export const softmaxLesson: Lesson = {
   title: 'Inside softmax',
   summary: 'From raw scores to probabilities, then temperature, masking, overflow and why gradients vanish.',
   channels: {
-    in: 0, goal: 0, naive: 0, exp: 0, curve: 0, stack: 0, norm: 0, prob: 0, logits: 0, c: 0, tau: 1, m: 0, land: 0, jac: 0,
+    sq: 0, pair: 0, over: 0, mz: 0, jf: 0, jr: 1, in: 0, goal: 0, naive: 0, exp: 0, curve: 0, stack: 0, norm: 0, prob: 0, logits: 0, c: 0, tau: 1, m: 0, land: 0, jac: 0,
     ...Object.fromEntries(row.map((v, i) => [`x${i}`, v])),
   },
   firstShot: { x: 0, y: 0.9, z: 0, r: 27, az: -14, el: 9 },
   steps: [
     {
-      id: 'scores', title: 'Five scores in, five probabilities out', formula: 'soft.goal',
-      notes: 'These are the scores of "it" from the attention lecture. They can be any real number: two of them are negative. We want positive numbers that sum to 1 and keep the order. That is what the funnel does: five scores go in, and out comes one column, cut into five shares. Now we look at what happens in between.',
+      id: 'scores', drift: 6, title: 'Five scores in, five probabilities out', formula: 'soft.goal',
+      notes: 'These are the scores of the word it, from the attention lecture. A score can be any real number, and here two of them are negative. What we want is different: five numbers that are all positive, that add up to 1, and that keep the same order. The funnel does that. Five scores go in, and one column comes out, cut into five shares.',
       shot: { x: 4.6, y: 1.2, z: 0, r: 38, az: -14, el: 9 },
       moves: [{ ch: 'in', to: 1, at: 0.2, dur: 1.8, ease: 'linear' }, { ch: 'goal', to: 1, at: 2.4, dur: 2.6, ease: 'linear' }],
-      hold: 2,
     },
     {
-      id: 'naive', title: 'Why not just divide by the sum?', formula: 'soft.naive',
-      notes: 'Negative scores give negative "probabilities". And if the scores happened to sum to zero we would divide by zero. We need a function that makes everything positive first.',
+      id: 'naive', drift: -6, title: 'Why not just divide by the sum?', formula: 'soft.naive',
+      notes: 'The obvious idea is to divide each score by the sum of all of them. The shares do add up to 1. But a negative score becomes a negative share, which is not a probability. And if the scores happened to add up to zero, we would be dividing by zero. So we need to make every number positive first.',
       shot: { x: 0, y: 1, z: 0, r: 27, az: -8, el: 6 },
       moves: [{ ch: 'goal', to: 0, dur: 1 }, { ch: 'naive', to: 1, at: 0.8, dur: 1.6 }],
-      hold: 2,
     },
     {
-      id: 'exp', title: 'The exponential makes everything positive', formula: 'soft.exp',
-      notes: 'Each score is a point on the horizontal axis; its height on the curve is the new bar. Even negative scores land above zero. Differences between scores become ratios: one point more is about 2.7 times more.',
+      id: 'square', drift: 6, title: 'Why not square them first?', formula: 'soft.square',
+      notes: 'Squaring makes everything positive, so let us try it. Now look at the two negative scores. The first one, minus 0.42, is smaller than minus 0.29, yet it gets the larger share, because squaring throws away the sign. The order is broken. We need a function that is always positive and that always rises.',
+      shot: { x: 0, y: 1, z: 0, r: 27, az: -8, el: 6 }, shotDur: 2,
+      moves: [{ ch: 'naive', to: 0, at: 0, dur: 0.8 }, { ch: 'sq', to: 1, at: 1.5, dur: 3 }],
+    },
+    {
+      id: 'exp', drift: -6, title: 'The exponential makes everything positive', formula: 'soft.exp',
+      notes: 'The exponential does both. Each score is a point on the horizontal axis, and the height of the curve there is its new value. The curve is above zero everywhere, so even the negative scores land above the floor. And it only ever rises, so a larger score always gives a larger value. Order is kept.',
       shot: { x: 5.6, y: 2.9, z: 0, r: 39, az: -8, el: 8 }, shotDur: 2.2,
-      moves: [{ ch: 'naive', to: 0, dur: 1 }, { ch: 'curve', to: 1, at: 1, dur: 1.4 }, { ch: 'exp', to: 1, at: 2.4, dur: 4.6, ease: 'linear' }],
-      hold: 2,
+      moves: [{ ch: 'sq', to: 0, at: 0, dur: 0.8 }, { ch: 'curve', to: 1, at: 2, dur: 3 }, { ch: 'exp', to: 1, at: 7, dur: 10, ease: 'linear' }],
     },
     {
-      id: 'sum', title: 'Add them up', formula: 'soft.sum',
-      notes: 'Stack the bars. The height of the tower is the denominator, often called Z, the partition function. It is the only place where the scores affect one another.',
+      id: 'ratios', drift: 6, title: 'Gaps become ratios', formula: 'soft.exp',
+      notes: 'Here is what the exponential does to differences. Robot scored 2.77 and stopped 1.20, a gap of 1.57. After the exponential, robot is 4.8 times as large as stopped, because e to the power 1.57 is 4.8. Only the gap matters for the ratio. Every step of one in the score multiplies by about 2.7.',
+      shot: { x: -1, y: 4.1, z: 0, r: 35, az: -10, el: 8 }, shotDur: 3,
+      moves: [{ ch: 'curve', to: 0, at: 0, dur: 0.8 }, { ch: 'pair', to: 1, at: 3, dur: 1.5 }],
+    },
+    {
+      id: 'sum', drift: -6, title: 'Add them up', formula: 'soft.sum',
+      notes: 'Now stack the five values on top of each other. The height of this tower is what we will divide by. It is often written Z. Notice that this is the only place where the scores affect one another: each was treated on its own until now, and here they are all added together.',
       shot: { x: 3.2, y: 4.4, z: 0, r: 36, az: -10, el: 8 }, shotDur: 2.2,
-      moves: [{ ch: 'curve', to: 0, dur: 0.8 }, { ch: 'stack', to: 1, at: 0.8, dur: 3, ease: 'linear' }],
+      moves: [{ ch: 'pair', to: 0, at: 0, dur: 0.6 }, { ch: 'stack', to: 1, at: 2, dur: 8, ease: 'linear' }],
     },
     {
-      id: 'normalise', title: 'Call that total 1', formula: 'soft.full',
-      notes: 'Dividing by the sum rescales the whole tower to height 1. Every bar shrinks by the same factor, so their ratios do not change.',
+      id: 'normalise', drift: 6, title: 'Call that total 1', formula: 'soft.full',
+      notes: 'Divide every block by the height of the tower. The whole tower shrinks or grows until its height is exactly 1. Each block is scaled by the same factor, so the ratios between them stay as they were. Robot is still 4.8 times as large as stopped.',
       shot: { x: 4.4, y: 2.6, z: 0, r: 29, az: -10, el: 8 }, shotDur: 2.8,
-      moves: [{ ch: 'norm', to: 1, at: 0.1, dur: 1.8 }],
+      moves: [{ ch: 'norm', to: 1, at: 2, dur: 6 }],
     },
     {
-      id: 'probabilities', title: 'Probabilities', formula: 'soft.full',
-      notes: '0.66 on "robot": the same number we saw in the attention matrix. The name softmax is a little misleading; it is a soft version of arg max.',
+      id: 'probabilities', drift: -6, title: 'Probabilities', formula: 'soft.full',
+      notes: 'Now set the blocks down again. These are probabilities: each is between 0 and 1, and together they make 1. Robot has 0.66, the number we saw in the attention matrix. The name softmax means a soft version of taking the maximum: the largest gets most, but not everything.',
       shot: { x: 0, y: 1.9, z: 0, r: 27, az: -14, el: 11 },
-      moves: [{ ch: 'prob', to: 1, at: 0.2, dur: 2.4, ease: 'linear' }],
+      moves: [{ ch: 'prob', to: 1, at: 2, dur: 6, ease: 'linear' }],
     },
     {
-      id: 'shift', title: 'Only differences matter', formula: 'soft.shift',
-      notes: 'Add 3 to every score: the row on the left climbs, the probabilities do not move. That is why real code subtracts the maximum first. In float32, e to the power 89 already overflows; after the subtraction the largest exponent is 0.',
+      id: 'base', drift: 6, title: 'Why the number e?', formula: 'soft.base',
+      notes: 'Would 2 to the power of the score work as well? Yes. It is positive and it rises. But it is the same function in disguise: 2 to the power x is e to the power 0.69 x. So changing the base only rescales the scores, and here it flattens the result: robot drops from 0.66 to 0.53. We use e because its derivative is itself.',
+      shot: { x: 0, y: 1.9, z: 0, r: 27, az: -14, el: 11 }, shotDur: 2,
+      moves: [{ ch: 'tau', to: 1 / Math.LN2, at: 8, dur: 3 }, { ch: 'tau', to: 1, at: 21, dur: 2 }],
+    },
+    {
+      id: 'shift', drift: -6, title: 'Only differences matter', formula: 'soft.shift',
+      notes: 'On the left are the scores going in. Add 3 to every one of them and watch the right side. The scores climb, and the probabilities do not move at all. The reason is that adding a constant multiplies every exponential by the same factor, which cancels in the division. So softmax only sees differences.',
       shot: { x: -7, y: 2.4, z: 0, r: 41, az: -6, el: 11 }, shotDur: 2.2,
-      moves: [{ ch: 'logits', to: 1, at: 0.3, dur: 1.2 }, { ch: 'c', to: 3, at: 2.2, dur: 2.6 }],
-      hold: 2,
+      moves: [{ ch: 'logits', to: 1, at: 1, dur: 2 }, { ch: 'c', to: 3, at: 8, dur: 5 }],
     },
     {
-      id: 'temperature', title: 'Temperature', formula: 'soft.temp',
-      notes: 'Divide the scores by τ before the softmax. Below 1 the winner takes more; above 1 the distribution flattens. The √dₖ in attention is exactly this, fixed at one value. Use the slider to play with it live.',
+      id: 'overflow', drift: 6, title: 'Why real code subtracts the maximum', formula: 'soft.shift',
+      notes: 'This matters in practice. A 32 bit number ends near 3 times 10 to the 38. e to the power 88 still fits, but e to the power 89 is already infinity. Infinity divided by infinity is not a number, and the training run is lost. Since only differences matter, code first subtracts the largest score. Then the largest exponent is 0, and nothing can overflow.',
+      shot: { x: OVER_X, y: 1.6, z: 0, r: 27, az: -8, el: 8 }, shotDur: 3,
+      moves: [{ ch: 'c', to: 0, at: 0, dur: 0.8 }, { ch: 'over', to: 5, at: 5, dur: 16, ease: 'linear' }],
+    },
+    {
+      id: 'nudge', drift: -6, title: 'Change one score', formula: 'soft.full',
+      notes: 'The five probabilities share one total, so they cannot move alone. Watch the score of the word the climb from minus 0.42 to 3. Its share goes from 0.03 to 0.46. Nothing happened to the score of robot, and still its share falls from 0.66 to 0.37. Attention works the same way: looking more at one word means looking less at the others.',
+      shot: { x: -7, y: 2.4, z: 0, r: 41, az: -6, el: 11 }, shotDur: 3,
+      moves: [{ ch: 'over', to: 0, at: 0, dur: 0.6 }, { ch: 'x0', to: 3, at: 9, dur: 5 }, { ch: 'x0', to: row[0], at: 21, dur: 2 }],
+    },
+    {
+      id: 'temperature', drift: 6, title: 'A low temperature sharpens', formula: 'soft.temp',
+      notes: 'Now divide all the scores by a number, called the temperature, before the softmax. Set it below 1 and the gaps grow. At a quarter, robot takes almost everything. At a tenth it takes all of it, which is simply picking the maximum. That hard choice has a problem: a small change in a score changes nothing, so there is nothing to learn from.',
       shot: { x: 0, y: 2.4, z: 0, r: 30, az: -14, el: 11 }, shotDur: 2.2,
-      moves: [{ ch: 'logits', to: 0, dur: 0.8 }, { ch: 'c', to: 0, at: 0.8, dur: 0 }, { ch: 'tau', to: 0.25, at: 1, dur: 2 }, { ch: 'tau', to: 5, at: 4, dur: 3 }, { ch: 'tau', to: 1, at: 7.8, dur: 1.6 }],
+      moves: [{ ch: 'logits', to: 0, at: 0, dur: 0.8 }, { ch: 'tau', to: 0.25, at: 5, dur: 3 }, { ch: 'tau', to: 0.1, at: 12, dur: 3 }],
     },
     {
-      id: 'landscape', title: 'From arg max to uniform', formula: 'soft.temp',
-      notes: 'Every row is the same five scores at a different temperature, from 0.1 in front to 10 at the back. In front one bar takes everything, which is arg max. At the back all five approach 1/5.',
+      id: 'hot', drift: -6, title: 'A high temperature flattens', formula: 'soft.temp',
+      notes: 'Set the temperature above 1 and the opposite happens: the gaps shrink. At 5 robot has only 0.28, and even the word the, with a negative score, gets 0.15. The square root of d in attention is exactly such a temperature, fixed at one value. Later, when the model chooses its next word, temperature is a setting you can turn.',
+      shot: { x: 0, y: 1.9, z: 0, r: 27, az: -14, el: 11 }, shotDur: 2,
+      moves: [{ ch: 'tau', to: 1, at: 0, dur: 1.5 }, { ch: 'tau', to: 5, at: 4, dur: 6 }, { ch: 'tau', to: 1, at: 19, dur: 2 }],
+    },
+    {
+      id: 'landscape', drift: 6, title: 'From arg max to uniform', formula: 'soft.temp',
+      notes: 'Here is every temperature at once. Each row is the same five scores, from a temperature of 0.1 at the front to 10 at the back. In front one bar takes everything. At the back all five come close to one fifth. Softmax is a smooth path between picking the maximum and treating everyone the same.',
       shot: { x: -1.5, y: 0.2, z: -10.5, r: 50, az: 36, el: 24 }, shotDur: 3,
-      moves: [{ ch: 'land', to: 1, at: 0.6, dur: 3, ease: 'linear' }, { ch: 'tau', to: 0.1, at: 4, dur: 1.4 }, { ch: 'tau', to: 10, at: 5.8, dur: 4 }, { ch: 'tau', to: 1, at: 10.4, dur: 1.6 }],
+      moves: [{ ch: 'land', to: 1, at: 1, dur: 6, ease: 'linear' }, { ch: 'tau', to: 0.1, at: 8, dur: 2 }, { ch: 'tau', to: 10, at: 11, dur: 7 }, { ch: 'tau', to: 1, at: 19, dur: 2 }],
     },
     {
-      id: 'masking', title: 'Masking means minus infinity', formula: 'soft.mask',
-      notes: 'As if the last two tokens were in the future. Their exponential is exactly 0, so they get no probability and no gradient, and the rest still sums to 1. Zeroing after the softmax would break that sum.',
+      id: 'masking', drift: -6, title: 'Masking means minus infinity', formula: 'soft.mask',
+      notes: 'To hide a token, set its score to minus infinity before the softmax. Here the last two are hidden, as if they were in the future. The exponential of minus infinity is exactly zero, so they get no probability and pass back no gradient. The other three share the whole total between them.',
       shot: { x: -7, y: 2.2, z: 0, r: 41, az: -6, el: 11 }, shotDur: 2.4,
-      moves: [{ ch: 'land', to: 0, dur: 0.9 }, { ch: 'logits', to: 1, at: 1.2, dur: 1 }, { ch: 'm', to: 1, at: 2.8, dur: 1.8 }],
-      hold: 2,
+      moves: [{ ch: 'land', to: 0, at: 0, dur: 0.9 }, { ch: 'logits', to: 1, at: 1.5, dur: 1.5 }, { ch: 'm', to: 1, at: 6, dur: 3 }],
     },
     {
-      id: 'saturation', title: 'Large scores kill the gradient', formula: 'soft.jac',
-      notes: 'The 5×5 grid is the Jacobian: how each probability reacts to each score. As the scores grow (here by lowering τ), the output becomes one-hot and the whole grid goes flat: no gradient reaches Q and K. This is why attention divides by √dₖ.',
+      id: 'zeroing', drift: 6, title: 'Why not zero them afterwards?', formula: 'soft.mask',
+      notes: 'Why not run softmax first and then set the hidden ones to zero? Watch the total. The other three keep the shares they had when all five competed, so they now add up to only 0.83. The result is no longer a distribution. Masking before the softmax lets the remaining words share everything, and the total stays 1.',
+      shot: { x: -7, y: 2.4, z: 0, r: 41, az: -6, el: 11 }, shotDur: 2,
+      moves: [{ ch: 'm', to: 0, at: 0, dur: 1.5 }, { ch: 'mz', to: 1, at: 6, dur: 3 }],
+    },
+    {
+      id: 'saturation', drift: -6, title: 'The slopes of softmax', formula: 'soft.jac',
+      notes: 'To learn, a model needs to know how each probability reacts when a score changes. This grid holds all 25 of those slopes, and it is called the Jacobian. Look at the row for robot. Raise the score of robot and its probability rises, by 0.22 for each unit. Every other entry in that row is negative: what robot gains, the others lose.',
       shot: { x: 7, y: 0.9, z: 0, r: 45, az: -12, el: 27 }, shotDur: 2.6,
-      moves: [
-        { ch: 'm', to: 0, dur: 0.8 }, { ch: 'logits', to: 0, dur: 0.8 }, { ch: 'jac', to: 1, at: 1.2, dur: 1.8, ease: 'linear' },
-        { ch: 'tau', to: 0.12, at: 4.2, dur: 4 },
-      ],
-      hold: 2,
+      moves: [{ ch: 'mz', to: 0, at: 0, dur: 0.6 }, { ch: 'logits', to: 0, at: 0, dur: 0.8 }, { ch: 'jac', to: 1, at: 1.5, dur: 6, ease: 'linear' }, { ch: 'jf', to: 1, at: 10, dur: 1.5 }, { ch: 'jr', to: 1, at: 0, dur: 0.1 }],
+    },
+    {
+      id: 'rows', drift: 6, title: 'Every row adds up to zero', formula: 'soft.jac',
+      notes: 'Go through the rows one by one. In each, the diagonal entry is positive and equals p times one minus p. The others are negative: minus the product of the two probabilities. Every row adds up to zero, because the total must stay 1. And the slopes are largest for the shares that are neither near 0 nor near 1.',
+      shot: { x: 7, y: 0.9, z: 0, r: 42, az: -4, el: 30 }, shotDur: 3,
+      moves: [{ ch: 'jr', to: 0, at: 0, dur: 1 }, { ch: 'jr', to: 1, at: 6, dur: 1 }, { ch: 'jr', to: 2, at: 10, dur: 1 }, { ch: 'jr', to: 3, at: 14, dur: 1 }, { ch: 'jr', to: 4, at: 18, dur: 1 }],
+    },
+    {
+      id: 'flat', drift: -6, title: 'Large scores kill the gradient', formula: 'soft.jac',
+      notes: 'Now make the scores large, here by lowering the temperature to 0.12. One probability goes to 1 and the rest go to 0. Then p times one minus p is 0, and so is every product. The whole grid goes flat. No signal flows back to the queries and keys, so they cannot be corrected. This is why attention divides the scores.',
+      shot: { x: 7, y: 0.9, z: 0, r: 45, az: -12, el: 27 }, shotDur: 3,
+      moves: [{ ch: 'jf', to: 0, at: 0, dur: 0.8 }, { ch: 'tau', to: 0.12, at: 5, dur: 9 }],
+    },
+    {
+      id: 'alive', drift: 6, title: 'Divide, and it lives again', formula: 'soft.jac',
+      notes: 'Divide the scores back down and the grid returns, with its largest slope at 0.22 again. That is the whole job of the square root of d in attention: it keeps the scores small enough that softmax still listens. The same worry appears anywhere a softmax is trained, so it is worth recognising.',
+      shot: { x: 8.6, y: 0.9, z: 0, r: 43, az: -12, el: 32 }, shotDur: 3,
+      moves: [{ ch: 'tau', to: 1, at: 4, dur: 6 }],
+    },
+    {
+      id: 'twice', title: 'The same funnel, twice', formula: 'soft.full', drift: 6,
+      notes: 'You will meet this funnel in two places. Inside every attention head, it turns scores into shares of attention: five scores here, one for each word. And at the very end of the model, it turns one score for each of the 50,257 tokens into the chance that each comes next. The same few operations, at very different sizes.',
+      shot: { x: 4.6, y: 1.2, z: 0, r: 38, az: -14, el: 9 }, shotDur: 3,
+      moves: [{ ch: 'jac', to: 0, at: 0, dur: 0.8 }, { ch: 'goal', to: 1, at: 4, dur: 8, ease: 'linear' }],
+    },
+    {
+      id: 'recap', drift: -6, title: 'Softmax in one sentence', formula: 'soft.full',
+      notes: 'To sum up. Softmax raises e to each score and divides by the total. The result is positive, adds up to 1, keeps the order, and depends only on the differences between scores. Temperature sharpens or flattens it, and minus infinity removes a choice. Next: many attention heads side by side.',
+      shot: { x: 4.6, y: 1.2, z: 0, r: 38, az: -14, el: 9 }, shotDur: 3,
+      moves: [{ ch: 'goal', to: 0, at: 0, dur: 1 }],
     },
   ],
   controls: [
@@ -139,6 +203,15 @@ export const softmaxLesson: Lesson = {
     const tauNow = new Tag(root, 'τ', 0.95);
     const tauMarks = [0.1, 1, 10].map((t) => ({ t, tag: new Tag(root, [{ text: `τ = ${t}`, color: theme.mute }], 0.95) }));
     const jacName = new Tag(root, 'J', 0.85);
+    const ratio = new Tag(root, ' ', 1.05), sumTag = new Tag(root, ' ', 1);
+    const e32 = (v: number) => Math.fround(Math.exp(v)); // as a 32-bit float holds it
+    const overflow = [
+      [{ text: 'e⁸⁸ = ' }, { text: e32(88).toExponential(2).replace('e+38', ' × 10³⁸'), color: theme.s }],
+      [{ text: 'e⁸⁹ = ' }, { text: e32(89) === Infinity ? '∞' : `${e32(89)}`, color: theme.bad }],
+      [{ text: '∞ ÷ ∞ = ' }, { text: `${e32(89) / e32(89)}`, color: theme.bad }],
+      [{ text: 'subtract the largest score first', color: theme.mute, weight: 500 }],
+      [{ text: 'then the largest term is e⁰ = ' }, { text: `${e32(0)}`, color: theme.s }],
+    ].map((runs) => new Tag(root, runs, 1.15));
 
     class ExpCurve extends THREE.Curve<THREE.Vector3> {
       override getPoint(t: number, o = new THREE.Vector3()) {
@@ -164,6 +237,9 @@ export const softmaxLesson: Lesson = {
       const pr = probs(ch.tau);
       const lift = valueLift(camera, WIDTH);
       let below = 0;
+      const squares = x.map((v) => v * v), sumSq = squares.reduce((a, b) => a + b, 0), sq = smooth(ch.sq);
+      // Zeroing after the softmax: the hidden shares drop out and nobody takes them over.
+      const zeroed = (i: number) => pr[i] * (i >= N - 2 ? 1 - smooth(ch.mz) : 1);
       const share = x.map((v) => v / sumX), naive = smooth(ch.naive);
       // All names stand on one line, low enough for the longest bar that hangs below zero.
       const lowest = Math.min(0, ...x.map((v, i) => lerp(v * RAW, share[i] * PROB, naive) * (1 - stagger(ch.exp, i, N, 0.72))));
@@ -172,15 +248,15 @@ export const softmaxLesson: Lesson = {
       for (let i = 0; i < N; i++) {
         const grow = stagger(ch.in, i, N), ex = stagger(ch.exp, i, N, 0.72), st = stagger(ch.stack, i, N), un = stagger(ch.prob, i, N);
         const unitH = lerp(EXP, PROB / sumE, smooth(ch.norm));
-        const own = lerp(lerp(x[i] * RAW, share[i] * PROB, naive), e[i] * EXP, ex);
+        const own = lerp(lerp(lerp(x[i] * RAW, share[i] * PROB, naive), (squares[i] / sumSq) * PROB, sq), e[i] * EXP, ex);
         let h = lerp(own, e[i] * unitH, st), y0 = below * unitH * st, bx = lerp(place(i), TOWER_X, st);
         below += e[i];
-        h = lerp(h, pr[i] * PROB, un) * grow; y0 = lerp(y0, 0, un); bx = lerp(bx, place(i), un);
+        h = lerp(h, zeroed(i) * PROB, un) * grow; y0 = lerp(y0, 0, un); bx = lerp(bx, place(i), un);
         const travel = Math.sin(Math.PI * st) * 1.2 + Math.sin(Math.PI * un) * 1.2; // pass in front, not through
         const wrong = share[i] < 0 ? naive * (1 - ex) : 0;
-        box(bars, i, bx, travel, y0, h, c.copy(hues[i]).lerp(bad, wrong * 0.8));
+        box(bars, i, bx, travel, y0, h, c.copy(hues[i]).lerp(bad, wrong * 0.8), WIDTH, i === 1 || i === 2 ? 0 : ch.pair * 0.75);
 
-        const text = un > 0.5 ? fmt(pr[i]) : ch.norm > 0.5 ? fmt(e[i] / sumE) : ex > 0.5 ? fmt(e[i]) : naive > 0.5 ? fmt(share[i]) : fmt(x[i]);
+        const text = un > 0.5 ? fmt(zeroed(i)) : ch.norm > 0.5 ? fmt(e[i] / sumE) : ex > 0.5 ? fmt(e[i]) : sq > 0.5 ? fmt(squares[i] / sumSq) : naive > 0.5 ? fmt(share[i]) : fmt(x[i]);
         const stacked = st * (1 - un);
         const still = 1 - Math.sin(Math.PI * stacked); // no text while the bar is flying
         const above = q.set(bx, y0 + (h >= 0 ? h + lift : h - 0.5), travel);
@@ -193,6 +269,11 @@ export const softmaxLesson: Lesson = {
         names[i].place(q, grow * thin * still, camera);
       }
       bars.commit();
+      ratio.set([{ text: `${fmt(e[1])} ÷ ${fmt(e[2])} = ${fmt(e[1] / e[2], 1)}`, color: theme.ink }, { text: `   = e^(${fmt(x[1])} − ${fmt(x[2])})`, color: theme.mute }]);
+      ratio.place(q.set(0, e[1] * EXP + 1.6, 0), smooth(ch.pair), camera);
+      sumTag.set([{ text: 'total ', color: theme.mute }, { text: fmt(x.reduce((a, _, i) => a + zeroed(i), 0)), color: ch.mz > 0.5 ? theme.bad : theme.s }]);
+      sumTag.place(q.set(0, 6.2, 0), smooth(ch.mz), camera);
+      overflow.forEach((t, i) => t.place(q.set(OVER_X, 5.2 - i * 1.5 - (i > 2 ? 0.8 : 0), 0), smooth(ch.over - i), camera));
 
       total.set(ch.norm > 0.5 ? '1.00' : `Σ = ${fmt(sumE)}`);
       total.place(q.set(TOWER_X, sumE * lerp(EXP, PROB / sumE, smooth(ch.norm)) + 0.75, 0), smooth(ch.stack * 4 - 3) * (1 - smooth(ch.prob * 3)), camera);
@@ -264,8 +345,9 @@ export const softmaxLesson: Lesson = {
         const n = i * N + j, on = stagger(ch.jac, i + j, 2 * N, 0.6), v = J[i][j];
         if (on < 0.002) { jac.hide(n); continue; }
         const jx = JAC.x + (j - 2) * JAC.pitch, jz = (i - 2) * JAC.pitch;
-        box(jac, n, jx, jz, 0, v * JAC.scale * on, v >= 0 ? mint : mute, 1.3 * on);
-        jac.label(n, Math.abs(v) < 0.005 ? '' : fmt(v), q.set(jx, Math.max(0, v * JAC.scale) + valueLift(camera, 1.3) - 0.12, jz), camera.quaternion, 0, on, 1.35);
+        const other = ch.jf * (1 - Math.max(0, 1 - Math.abs(i - ch.jr))); // one row is read at a time
+        box(jac, n, jx, jz, 0, v * JAC.scale * on, v >= 0 ? mint : mute, 1.3 * on, other * 0.8);
+        jac.label(n, Math.abs(v) < 0.005 || other > 0.5 ? '' : fmt(v), q.set(jx, Math.max(0, v * JAC.scale) + valueLift(camera, 1.3) - 0.12, jz), camera.quaternion, 0, on, 1.35);
       }
       jac.commit();
       const big = Math.max(...J.flat().map(Math.abs));
