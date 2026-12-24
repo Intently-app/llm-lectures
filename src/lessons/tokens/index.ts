@@ -42,13 +42,13 @@ export const tokensLesson: Lesson = {
     },
     {
       id: 'why', title: 'One number per letter, or per word?',
-      notes: 'Why not simply give every letter its own number? Take this short paragraph from our lecture. Counted in bytes, which is almost the same as letters here, it is 281 numbers long. Counted in words it is only 54. Longer lists are expensive: the model compares every position with every earlier one, so the work grows with the square of the length.',
+      notes: 'Why not simply give every letter its own number? Take a plain paragraph of 54 words. Counted in characters, letters, spaces and punctuation together, it is 281 numbers long. Counted in words it is only 54. Longer lists are expensive: the model compares every position with every earlier one, so the work grows with the square of the length.',
       shot: { x: COUNT_X, y: 3.4, z: 0, r: 32, az: -10, el: 8 }, shotDur: 3,
       moves: [{ ch: 'count', to: 0.34, at: 3.5, dur: 3, ease: 'linear' }, { ch: 'count', to: 0.67, at: 11, dur: 3, ease: 'linear' }],
     },
     {
       id: 'words', title: 'Words are not enough either',
-      notes: 'So why not one number per word? Because there is no end to words. Names, typos, new words, other languages. Any fixed list of words will miss some, and a missing word cannot be read at all. What we want sits in between: pieces larger than a letter, smaller than a word when needed. GPT-2 reads this paragraph as 61 such pieces. Common words stay whole, rare ones are split.',
+      notes: 'So why not one number per word? Because there is no end to words. Names, typos, new words, other languages. Any fixed list of words will miss some, and a missing word cannot be read at all. What we want sits in between. GPT-2 reads that same paragraph as 61 pieces: here every word is one piece, and the other 7 are punctuation marks. A rare word would be split into several.',
       shot: { x: COUNT_X, y: 3.4, z: 0, r: 31, az: -16, el: 10 }, shotDur: 20,
       moves: [{ ch: 'count', to: 1, at: 13, dur: 4, ease: 'linear' }],
     },
@@ -56,7 +56,7 @@ export const tokensLesson: Lesson = {
       id: 'bytes', title: 'Start from bytes', formula: 'tok.bytes',
       notes: 'The pieces are built from the bottom. Every text on a computer is already stored as bytes, and there are only 256 different byte values. So if the 256 bytes are in our list, nothing can ever be missing. Any language, any symbol, any emoji can be written with them. But thirteen numbers for one word is wasteful, so next we join bytes that often appear together.',
       shot: { x: 0, y: 0.4, z: 0, r: 23, az: -10, el: 8 }, shotDur: 3,
-      moves: [{ ch: 'bytes', to: 1, at: 3, dur: 9, ease: 'linear' }],
+      moves: [{ ch: 'count', to: 0, at: 0, dur: 0.8 }, { ch: 'bytes', to: 1, at: 3, dur: 9, ease: 'linear' }],
     },
     {
       id: 'scripts', title: 'Not every character is one byte',
@@ -68,7 +68,7 @@ export const tokensLesson: Lesson = {
       id: 'merge', title: 'Merge pairs, in a fixed order', formula: 'tok.vocab',
       notes: 'Now the merging. GPT-2 carries a fixed list of 50,000 merge rules, in order. We look at our bytes and apply the rule with the lowest number that fits. Rule number 1 joins a space and a t. Rule 6 joins o and n, rule 10 gives at. Each new block sits above the two it joins, and the number beside it is the rule that made it.',
       shot: { x: -2.6, y: 3.7, z: 0, r: 32, az: -12, el: 7 }, shotDur: 3,
-      moves: [{ ch: 'bytes', to: 0, at: 0, dur: 0.7, ease: 'linear' }, { ch: 'merge', to: 7, at: 7, dur: 16, ease: 'linear' }],
+      moves: [{ ch: 'scripts', to: 0, at: 0, dur: 0.8 }, { ch: 'bytes', to: 0, at: 0, dur: 0.7, ease: 'linear' }, { ch: 'merge', to: 7, at: 11, dur: 14, ease: 'linear' }],
     },
     {
       id: 'last', title: 'The last merges',
@@ -79,44 +79,44 @@ export const tokensLesson: Lesson = {
     {
       id: 'pick', title: 'Two tokens are left', formula: 'tok.vocab',
       notes: 'No rule joins the two blocks that remain, so we stop. Thirteen bytes have become two tokens: space token, and ization. Each has a fixed number, 11241 and 1634. These two numbers are all the model receives. It never sees the letters inside. That is why a model can struggle to spell a word, or to count the letters in it.',
-      shot: { x: -1.4, y: 4.1, z: 0, r: 29, az: -8, el: 7 }, shotDur: 18,
+      shot: { x: -1.4, y: 3.4, z: 0, r: 31, az: -8, el: 7 }, shotDur: 18,
       moves: [{ ch: 'pick', to: 1, at: 1, dur: 2 }],
     },
     {
       id: 'decode', title: 'And back to text',
       notes: 'The way back is much simpler. Every number in the vocabulary stands for a fixed string of bytes, so decoding is only a lookup. Take the numbers, fetch their bytes, and place them one after another. Watch the tree fold back down.',
-      shot: { x: -1, y: 1.6, z: 0, r: 27, az: -12, el: 8 }, shotDur: 3,
-      moves: [{ ch: 'pick', to: 0, at: 0, dur: 0.8 }, { ch: 'merge', to: 0, at: 4, dur: 12, ease: 'linear' }, { ch: 'bytes', to: 1, at: 15, dur: 3, ease: 'linear' }],
+      shot: { x: -1, y: 3.6, z: 0, r: 31, az: -12, el: 8 }, shotDur: 3,
+      moves: [{ ch: 'pick', to: 0, at: 0, dur: 0.8 }, { ch: 'merge', to: 0, at: 13, dur: 10, ease: 'linear' }, { ch: 'bytes', to: 1, at: 23, dur: 2.5, ease: 'linear' }],
     },
     {
       id: 'corpus', title: 'Where do the merges come from?', formula: 'tok.train',
       notes: 'Who wrote the 50,000 rules? Nobody. They are counted from text, once, before the model is trained. Here is a tiny training text with only four words, and how often each one occurs: low, lower, newest and widest. We start with every letter on its own.',
       shot: { x: LEARN_X + 0.6, y: 0.2, z: 0, r: 29, az: -12, el: 8 }, shotDur: 3,
-      moves: [{ ch: 'corpus', to: 1, at: 3, dur: 9, ease: 'linear' }],
+      moves: [{ ch: 'text', to: 0, at: 0, dur: 0.8 }, { ch: 'corpus', to: 1, at: 3, dur: 9, ease: 'linear' }],
     },
     {
       id: 'pairs', title: 'Count the neighbouring pairs', formula: 'tok.train',
       notes: 'The only thing the method does is count. For every pair of neighbouring symbols, how often does it appear, taking into account how often each word occurs? The bars show the answer. E followed by s appears six times in newest and three in widest, so nine. S followed by t also appears nine times. Those are the two leaders.',
-      shot: { x: LEARN_X + 1.4, y: -0.2, z: 0, r: 27, az: -6, el: 10 }, shotDur: 20,
+      shot: { x: LEARN_X + 1.4, y: -0.2, z: 0, r: 30, az: -6, el: 10 }, shotDur: 20,
       moves: [],
     },
     {
       id: 'learn', title: 'Merge the winner, count again', formula: 'tok.train',
       notes: 'We take the winner, e s, and from now on treat it as one symbol. When two pairs are tied, the one seen first is taken. Then we count again from the start, because the neighbours have changed. Now the leading pair is es followed by t, nine times. We merge that too, and est becomes one symbol. Two rules learned, by counting alone.',
       shot: { x: LEARN_X + 0.6, y: 0.2, z: 0, r: 29, az: -12, el: 8 }, shotDur: 3,
-      moves: [{ ch: 'round', to: 1, at: 6, dur: 1.8 }, { ch: 'round', to: 2, at: 16, dur: 1.8 }],
+      moves: [{ ch: 'round', to: 1, at: 7, dur: 1.8 }, { ch: 'round', to: 2, at: 21, dur: 1.8 }],
     },
     {
       id: 'learn2', title: 'Repeat, and words appear', formula: 'tok.train',
       notes: 'Carry on. Next l and o join, seven times. Then lo and w, so that low is now a single symbol. Look at what is happening. Nobody told the method anything about English, yet it found low, a real word, and est, a real ending. Frequent things become single pieces. Rare things stay in parts.',
       shot: { x: LEARN_X + 0.6, y: 0.2, z: 0, r: 30, az: -18, el: 9 }, shotDur: 20,
-      moves: [{ ch: 'round', to: 3, at: 3, dur: 1.8 }, { ch: 'round', to: 4, at: 9, dur: 1.8 }],
+      moves: [{ ch: 'round', to: 3, at: 2.5, dur: 1.8 }, { ch: 'round', to: 4, at: 5, dur: 1.8 }],
     },
     {
       id: 'learn3', title: 'Seven rounds', formula: 'tok.train',
       notes: 'Three more rounds: n and e, then ne and w, then new and est. Newest is now one symbol, because it was the most frequent word that was still in parts. Each round adds one entry to the vocabulary. GPT-2 did this 50,000 times on a very large collection of web text, and the list of merges it found is the list we used a moment ago.',
       shot: { x: LEARN_X + 0.6, y: 0.2, z: 0, r: 29, az: -8, el: 8 }, shotDur: 20,
-      moves: [{ ch: 'round', to: 5, at: 2, dur: 1.8 }, { ch: 'round', to: 6, at: 7, dur: 1.8 }, { ch: 'round', to: ROUNDS, at: 12, dur: 1.8 }],
+      moves: [{ ch: 'round', to: 5, at: 1, dur: 1.4 }, { ch: 'round', to: 6, at: 2.8, dur: 1.4 }, { ch: 'round', to: ROUNDS, at: 4.6, dur: 1.4 }],
     },
     {
       id: 'apply', title: 'Use the rules on new words', formula: 'tok.train',
@@ -139,7 +139,7 @@ export const tokensLesson: Lesson = {
     {
       id: 'eot', title: 'One token is not text',
       notes: 'The last tile, number 50256, is special. It never comes out of merging. It marks the end of a document, so that during training the model knows one text has finished and an unrelated one begins. Chat models add more special tokens of this kind, to mark who is speaking.',
-      shot: { x: WALL_X + 1, y: 0.6, z: 0, r: 58, az: -12, el: 10 }, shotDur: 18,
+      shot: { x: WALL_X, y: 0.6, z: 0, r: 60, az: -12, el: 10 }, shotDur: 18,
       moves: [{ ch: 'eot', to: 1, at: 2, dur: 2 }],
     },
     {
@@ -152,25 +152,25 @@ export const tokensLesson: Lesson = {
       id: 'numbers', title: 'Numbers are cut strangely',
       notes: 'Numbers suffer the most. Seven is one token. 2026 is cut into 20 and 26. A million is cut into 100 and 0000. Longer numbers are split in places that follow how often digit groups appeared in the text, not place value. So the model has to learn arithmetic over pieces of uneven size.',
       shot: { x: NUM_X - 1, y: 1.1, z: 0, r: 29, az: -10, el: 8 }, shotDur: 3,
-      moves: [{ ch: 'numbers', to: 1, at: 2.5, dur: 16, ease: 'linear' }],
+      moves: [{ ch: 'shapes', to: 0, at: 0, dur: 0.8 }, { ch: 'numbers', to: 1, at: 2.5, dur: 16, ease: 'linear' }],
     },
     {
       id: 'letters', title: 'Counting letters is hard',
       notes: 'Now the famous one. With a space in front, strawberry is a single token. The model gets one number, and no direct view of the letters inside. Without the space it is st, raw, berry. And here is a strange one. SolidGoldMagikarp, a user name, is one token. Researchers found in 2023 that GPT-3, with this same tokenizer, often could not repeat it.',
       shot: { x: LETTER_X - 1, y: 0.8, z: 0, r: 28, az: -12, el: 8 }, shotDur: 3,
-      moves: [{ ch: 'letters', to: 1, at: 2.5, dur: 15, ease: 'linear' }],
+      moves: [{ ch: 'numbers', to: 0, at: 0, dur: 0.8 }, { ch: 'letters', to: 1, at: 2.5, dur: 15, ease: 'linear' }],
     },
     {
       id: 'languages', title: 'Not every language pays the same',
       notes: 'The same short sentence costs 6 tokens in English, 12 in German and 35 in Hindi. The reason is that GPT-2 counted its merges on mostly English text, so English words became single pieces while Hindi stayed close to bytes. More tokens means slower and more expensive, and less room to remember.',
       shot: { x: LANG_X - 1.6, y: 2.5, z: 0, r: 31, az: -14, el: 10 }, shotDur: 3,
-      moves: [{ ch: 'lang', to: 1, at: 2.5, dur: 7, ease: 'linear' }],
+      moves: [{ ch: 'letters', to: 0, at: 0, dur: 0.8 }, { ch: 'lang', to: 1, at: 2.5, dur: 7, ease: 'linear' }],
     },
     {
       id: 'recap', title: 'What a token is',
-      notes: 'To sum up. A token is a piece of text with a number. The pieces are found by counting which neighbours occur together, starting from bytes, so any text can be written with them. GPT-2 has 50,257, and it reads at most 1,024 at a time, which is about 900 words of text like our paragraph. Next: what the model does with a number. It turns it into a vector.',
+      notes: 'To sum up. A token is a piece of text with a number. The pieces are found by counting which neighbours occur together, starting from bytes, so any text can be written with them. GPT-2 has 50,257, and it reads at most 1,024 at a time, which is about 900 words of text like that paragraph. Next: what the model does with a number. It turns it into a vector.',
       shot: { x: COUNT_X, y: 3.4, z: 0, r: 31, az: -6, el: 9 }, shotDur: 3,
-      moves: [{ ch: 'count', to: 1, at: 0, dur: 0.2 }],
+      moves: [{ ch: 'lang', to: 0, at: 0, dur: 0.8 }, { ch: 'count', to: 0, at: 0, dur: 0.1 }, { ch: 'count', to: 0.34, at: 3, dur: 3, ease: 'linear' }, { ch: 'count', to: 0.67, at: 10, dur: 3, ease: 'linear' }, { ch: 'count', to: 1, at: 17, dur: 3, ease: 'linear' }],
     },
   ],
 
@@ -258,7 +258,7 @@ export const tokensLesson: Lesson = {
     const letterRows = rowSet(LETTER_X, data.sets.letters, 2.4), scripts = rowSet(SCRIPT_X, data.sets.bytes, 1.9, true);
 
     // --- The same paragraph, counted three ways -------------------------------------------------------
-    const counted = ([['bytes', data.paragraph.bytes], ['words', data.paragraph.words], ['tokens', data.paragraph.tokens]] as const);
+    const counted = ([['characters', data.paragraph.bytes], ['words', data.paragraph.words], ['tokens', data.paragraph.tokens]] as const);
     const countBars = new Cells(root, 3, { text: true, shadow: true }), countNames = counted.map(([n]) => new Tag(root, n, 0.9));
     const countTitle = new Tag(root, [{ text: 'one paragraph, counted in', color: theme.mute, weight: 500 }], 0.85);
 
@@ -284,9 +284,9 @@ export const tokensLesson: Lesson = {
       nodes.forEach((n, i) => {
         const m = i - L, on = here ? (m < 0 ? stagger(ch.text, i, L) : smooth((ch.merge - m) * 1.6)) : 0;
         if (on < 0.002) { blocks.hide(i); links.hide(i * 2); links.hide(i * 2 + 1); ranks[i]?.place(p, 0, camera); return; }
-        const used = nodes.findIndex((o, k) => k >= L && k - L < ch.merge && o.kids.includes(i)) >= 0;
+        const parentAt = nodes.findIndex((o) => o.kids.includes(i)), used = parentAt < 0 ? 0 : smooth((ch.merge - (parentAt - L)) * 2);
         const final = finals.has(i);
-        const dim = Math.max(used ? 0.45 : 0, final ? 0 : ch.pick * 0.75);
+        const dim = Math.max(0.45 * used, final ? 0 : ch.pick * 0.75);
         const w = (n.to - n.from + 1) * PITCH - 0.16;
         p.set(nx(n), ny(n), 0);
         c.copy(m < 0 ? white : violet).lerp(lime, final ? ch.pick : 0);
@@ -316,7 +316,7 @@ export const tokensLesson: Lesson = {
         const on = learning ? stagger(ch.corpus, i, spots.length) : 0;
         if (on < 0.002) { chars.hide(i); return; }
         const size = (round: number) => { const w = rounds[round].words[s.r]; return w[groupOf(w, s.i)].length > 1 ? 1 : 0; };
-        const merged = lerp(size(r0), size(r1), f), justNow = Math.sin(Math.PI * f) * Math.abs(size(r1) + groupOf(rounds[r0].words[s.r], s.i) - size(r0) - groupOf(rounds[r1].words[s.r], s.i)) * 0.4;
+        const merged = lerp(size(r0), size(r1), f), justNow = Math.sin(Math.PI * f) * Math.abs(size(r1) - size(r0)) * 0.4;
         p.set(LEARN_X - 6.4 + lerp(charX(r0, s), charX(r1, s), f), 2.6 - s.r * 1.75, 0);
         chars.put(i, p, IDENTITY, 0.97 * on, 0.97 * on, 0.45 * on, c.copy(white).lerp(violet, merged), 0, 0.72 + justNow);
         chars.label(i, s.ch, p, IDENTITY, 0.24, shown(on), 2);

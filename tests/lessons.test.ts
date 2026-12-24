@@ -205,6 +205,8 @@ describe('what lecture 1 says', () => {
   const row = (set: string, text: string): Row => d.sets[set].find((r: Row) => r.text === text);
   it('counts and the vocabulary', () => {
     expect(d.paragraph).toMatchObject({ bytes: 281, words: 54, tokens: 61 });
+    expect(d.paragraph.text).toHaveLength(281); // one byte per character, so the bar can be called characters
+    expect(d.paragraph.text.match(/[.,]/g)).toHaveLength(7); // the pieces that are not words
     expect(Math.round((1024 * d.paragraph.words) / d.paragraph.tokens / 100) * 100).toBe(900); // "about 900 words"
     expect(d.vocab).toBe(256 + d.merges + 1);
     expect(d.end).toMatchObject({ id: 50256 });

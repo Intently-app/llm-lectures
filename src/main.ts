@@ -34,7 +34,7 @@ async function open(id: string, step = 0, finished = false) {
   $<HTMLSelectElement>('lesson').value = entry.id;
   $('steps').replaceChildren(...lesson.steps.map((s, i) => {
     const b = document.createElement('button');
-    b.title = `${i + 1}. ${s.title}`;
+    b.title = `${i + 1}. ${s.title || 'The map'}`;
     b.setAttribute('aria-label', b.title);
     b.onclick = () => player!.go(i);
     return b;
@@ -50,7 +50,7 @@ function showStep() {
   if (shownStep !== p.step) {
     shownStep = p.step;
     $('step-count').textContent = `Step ${p.step + 1} of ${p.lesson.steps.length}`;
-    $('step-title').textContent = s.title;
+    $('step-title').textContent = s.title || 'The map';
     $('notes').textContent = s.notes;
     history.replaceState(null, '', `?lesson=${p.lesson.id}&step=${p.step + 1}`);
     const from = (id?: string) => (id ? p.lesson.steps.findIndex((x) => x.id === id) : 0);
