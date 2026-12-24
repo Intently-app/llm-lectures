@@ -58,6 +58,7 @@ describe('embedding data', () => {
   it('supports what the narration says', () => {
     expect(d.words).toHaveLength(60);
     expect(d.sameGroup).toBe(1);
+    expect(d.typicalCos).toBeCloseTo(0.27, 2);
     expect(total(d.wordVariance)).toBeCloseTo(0.28, 2);
     expect(total(d.positionVariance)).toBeCloseTo(0.9, 2);
     expect(d.nearest.slice(0, 3).map((t: { token: string }) => t.token)).toEqual([' robots', ' robotic', ' Robot']);

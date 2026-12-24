@@ -40,11 +40,11 @@ export const embeddingsLesson: Lesson = {
     {
       id: 'lookup', title: 'Each token gets its own row', formula: 'emb.lookup',
       notes: 'The first layer is a table with one row for each of the 50,257 tokens. The number of a token says which row to take. That is all: there is no calculation. The token 464 takes row 464. Each row is 768 numbers long; here you see the first 24 of them. Brighter means a larger value. Seven tokens, seven rows, and the sentence is now a small grid of numbers.',
-      shot: { x: 1.6, y: 0.3, z: 0, r: 46, az: -16, el: 7 }, shotDur: 24,
+      shot: { x: 1.6, y: 0.3, z: 0, r: 46, az: -16, el: 7 }, shotDur: 12,
       moves: [{ ch: 'rows', to: 1, at: 2, dur: 14, ease: 'linear' }],
     },
     {
-      id: 'onehot', title: 'It is a matrix product in disguise', formula: 'emb.lookup',
+      id: 'onehot', title: 'It is a matrix product in disguise', formula: 'emb.onehot',
       notes: 'You will often see this written as a matrix product. Take a vector with 50,257 entries, all zero except a single one at the position of the token, and multiply it by the table. Every row is multiplied by zero except one, which passes through. So looking up a row and multiplying by this one hot vector are the same thing. Code does the lookup because it is far cheaper.',
       shot: { x: 0.6, y: 0.3, z: 0, r: 42, az: -10, el: 8 }, shotDur: 24,
       moves: [{ ch: 'row', to: 0, at: 0, dur: 0.1 }, { ch: 'pick', to: 1, at: 2, dur: 0.8 }, { ch: 'row', to: 1, at: 5.2, dur: 0.9 }, { ch: 'row', to: 2, at: 8.4, dur: 0.9 }, { ch: 'row', to: 3, at: 11.600000000000001, dur: 0.9 }, { ch: 'row', to: 4, at: 14.8, dur: 0.9 }, { ch: 'row', to: 5, at: 18.0, dur: 0.9 }, { ch: 'row', to: 6, at: 21.200000000000003, dur: 0.9 }],
@@ -57,7 +57,7 @@ export const embeddingsLesson: Lesson = {
     },
     {
       id: 'learned', title: 'Nobody writes these numbers',
-      notes: 'Where do the numbers come from? At the start of training every row is random noise. The model then predicts the next word, sees how wrong it was, and nudges every number it used a little in the direction that would have helped. After many billions of words, the rows have moved to places that are useful. No person ever said what any of the 768 numbers should mean.',
+      notes: 'Where do the numbers come from? At the start of training every row is random noise. The model then predicts the next word, sees how wrong it was, and nudges every number it used a little in the direction that would have helped. After billions of words, the rows have moved to places that are useful. No person ever said what any of the 768 numbers should mean.',
       shot: { x: 0, y: 0.5, z: 0, r: 47, az: -18, el: 6 }, shotDur: 24,
       moves: [{ ch: 'row', to: 2, at: 0, dur: 0.1 }, { ch: 'pick', to: 1, at: 3, dur: 0.8 }, { ch: 'row', to: 3, at: 6.4, dur: 0.9 }, { ch: 'row', to: 5, at: 9.8, dur: 0.9 }, { ch: 'row', to: 6, at: 13.2, dur: 0.9 }, { ch: 'row', to: 1, at: 16.6, dur: 0.9 }, { ch: 'row', to: 4, at: 20.0, dur: 0.9 }],
     },
@@ -70,11 +70,11 @@ export const embeddingsLesson: Lesson = {
     {
       id: 'groups', title: 'One kind at a time', formula: 'emb.cos',
       notes: 'Let us light them up one group at a time. First the animals. Then the numbers, the countries, the colours and the actions. In the full 768 dimensions we checked every word: its nearest neighbour among the other 59 is always from its own group. All sixty of them, without exception.',
-      moves: [{ ch: 'group', to: 0, at: 0, dur: 0.1 }, { ch: 'lit', to: 1, at: 2, dur: 0.8 }, { ch: 'group', to: 1, at: 5.8, dur: 0.9 }, { ch: 'group', to: 2, at: 9.6, dur: 0.9 }, { ch: 'group', to: 3, at: 13.399999999999999, dur: 0.9 }, { ch: 'group', to: 4, at: 17.2, dur: 0.9 }, { ch: 'spin', to: 0.7, at: 0, dur: 22, ease: 'linear' }],
+      moves: [{ ch: 'group', to: 0, at: 0, dur: 0.1 }, { ch: 'lit', to: 1, at: 2, dur: 0.8 }, { ch: 'group', to: 1, at: 3.8, dur: 0.9 }, { ch: 'group', to: 2, at: 5.6, dur: 0.9 }, { ch: 'group', to: 3, at: 7.4, dur: 0.9 }, { ch: 'group', to: 4, at: 9.2, dur: 0.9 }, { ch: 'spin', to: 0.7, at: 0, dur: 22, ease: 'linear' }],
     },
     {
       id: 'direction', title: 'Directions carry meaning', formula: 'emb.cos',
-      notes: 'What does close mean for vectors? We compare the direction they point in, not their length. The measure is the cosine: the dot product divided by both lengths. It is 1 when two arrows point the same way, and near 0 when they are unrelated. Attention, which comes next in the series, is built from exactly this kind of dot product, so directions are the language of the model.',
+      notes: 'What does close mean for vectors? We compare the direction they point in, not their length. The measure is the cosine: the dot product divided by both lengths. It is 1 when two arrows point the same way, and 0 when they are at right angles. In GPT-2 even two random tokens score about 0.27, so what counts is how far above that a pair is. Attention, which comes next in the series, is built from exactly this kind of dot product, so directions are the language of the model.',
       shot: { x: CLOUD_X - 3, y: 0, z: 0, r: 36, az: -4, el: 16 }, shotDur: 24,
       moves: [{ ch: 'lit', to: 0, at: 0, dur: 0.8 }, { ch: 'spin', to: 1, at: 0, dur: 24, ease: 'linear' }],
     },
@@ -88,7 +88,7 @@ export const embeddingsLesson: Lesson = {
       id: 'fixed_row', title: 'One token, one row',
       notes: 'Notice one limit. The table holds exactly one vector for each token. Whatever sentence the word appears in, it starts with the same row. The word bank is the same vector beside a river and beside money. Here, The with a capital and the with a space are two tokens, so two rows. Telling meanings apart by context is left to the layers that follow.',
       shot: { x: 1.6, y: 0.3, z: 0, r: 44, az: -12, el: 9 }, shotDur: 3,
-      moves: [{ ch: 'row', to: 0, at: 0, dur: 0.1 }, { ch: 'pick', to: 1, at: 2.5, dur: 0.8 }, { ch: 'row', to: 4, at: 6.5, dur: 0.9 }, { ch: 'row', to: 0, at: 10.5, dur: 0.9 }, { ch: 'row', to: 4, at: 14.5, dur: 0.9 }],
+      moves: [{ ch: 'cloud', to: 0, at: 0, dur: 0.6 }, { ch: 'near', to: 0, at: 0, dur: 0.6 }, { ch: 'row', to: 0, at: 0, dur: 0.1 }, { ch: 'pick', to: 1, at: 2.5, dur: 0.8 }, { ch: 'row', to: 4, at: 6.5, dur: 0.9 }, { ch: 'row', to: 0, at: 10.5, dur: 0.9 }, { ch: 'row', to: 4, at: 14.5, dur: 0.9 }],
     },
     {
       id: 'order', title: 'Attention cannot see the order', formula: 'emb.order',
@@ -105,8 +105,8 @@ export const embeddingsLesson: Lesson = {
     {
       id: 'fixed', title: 'With positions, the two differ', formula: 'emb.add',
       notes: 'The repair is to tell the model where each token is. GPT-2 adds a second vector, one for each position, before the first layer. Watch the numbers change. Now the output for again differs between the two sentences, by about 7 percent. The two orders no longer look the same, and later layers can build on that difference.',
-      shot: { x: ORDER_X - 0.8, y: 0.1, z: 0, r: 34, az: -4, el: 7 }, shotDur: 22,
-      moves: [{ ch: 'posOn', to: 1, at: 4, dur: 3 }],
+      shot: { x: ORDER_X - 0.8, y: 0.1, z: 0, r: 34, az: -4, el: 7 }, shotDur: 14,
+      moves: [{ ch: 'posOn', to: 1, at: 10, dur: 3 }],
     },
     {
       id: 'add', title: 'GPT-2 adds a vector for each position', formula: 'emb.add',
@@ -122,7 +122,7 @@ export const embeddingsLesson: Lesson = {
     },
     {
       id: 'limit', title: 'Where the table ends',
-      notes: 'This design has a weakness you can see in the picture. The curve stops at 1,024. GPT-2 has a learned vector for those positions and for no others, so it cannot read a longer text at all. Newer models wanted something that does not depend on a fixed table. That leads to the most common method today.',
+      notes: 'This design has a weakness you can see in the picture. The table stops at 1,024 positions, and so does the curve. GPT-2 has a learned vector for those positions and for no others, so it cannot read a longer text at all. Newer models wanted something that does not depend on a fixed table. That leads to the most common method today.',
       shot: { x: PATH_X - 3.4, y: 0.2, z: 0, r: 34, az: -4, el: 22 }, shotDur: 24,
       moves: [{ ch: 'pathSpin', to: 1, at: 0, dur: 24, ease: 'linear' }],
     },
@@ -136,12 +136,12 @@ export const embeddingsLesson: Lesson = {
       id: 'relative', title: 'Only the distance matters', formula: 'emb.relative',
       notes: 'Now the reason this works so well. Here is a query at position 4 and a key at position 0. Watch what happens when we move both of them along by six places. Both arrows turn, by the same amount. The angle between them does not change, and so the score does not change either, however far along the text we are.',
       shot: { x: PAIR_X + 1.6, y: 0, z: 0, r: 31, az: -10, el: 6 }, shotDur: 2.6,
-      moves: [{ ch: 'pair', to: 1, at: 1.5, dur: 2 }, { ch: 'm', to: 10, at: 6, dur: 12, ease: 'linear' }, { ch: 'n', to: 6, at: 6, dur: 12, ease: 'linear' }],
+      moves: [{ ch: 'pair', to: 1, at: 1.5, dur: 2 }, { ch: 'm', to: 10, at: 8.5, dur: 12, ease: 'linear' }, { ch: 'n', to: 6, at: 8.5, dur: 12, ease: 'linear' }],
     },
     {
       id: 'distance', title: 'Move one, and the score changes', formula: 'emb.relative',
       notes: 'Now move only the key. The angle between the two arrows changes, and the score changes with it. So the score between two tokens depends on how far apart they are, not on where in the text they sit. A pattern learned at the start of a document, such as look three words back, works just as well on page forty.',
-      shot: { x: PAIR_X + 1.6, y: 0, z: 0, r: 29, az: -4, el: 9 }, shotDur: 22,
+      shot: { x: PAIR_X + 1.6, y: 0.5, z: 0, r: 29, az: -4, el: 9 }, shotDur: 22,
       moves: [{ ch: 'n', to: 9, at: 3, dur: 6, ease: 'linear' }, { ch: 'n', to: 2, at: 12, dur: 8, ease: 'linear' }],
     },
     {
@@ -190,10 +190,8 @@ export const embeddingsLesson: Lesson = {
 
     // --- Word cloud -------------------------------------------------------------------------------------
     const dots = new Cells(root, data.words.length);
-    const wordTags = data.words.map((w) => new Tag(root, [{ text: w.w, color: tokenHues[data.groups.indexOf(w.g)] }], 0.78, true));
-    // Names that would sit on top of each other are left out: a word is named only if no named word is close.
-    const named = data.words.map(() => false);
-    data.words.forEach((w, i) => { named[i] = data.words.every((o, j) => j >= i || !named[j] || Math.abs(o.p[1] - w.p[1]) > 0.095 || Math.hypot(o.p[0] - w.p[0], o.p[2] - w.p[2]) > 0.55); });
+    // One name beside each cluster, with a few of its words: names on the dots themselves cannot be read.
+    const groupTags = data.groups.map((g, i) => new Tag(root, [{ text: g, color: tokenHues[i] }, { text: `   ${data.words.filter((w) => w.g === g).slice(0, 2).map((w) => w.w).join(', ')} …`, color: theme.mute, size: 0.75 }], 0.95, true));
     const nearBars = new Cells(root, data.nearest.length, { text: true, shadow: true });
     const nearTags = data.nearest.map((t) => new Tag(root, t.token.trim(), 0.7));
 
@@ -203,7 +201,7 @@ export const embeddingsLesson: Lesson = {
     const flows = new Cells(root, 8, { plain: true });
     const outs = new Cells(root, 2 * OUT, { text: true });
     const again = new Tag(root, [{ text: 'output for “again”', color: theme.z }], 0.62);
-    const changes = [data.order.without.change, data.order.with.change].map((v) => new Tag(root, v ? `they differ by ${fmt(v * 100, 1)}%` : 'identical', 0.9));
+    const changes = [data.order.without.change, data.order.with.change].map((v) => new Tag(root, v ? `all 768: ${fmt(v * 100, 1)}% apart` : 'identical', 0.9));
     const outMax = Math.max(...data.order.without.a.map(Math.abs), ...data.order.with.a.map(Math.abs), ...data.order.with.b.map(Math.abs));
 
     // --- Adding positions -----------------------------------------------------------------------------------
@@ -280,15 +278,23 @@ export const embeddingsLesson: Lesson = {
       const atCloud = looking(CLOUD_X), sp = lerp(-0.75, 0, ch.spin);
       data.words.forEach((w, i) => {
         const on = atCloud ? stagger(ch.cloud, i, data.words.length, 0.7) : 0;
-        if (on < 0.002) { dots.hide(i); wordTags[i].place(p, 0, camera); return; }
+        if (on < 0.002) { dots.hide(i); return; }
         const [x, y, z] = w.p;
         p.set((x * Math.cos(sp) + z * Math.sin(sp)) * 9.5, y * 8, (z * Math.cos(sp) - x * Math.sin(sp)) * 9.5).multiplyScalar(lerp(0.6, 1, on));
         p.x += CLOUD_X;
-        const g = data.groups.indexOf(w.g), mine = Math.max(0, 1 - Math.abs(g - ch.group)), size = 0.28 * on * (1 + 0.6 * ch.lit * mine);
+        const g = data.groups.indexOf(w.g), mine = Math.max(0, 1 - Math.abs(g - ch.group)), size = 0.28 * on * (1 + 0.35 * ch.lit * mine);
         dots.put(i, p, IDENTITY, size, size, size, c.set(tokenHues[g]), ch.lit * (1 - mine) * 0.85);
-        wordTags[i].place(q.set(p.x + 0.35, p.y + 0.3, p.z), shown(on) * lerp(named[i] ? 1 : 0, named[i] ? mine : 0, ch.lit), camera, 'left');
       });
       dots.commit();
+      groupTags.forEach((t, g) => {
+        const own = data.words.filter((w) => w.g === data.groups[g]), mine = Math.max(0, 1 - Math.abs(g - ch.group));
+        const turned = own.map(({ p: [x, y, z] }) => [(x * Math.cos(sp) + z * Math.sin(sp)) * 9.5, y * 8, (z * Math.cos(sp) - x * Math.sin(sp)) * 9.5]);
+        const along = (k: number) => turned.map((v) => v[k]), mean = (k: number) => along(k).reduce((s, v) => s + v, 0) / own.length;
+        // Animals sit left of their cluster and countries above theirs, so that neither name crosses other dots.
+        const side = data.groups[g] === 'animals' ? 'right' : data.groups[g] === 'countries' ? 'center' : 'left';
+        const x = side === 'right' ? Math.min(...along(0)) - 0.7 : side === 'center' ? mean(0) : Math.max(...along(0)) + 1.1;
+        t.place(p.set(CLOUD_X + x, side === 'center' ? Math.max(...along(1)) + 1.1 : mean(1), mean(2)), atCloud ? lerp(1, mine, ch.lit) * shown(ch.cloud) : 0, camera, side);
+      });
 
       // --- Neighbours of robot --------------------------------------------------------------------
       const atNear = looking(NEAR_X);
@@ -338,7 +344,7 @@ export const embeddingsLesson: Lesson = {
           if (done > 0) c.lerp(valueColor(hue.x, sum[t][i], sMax, new THREE.Color()), done);
           upper.put(k, p.set(x, lerp(3.4, 0.2, join) + y, 0), IDENTITY, 0.78 * s, 0.69 * s, 0.4 * s, c);
           if (done > 0.995) lower.hide(k);
-          else lower.put(k, p.set(x, lerp(-3, 0.2, join) + y, lerp(0, 0.5, join) - 0.6 * done), IDENTITY, 0.78 * s * (1 - 0.4 * done), 0.69 * s * (1 - 0.4 * done), 0.4 * s, valueColor(hue.p, data.wpe[t][i], pMax, c));
+          else lower.put(k, p.set(x, lerp(-3, 0.2, join) + y, lerp(0, 0.5, join) - 0.6 * done), IDENTITY, 0.78 * s * (1 - done), 0.69 * s * (1 - done), 0.4 * s * (1 - done), valueColor(hue.p, data.wpe[t][i], pMax, c));
         }
         const on = atAdd ? stagger(ch.show, t, T, 0.6) : 0;
         upperNames[t].place(p.set(ADD_X - 8.8, lerp(3.4, 0.2, join) + y, 0), on, camera, 'right');
@@ -363,7 +369,9 @@ export const embeddingsLesson: Lesson = {
         const on = atPath ? smooth((ch.path * N - s.i) / 6 + (k === 4 ? 0.5 : 0)) : 0;
         spot(s.i, p);
         if (on < 0.01) beads.hide(k); else beads.put(k, p, IDENTITY, 0.42 * on, 0.42 * on, 0.42 * on, hue.x);
-        s.tag.place(q.copy(p).addScaledVector(a.set(p.x - PATH_X, p.y, p.z).normalize(), 1.35), on, camera);
+        q.copy(p).addScaledVector(a.set(p.x - PATH_X, p.y, p.z).normalize(), 1.35);
+        if (k === 3) q.add(a.set(-0.4, 2.6, 0)); // 768 passes right under 256
+        s.tag.place(q, on, camera);
       });
       beads.commit();
 
@@ -428,7 +436,7 @@ export const embeddingsLesson: Lesson = {
       }
       field.commit();
       const half = (GRID / 2) * W, labelled = atKernel ? smooth(ch.kernel * 3 - 2) : 0;
-      fieldNames[0].place(p.set(KERNEL_X + half + 1, -3.4, 1), labelled, camera, 'left');
+      fieldNames[0].place(p.set(KERNEL_X + half + 3, -3.4, 1), labelled, camera, 'left');
       fieldNames[1].place(p.set(KERNEL_X + 7, -3.8, half + 2), labelled, camera, 'right');
       fieldNames[2].place(p.set(KERNEL_X - half - 0.6, 3.4, -half), ch.band * labelled, camera, 'center');
       fieldNames[3].place(p.set(KERNEL_X - half - 0.6, 0.9, 8 * W - half), ch.band * labelled, camera, 'right');
