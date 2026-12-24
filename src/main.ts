@@ -4,7 +4,7 @@ import { download, exportMp4 } from './engine/exporter.ts';
 import { Player } from './engine/player.ts';
 import { Stage } from './engine/stage.ts';
 import { loadFonts } from './engine/text.ts';
-import { lessons } from './lessons/index.ts';
+import { extras, lessons } from './lessons/index.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>('canvas');
@@ -15,7 +15,7 @@ let player: Player | undefined;
 let shownStep = -1;
 
 const fileName = (step?: number) => {
-  const p = player!, n = lessons.find((l) => l.id === p.lesson.id)!.n;
+  const p = player!, n = [...lessons, ...extras].find((l) => l.id === p.lesson.id)!.n;
   return step === undefined ? `${n}-${p.lesson.id}` : `${n}-${p.lesson.id}-${String(step + 1).padStart(2, '0')}-${p.lesson.steps[step].id}`;
 };
 
@@ -26,7 +26,7 @@ function fit() {
 }
 
 async function open(id: string, step = 0, finished = false) {
-  const entry = lessons.find((l) => l.id === id) ?? lessons[0];
+  const entry = [...lessons, ...extras].find((l) => l.id === id) ?? lessons[0];
   $('status').textContent = 'Loading…';
   const lesson = await entry.load();
   player?.dispose();

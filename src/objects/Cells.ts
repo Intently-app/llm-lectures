@@ -18,10 +18,10 @@ export class Cells {
   private readonly right = new THREE.Vector3();
   private readonly up = new THREE.Vector3();
 
-  constructor(parent: THREE.Object3D, n: number, opts: { text?: boolean; /** Pixels kept per string, for words instead of numbers. */ slot?: number; plain?: boolean; shadow?: boolean } = {}) {
+  constructor(parent: THREE.Object3D, n: number, opts: { text?: boolean; /** Pixels kept per string, for words instead of numbers. */ slot?: number; plain?: boolean; shadow?: boolean; /** A solid from src/parts/shapes.ts instead of a block. */ shape?: THREE.BufferGeometry } = {}) {
     this.n = n;
-    const geo = opts.plain ? new THREE.BoxGeometry(1, 1, 1) : new RoundedBoxGeometry(1, 1, 1, 3, 0.07);
-    const mat = new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0.05 });
+    const geo = opts.shape ?? (opts.plain ? new THREE.BoxGeometry(1, 1, 1) : new RoundedBoxGeometry(1, 1, 1, 3, 0.07));
+    const mat = new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0.05, vertexColors: geo.hasAttribute('color') });
     this.mesh = new THREE.InstancedMesh(geo, mat, n);
     this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);
     this.mesh.frustumCulled = false;

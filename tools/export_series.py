@@ -186,24 +186,33 @@ def cache():
     print("\n== KV cache: largest logit difference with and without it:", float((full - cached).abs().max()))
 
 def overview():
-    """Lecture 0: one short sentence through every layer"""
+    """The whole model on one short sentence: lecture 0, and the opening of every other lecture"""
     ids = tok("The small robot climbed the old", return_tensors="pt").input_ids
-    acts = []
-    hooks = [h.mlp.act.register_forward_hook(lambda _, a, o: acts.append(o[0].detach())) for h in g.h]
+    layer, head = 0, OVERVIEW_HEAD
+    acts, qkv = [], []
+    hooks = [g.h[layer].mlp.act.register_forward_hook(lambda _, a, o: acts.append(o[0].detach())),
+             g.h[layer].attn.c_attn.register_forward_hook(lambda _, a, o: qkv.append(o[0].detach()))]
     with torch.no_grad():
         out = model(ids, output_attentions=True)
     for h in hooks: h.remove()
+    # The scores before softmax, for the last token in the head that is shown.
+    q, k, _ = (m.view(ids.shape[1], 12, 64).transpose(0, 1) for m in qkv[0].split(768, dim=1))
+    scores = (q[head, -1] @ k[head].T) / 8
+    assert torch.allclose(scores.softmax(-1), out.attentions[layer][0, head, -1], atol=1e-5)
     p, i = out.logits[0, -1].softmax(-1).topk(6)
-    layer = 4
     data = {
-        "tokens": [tok.decode([int(t)]) for t in ids[0]], "ids": ids[0].tolist(), "layer": layer,
+        "tokens": [tok.decode([int(t)]) for t in ids[0]], "ids": ids[0].tolist(), "layer": layer, "head": head,
         "wte": r(wte[ids[0], :16].tolist(), 3), "wpe": r(wpe[:ids.shape[1], :16].tolist(), 3),
-        "attention": r(out.attentions[layer][0].tolist(), 3), "neurons": r(acts[layer][:, :40].tolist(), 2),
+        "scores": r(scores.tolist(), 3),
+        "attention": [r(a[0].tolist(), 3) for a in out.attentions], "neurons": r(acts[0][:, :40].tolist(), 2),
         "next": [{"token": tok.decode([int(a)]), "p": r(b)} for a, b in zip(i, p)],
     }
     save("overview", data)
     print("  next:", [(t["token"], t["p"]) for t in data["next"]])
-    for n, h in enumerate(data["attention"]): print("  head", n, "last token looks at", h[-1])
+    print("  scores:", data["scores"], "| neurons above 0:", round((acts[0] > 0).float().mean().item(), 3), "largest", round(acts[0].max().item(), 2), "| of the first 40:", round((acts[0][:, :40] > 0).float().mean().item(), 3))
+    for n, h in enumerate(data["attention"][layer]): print("  head", n, "|", " | ".join(" ".join(f"{v:.2f}" for v in row[:t + 1]) for t, row in enumerate(h)))
+
+OVERVIEW_HEAD = 7  # "old" gives 41% to "the" and spreads the rest: a clear picture that is not all or nothing
 
 ALL = [tokens, embeddings, mlp, sampling, cache, overview]
 for part in ALL:

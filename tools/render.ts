@@ -6,7 +6,7 @@
  *   npm run render -- softmax --whole             the whole lecture in one file
  *   npm run render -- softmax --stills            one PNG of each finished step (quick visual check)
  *   npm run render -- attention softmax heads     several lectures, one after the other
- *   options: --mid (also a still halfway through each step)  --at 0.7 (only a still at that share of the step)  --width 1920  --fps 30  --no-text  --out <folder>
+ *   options: --mid (also a still halfway through each step)  --at 0.4,0.7 (only stills at these shares of the step)  --width 1920  --fps 30  --no-text  --out <folder>
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { readdir, stat } from 'node:fs/promises';
@@ -49,7 +49,7 @@ try {
 
   if (o.stills) {
     for (const s of chosen) {
-      for (const [suffix, t] of (o.at ? [[`-at${o.at}`, s.start + (s.settled - s.start) * Number(o.at)]] : o.mid ? [['-mid', (s.start + s.settled) / 2], ['', s.settled]] : [['', s.settled]]) as Array<[string, number]>) {
+      for (const [suffix, t] of (o.at ? o.at.split(',').map((a) => [`-at${a}`, s.start + (s.settled - s.start) * Number(a)]) : o.mid ? [['-mid', (s.start + s.settled) / 2], ['', s.settled]] : [['', s.settled]]) as Array<[string, number]>) {
         const png = await page.evaluate((time, w) => window.lectures!.still(time, w), t, width);
         writeFileSync(join(out, `${s.file}${suffix}.png`), Buffer.from(png.split(',')[1], 'base64'));
       }

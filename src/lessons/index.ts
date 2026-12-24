@@ -1,14 +1,31 @@
 import type { Lesson } from '../engine/lesson.ts';
+import { startOnMap } from '../parts/startOnMap.ts';
 
-/** The series, in order: the way a token travels through the model. Each lecture loads only when it is opened. */
-export const lessons: Array<{ n: number; id: string; title: string; load: () => Promise<Lesson> }> = [
+interface Entry { n: number; id: string; title: string; load: () => Promise<Lesson> }
+
+/** The series, in order: the way a token travels through the model. Each lecture loads only when it is opened.
+ *  Every lecture after the overview starts on the map: the whole model, with its own part lit. */
+export const lessons: Entry[] = [
   { n: 0, id: 'overview', title: 'Inside a language model', load: async () => (await import('./overview/index.ts')).overview },
-  { n: 1, id: 'tokens', title: 'From text to tokens', load: async () => (await import('./tokens/index.ts')).tokensLesson },
-  { n: 2, id: 'embeddings', title: 'Embeddings and position', load: async () => (await import('./embeddings/index.ts')).embeddingsLesson },
-  { n: 3, id: 'attention', title: 'Attention, from the inside', load: async () => (await import('./attention/index.ts')).attention },
-  { n: 4, id: 'softmax', title: 'Inside softmax', load: async () => (await import('./softmax/index.ts')).softmaxLesson },
-  { n: 5, id: 'heads', title: 'Many heads, in the real GPT-2', load: async () => (await import('./heads/index.ts')).heads },
-  { n: 6, id: 'mlp', title: 'The MLP and the residual stream', load: async () => (await import('./mlp/index.ts')).mlpLesson },
-  { n: 7, id: 'sampling', title: 'Choosing the next word', load: async () => (await import('./sampling/index.ts')).samplingLesson },
-  { n: 8, id: 'cache', title: 'Why generation is fast: the KV cache', load: async () => (await import('./cache/index.ts')).cacheLesson },
+  { n: 1, id: 'tokens', title: 'From text to tokens', load: async () => startOnMap((await import('./tokens/index.ts')).tokensLesson, 'tokens',
+    'This is the model from the overview, and today we are at the very start of it: text goes in, and tokens come out. Everything behind it stays dark for now. Let us take the text apart.') },
+  { n: 2, id: 'embeddings', title: 'Embeddings and position', load: async () => startOnMap((await import('./embeddings/index.ts')).embeddingsLesson, 'embeddings',
+    'We have the tokens and their numbers. Now we are at the second part: the violet table, which gives each token its vector, and the thin cyan strips, which carry its position. After this, words are points in space.') },
+  { n: 3, id: 'attention', title: 'Attention, from the inside', load: async () => startOnMap((await import('./attention/index.ts')).attention, 'attention',
+    'Now we are inside the first block, at the staircase. Every token has a vector, but no token knows about the others yet. This is the part that connects them. We build it with a small example, small enough to check every number by hand.') },
+  { n: 4, id: 'softmax', title: 'Inside softmax', load: async () => startOnMap((await import('./softmax/index.ts')).softmaxLesson, 'softmax',
+    'We are still in the attention part, at the funnels in front of the staircase. Last time we used softmax and moved on. Today we stop and look inside. Every block has these funnels, and one more stands at the far right, just before the next word.') },
+  { n: 5, id: 'heads', title: 'Many heads, in the real GPT-2', load: async () => startOnMap((await import('./heads/index.ts')).heads, 'heads',
+    'Same place as two lectures ago, but look behind the front card: there are twelve of them, one behind the other. Today we take the pack apart, with the real patterns of GPT-2.') },
+  { n: 6, id: 'mlp', title: 'The MLP and the residual stream', load: async () => startOnMap((await import('./mlp/index.ts')).mlpLesson, 'mlp',
+    'We leave attention and move on to the second half of the block: the violet diamonds, one on each line. And we finally look at the lines themselves, which run through the whole model.') },
+  { n: 7, id: 'sampling', title: 'Choosing the next word', load: async () => startOnMap((await import('./sampling/index.ts')).samplingLesson, 'next',
+    'We are at the far right, at the end of the model. All twelve blocks have done their work. What is left is one choice: which word comes next?') },
+  { n: 8, id: 'cache', title: 'Why generation is fast: the KV cache', load: async () => startOnMap((await import('./cache/index.ts')).cacheLesson, 'cache',
+    'The last part is easy to miss: the racks under the attention cards, with a blue and a pink drawer for each token. The model works without them, but far more slowly. Let us see why.') },
+];
+
+/** For whoever builds lectures: opens by address (?lesson=parts), not listed in the menu. */
+export const extras: Entry[] = [
+  { n: 99, id: 'parts', title: 'The parts', load: async () => (await import('../parts/sheet.ts')).sheet },
 ];

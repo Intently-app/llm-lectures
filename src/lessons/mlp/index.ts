@@ -5,6 +5,10 @@ import { fonts, theme, tokenHues } from '../../engine/theme.ts';
 import { clamp01, lerp, smooth, stagger } from '../../engine/timeline.ts';
 import { gelu } from '../../math/linalg.ts';
 import { Cells, IDENTITY, valueColor, valueLift } from '../../objects/Cells.ts';
+import { AttentionNet } from '../../parts/AttentionNet.ts';
+import { Icons, type IconKind } from '../../parts/Icons.ts';
+import type { MachineData } from '../../parts/Machine.ts';
+import { narrow, staircase, widen } from '../../parts/shapes.ts';
 import { loadData } from '../data.ts';
 
 /** Written by tools/export_series.py from the real model, for the last token of the sentence ("old"). */
@@ -30,7 +34,7 @@ export const mlpLesson: Lesson = {
   steps: [
     {
       id: 'stream', title: 'One vector runs through the whole model', formula: 'mlp.block',
-      notes: 'This is the vector of one token, on its way through 12 blocks. Each block has two parts: attention above, the MLP below. Each part reads the vector, computes something, and adds the result back. Nothing is replaced. This path is called the residual stream.',
+      notes: 'This is the vector of one token, on its way through 12 blocks. Each block has two parts: attention, the staircase above, and the MLP, the diamond below. Each part reads the vector, computes something, and adds the result back at a ring. Nothing is replaced. This path is called the residual stream.',
       moves: [{ ch: 'beam', to: 1, at: 0.2, dur: 1.4 }, { ch: 'blocks', to: 1, at: 1.2, dur: 2.4, ease: 'linear' }, { ch: 'flow', to: 1, at: 3.8, dur: 5, ease: 'linear' }],
       hold: 2,
     },
@@ -42,7 +46,7 @@ export const mlpLesson: Lesson = {
     },
     {
       id: 'lanes', title: 'Attention mixes tokens, the MLP does not', formula: 'mlp.block',
-      notes: 'Now several tokens at once, one line each. In attention, information moves between lines, only from earlier tokens to later ones. In the MLP every token is alone: the same function runs on each line, and no line sees another. So: attention collects, the MLP processes.',
+      notes: 'Now several tokens at once, one line each. In attention, information moves between lines: follow one colour down the staircase, always from earlier tokens to later ones. A bigger bead means more weight; these are real weights from one head. In the MLP every token is alone: the same function runs on each line, and no line sees another. So: attention collects, the MLP processes.',
       shot: { x: LANES_X - 1.6, y: 0.4, z: 0, r: 38, az: -18, el: 11 }, shotDur: 2.8,
       moves: [{ ch: 'lanes', to: 1, at: 1.4, dur: 1.4 }, { ch: 'mix', to: 1, at: 3, dur: 2.6, ease: 'linear' }, { ch: 'think', to: 1, at: 6, dur: 2, ease: 'linear' }],
       hold: 2,
@@ -86,7 +90,7 @@ export const mlpLesson: Lesson = {
   controls: [{ ch: 'probe', label: 'Input to GELU', min: -4.4, max: 3, step: 0.05, from: 'gelu' }],
 
   async create({ root, camera }) {
-    const data = await loadData<MlpData>('mlp');
+    const [data, model] = await Promise.all([loadData<MlpData>('mlp'), loadData<MachineData>('overview')]);
     const hue = Object.fromEntries((['x', 'w', 's', 'z', 'mute', 'ink'] as const).map((h) => [h, new THREE.Color(theme[h])])) as Record<'x' | 'w' | 's' | 'z' | 'mute' | 'ink', THREE.Color>;
     const p = new THREE.Vector3(), q = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Color();
     const quiet = (text: string, h: number) => new Tag(root, [{ text, color: theme.mute, weight: 500 }], h);
@@ -96,11 +100,14 @@ export const mlpLesson: Lesson = {
     const START = -(LAYERS * STEP) / 2 - 0.6, END = -START + 0.2;
     const partNames = [new Tag(root, [{ text: 'attention', color: theme.s }], 0.95), new Tag(root, [{ text: 'MLP', color: theme.w }], 0.95)];
     const inName = new Tag(root, 'old', 0.95);
+    // Each block: attention above the stream, the MLP below it, and a ring where each result is added. The last two stand beside the names.
+    const icons = new Icons(root, [...Array.from({ length: LAYERS * 2 }, (_, k): IconKind => (k % 2 ? 'mlp' : 'attention')), ...Array<IconKind>(LAYERS * 2).fill('add'), 'attention', 'mlp']);
     const longest = Math.max(...data.attnNorm, ...data.mlpNorm);
 
     // --- Token lanes ---------------------------------------------------------------------------------------
-    const L = LANES.length, lanes = new Cells(root, L, { plain: true }), links = new Cells(root, (L * (L - 1)) / 2, { plain: true });
-    const pulses = new Cells(root, L), minds = new Cells(root, L), gate = new Cells(root, 1);
+    const L = LANES.length, lanes = new Cells(root, L, { plain: true }), net = new AttentionNet(root, 1, L);
+    const pulses = new Cells(root, L), wides = new Cells(root, L, { shape: widen() }), narrows = new Cells(root, L, { shape: narrow() }), card = new Cells(root, 1, { shape: staircase(L) });
+    const laneHues = LANES.map((_, i) => new THREE.Color(tokenHues[i % tokenHues.length])), weights = model.attention[model.layer][model.head];
     const laneNames = LANES.map((t, i) => new Tag(root, [{ text: t, color: tokenHues[i % tokenHues.length] }], 0.8));
     const laneParts = [new Tag(root, [{ text: 'attention', color: theme.s }], 0.95), new Tag(root, [{ text: 'MLP', color: theme.w }], 0.95)];
     const laneY = (i: number) => (2.5 - i) * 1.55;
@@ -173,44 +180,47 @@ export const mlpLesson: Lesson = {
       for (let l = 0; l < LAYERS; l++) for (let m = 0; m < 2; m++) {
         const k = l * 2 + m, show = here ? stagger(ch.blocks, k, LAYERS * 2) : 0, sign = m ? -1 : 1;
         const x = -((LAYERS - 1) * STEP) / 2 + l * STEP + (m ? 0.62 : -0.62);
-        if (show < 0.002) { parts.hide(k); wires.hide(k * 2); wires.hide(k * 2 + 1); continue; }
+        if (show < 0.002) { parts.hide(k); icons.hide(k); icons.hide(LAYERS * 2 + k); wires.hide(k * 2); wires.hide(k * 2 + 1); continue; }
         const size = stagger(ch.sizes, l, LAYERS, 0.6), norm = (m ? data.mlpNorm : data.attnNorm)[l];
         const near = clamp01(1 - Math.abs(head - x) / 1.1) * (ch.flow > 0.001 && ch.flow < 0.999 ? 1 : 0);
-        const h = lerp(1.15, 0.12 + (norm / longest) * 5.4, size);
-        parts.put(k, p.set(x, sign * lerp(2.6, 0.75 + h / 2, size), 0), IDENTITY, 1.12 * show, h * show, 1.12 * show, m ? hue.w : hue.s, 0, 0.62 + 0.75 * near);
+        // The shapes make room for bars: how much each part really adds.
+        const h = 0.12 + (norm / longest) * 5.4, grown = h * smooth(size * 2 - 1);
+        if (size < 0.5) parts.hide(k); else parts.put(k, p.set(x, sign * (0.75 + grown / 2), 0), IDENTITY, 1.12, grown, 1.12, m ? hue.w : hue.s, 0, 0.75);
+        icons.put(k, { x, y: sign * 2.75, size: 1.75 * show * (1 - smooth(size * 2)), gain: 0.8 + 0.6 * near });
+        icons.put(LAYERS * 2 + k, { x: x + 0.42, y: 0, z: 0.42, size: 0.95 * show * (1 - smooth(size * 2)), gain: 0.75 + 0.5 * near });
         parts.label(k, fmt(norm, 0), q.set(x, sign * (0.75 + h + 0.5), 0.3), camera.quaternion, 0, smooth(size * 3 - 2), 1.75);
         const gone = show * (1 - smooth(size * 3));
         wires.line(k * 2, a.set(x - 0.42, sign * 0.3, 0).clone(), b.set(x - 0.42, sign * 2.05, 0).clone(), 0.09, hue.x, gone, 0.3 * (1 - near));
         wires.line(k * 2 + 1, a.set(x + 0.42, sign * 2.05, 0).clone(), b.set(x + 0.42, sign * 0.3, 0).clone(), 0.09, m ? hue.w : hue.s, gone, 0.3 * (1 - near));
       }
-      parts.commit(); wires.commit();
+      [0, 1].forEach((m) => icons.put(LAYERS * 4 + m, { x: START - 1.6, y: m ? -4.1 : 4.1, size: 1.6 * (here ? smooth(ch.sizes * 3 - 1) : 0) }));
+      parts.commit(); wires.commit(); icons.commit();
       partNames.forEach((t, m) => t.place(p.set(START - 0.2, m ? -2.6 : 2.6, 0), here ? smooth(ch.blocks * 3) : 0, camera, 'right'));
       inName.place(p.set(START - 0.5, 0, 0), on, camera, 'right');
 
       // --- Token lanes -----------------------------------------------------------------------------
       const lane = looking(LANES_X) ? smooth(ch.lanes) : 0, W = 25, ATT = -4.4, MLP = 6.4;
-      if (lane < 0.002) gate.hide(0);
-      else gate.put(0, p.set(LANES_X + ATT, 0, -1.6), IDENTITY, 7.4 * lane, 9.6 * lane, 0.1, hue.s, 0.72, 0.4);
-      gate.commit();
-      let e = 0;
+      const D = 1.2, HALF = (D * L) / 2;
+      if (lane < 0.002) card.hide(0);
+      else card.put(0, p.set(LANES_X + ATT, 0, -0.45), IDENTITY, D * L * lane, 1.55 * L * lane, 0.14, hue.s, 0.72, 0.7);
+      card.commit();
+      // The real weights of one head. Each token keeps its own colour, so you see where it travels.
+      if (lane < 0.5) net.hide(0); else net.put(0, weights, { x: LANES_X + ATT, y: 0, z: 0, dx: D, dy: 1.55, show: ch.mix, weave: 1, tokens: laneHues });
+      net.commit();
       for (let i = 0; i < L; i++) {
         const y = laneY(i), tone = c.set(tokenHues[i % tokenHues.length]).clone();
-        if (lane < 0.002) { lanes.hide(i); minds.hide(i); pulses.hide(i); } else {
+        if (lane < 0.002) { lanes.hide(i); wides.hide(i); narrows.hide(i); pulses.hide(i); } else {
           lanes.put(i, p.set(LANES_X - W / 2 + (W * lane) / 2, y, 0), IDENTITY, W * lane, 0.16, 0.16, tone, 0.3, 0.8);
-          const run = clamp01((ch.think * 1.5) - 0.2), x = lerp(-W / 2, ATT - 2.6, smooth(ch.mix * 5));
-          const at = ch.think > 0 ? lerp(ATT + 2.6, W / 2 - 0.6, smooth(run)) : lerp(x, ATT + 2.6, smooth(ch.mix * 4 - 3));
+          const run = clamp01((ch.think * 1.5) - 0.2), x = lerp(-W / 2, ATT - HALF - 0.5, smooth(ch.mix * 5));
+          const at = ch.think > 0 ? lerp(ATT + HALF + 0.5, W / 2 - 0.6, smooth(run)) : lerp(x, ATT + HALF + 0.5, smooth(ch.mix * 4 - 3));
           pulses.put(i, p.set(LANES_X + at, y, 0), IDENTITY, 0.6, 0.6, 0.6, tone, 0, 1.15);
           const busy = Math.max(0, 1 - Math.abs(at - MLP) / 2.2);
-          minds.put(i, p.set(LANES_X + MLP, y, 0), IDENTITY, 2.8 * lane, 1.05 * lane, 1.05 * lane, hue.w, 0, 0.5 + 0.7 * busy);
+          wides.put(i, p.set(LANES_X + MLP - 0.85, y, 0), IDENTITY, 1.7 * lane, 1.2 * lane, 1.2 * lane, hue.w, 0, 0.75 + 0.55 * busy);
+          narrows.put(i, p.set(LANES_X + MLP + 0.85, y, 0), IDENTITY, 1.7 * lane, 1.2 * lane, 1.2 * lane, hue.w, 0, 0.75 + 0.55 * busy);
         }
         laneNames[i].place(p.set(LANES_X - W / 2 - 0.6, y, 0), lane, camera, 'right');
-        for (let j = 0; j < i; j++, e++) {
-          const g = lane > 0.5 ? stagger(clamp01(ch.mix * 1.5 - 0.25), i, L, 0.7) : 0;
-          if (g < 0.002) { links.hide(e); continue; }
-          links.line(e, a.set(LANES_X + ATT - 2.6, laneY(j), 0.1).clone(), b.set(LANES_X + ATT + 2.6, y, 0.1).clone(), 0.075, c.set(tokenHues[j % tokenHues.length]), g, 0.15);
-        }
       }
-      lanes.commit(); minds.commit(); pulses.commit(); links.commit();
+      lanes.commit(); wides.commit(); narrows.commit(); pulses.commit();
       laneParts.forEach((t, m) => t.place(p.set(LANES_X + (m ? MLP : ATT), 5.35, 0), lane, camera));
 
       // --- Inside one MLP --------------------------------------------------------------------------------

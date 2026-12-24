@@ -1,0 +1,50 @@
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+/**
+ * One shape per part of the model, the same in every lecture. The outline alone must say which part it is.
+ * Each solid fills a 1 × 1 × 1 box, so `Cells.put` gives it its real size. Data flows along +x and faces the viewer (+z).
+ */
+
+/** A solid of revolution around x. `profile` lists [position along x, radius] from −0.5 to 0.5. */
+const turned = (profile: Array<[number, number]>, segments = 64) =>
+  new THREE.LatheGeometry(profile.map(([x, r]) => new THREE.Vector2(r, x)), segments).rotateZ(-Math.PI / 2);
+
+const flatShaded = (g: THREE.BufferGeometry) => { const f = g.index ? g.toNonIndexed() : g; f.computeVertexNormals(); return f; };
+
+/** Softmax: many scores go in at the wide end, shares of one whole come out. */
+export const funnel = () => flatEnds(turned([[-0.5, 0.41], [-0.5, 0.5], [-0.4, 0.5], [0.12, 0.17], [0.5, 0.17], [0.5, 0.1], [0.12, 0.1], [-0.5, 0.41]]));
+
+/** Lathe normals are smooth across sharp corners; recomputing them per face keeps the rim crisp but the wall round enough. */
+const flatEnds = (g: THREE.BufferGeometry) => flatShaded(g);
+
+/** MLP, first half: 768 numbers become 3,072. Four flat sides, so it never looks like the round funnel. */
+export const widen = () => flatShaded(turned([[-0.5, 0], [-0.5, 0.1 * Math.SQRT2], [0.36, 0.5 * Math.SQRT2], [0.5, 0.5 * Math.SQRT2], [0.5, 0]], 4).rotateX(Math.PI / 4));
+/** MLP, second half: back to 768. */
+export const narrow = () => flatShaded(turned([[-0.5, 0], [-0.5, 0.5 * Math.SQRT2], [-0.36, 0.5 * Math.SQRT2], [0.5, 0.1 * Math.SQRT2], [0.5, 0]], 4).rotateX(Math.PI / 4));
+
+/** Attention: each token may look at itself and at earlier ones, so its card is a staircase. Row 0 is on top. */
+export const staircase = (T: number) => {
+  const s = new THREE.Shape([new THREE.Vector2(-0.5, -0.5), new THREE.Vector2(-0.5, 0.5)]);
+  for (let i = 0; i < T; i++) { s.lineTo(-0.5 + (i + 1) / T, 0.5 - i / T); s.lineTo(-0.5 + (i + 1) / T, 0.5 - (i + 1) / T); }
+  s.closePath();
+  return new THREE.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5);
+};
+
+/** Add: a result joins the stream. A ring with a plus, facing the viewer. */
+export const plusRing = () => mergeGeometries([
+  new THREE.TorusGeometry(0.41, 0.09, 14, 40).toNonIndexed(),
+  new THREE.BoxGeometry(0.5, 0.13, 0.12).toNonIndexed(),
+  new THREE.BoxGeometry(0.13, 0.5, 0.12).toNonIndexed(),
+])!;
+
+/** Norm: a washer on the line. */
+export const washer = () => flatShaded(turned([[-0.5, 0], [-0.5, 0.42], [-0.25, 0.5], [0.25, 0.5], [0.5, 0.42], [0.5, 0]], 32));
+
+/** KV cache: a drawer with a handle. */
+export const drawer = () => {
+  const paint = (g: THREE.BufferGeometry, v: number) => { const n = g.attributes.position.count; g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(v), 3)); return g; };
+  const body = new RoundedBoxGeometry(1, 1, 0.92, 2, 0.05).translate(0, 0, -0.04);
+  return mergeGeometries([paint(body.index ? body.toNonIndexed() : body, 0.8), paint(new THREE.BoxGeometry(0.42, 0.13, 0.1).toNonIndexed().translate(0, 0.04, 0.45), 1.7)])!;
+};

@@ -5,9 +5,11 @@ import { theme } from '../../engine/theme.ts';
 import { lerp, smooth, stagger } from '../../engine/timeline.ts';
 import { attend, D, DK, K, KT, Q, S, T, tokens, V, WK, WQ, WV, X } from '../../math/toy.ts';
 import { maxAbs } from '../../math/linalg.ts';
+import { Cells, IDENTITY } from '../../objects/Cells.ts';
 import { Mat, TokenLabels } from '../../objects/Mat.ts';
 import { Matmul } from '../../objects/Matmul.ts';
 import { Box, flat } from '../../objects/poses.ts';
+import { funnel } from '../../parts/shapes.ts';
 
 const IT = tokens.indexOf('it'), ROBOT = tokens.indexOf('robot');
 const ROOT = Math.sqrt(DK);
@@ -92,7 +94,7 @@ export const attention: Lesson = {
     },
     {
       id: 'softmax', title: 'Softmax, one row at a time', formula: 'attn.soft',
-      notes: 'Each row becomes a probability distribution: positive, summing to 1. Rows, not columns: a common bug is the wrong axis. Blocks now stand out by their weight.',
+      notes: 'Each row goes through the funnel from the map and becomes a probability distribution: positive, summing to 1. Rows, not columns: a common bug is the wrong axis. Blocks now stand out by their weight.',
       shot: { x: -1.7, y: 0.05, z: 3.6, r: 20.5, az: -24, el: 13 },
       moves: [{ ch: 'soft', to: 1, at: 0.6, dur: 3, ease: 'linear' }],
     },
@@ -150,6 +152,8 @@ export const attention: Lesson = {
     const labels = { x: new TokenLabels(root, tokens), wall: new TokenLabels(root, tokens), roof: new TokenLabels(root, tokens, 0.55), rows: new TokenLabels(root, tokens, 0.55), cols: new TokenLabels(root, tokens, 0.5), out: new TokenLabels(root, tokens, 0.55) };
     const kTag = new Tag(root, [{ text: 'Kᵀ', color: theme.k }, { text: `  ${DK}×${T}`, color: theme.mute, size: 0.62, weight: 500 }], 0.95);
     const aTag = new Tag(root, [{ text: 'A', color: theme.s }, { text: `  ${T}×${T}`, color: theme.mute, size: 0.62, weight: 500 }], 0.95);
+    // The funnels of the map: one per row, in front of the staircase.
+    const funnels = new Cells(root, T, { shape: funnel() }), mint = new THREE.Color(theme.s);
     const p = new THREE.Vector3();
     const maxS = maxAbs(S);
 
@@ -203,6 +207,12 @@ export const attention: Lesson = {
         glow: (i, j) => ch.row * (i === IT && j === ROBOT ? 1 : 0), tag: 1 - smooth(ch.soft * 4),
       }, camera);
       aTag.place(SCORE.front.tag(p), smooth(ch.soft * 4 - 1) * (1 - smooth(ch.toMix * 3)), camera);
+      const cone = smooth(ch.soft * 6) * (1 - smooth(ch.toMix * 3));
+      for (let i = 0; i < T; i++) {
+        const size = cone * (1 + 0.3 * Math.sin(Math.PI * sflip(i))); // each one swells while its row goes through
+        if (cone < 0.002) funnels.hide(i); else funnels.put(i, SCORE.front.at(i, -3.6, p), IDENTITY, 0.85 * size, 0.7 * size, 0.7 * size, mint, rowDim(i), 0.85);
+      }
+      funnels.commit();
       const ready = smooth(setup * 3 - 2) * here;
       labels.wall.update((i, o) => SCORE.left.at(i, -1.15, o), ready, camera, 'right', (i) => 1 - rowDim(i));
       labels.roof.update((j, o) => SCORE.top.at(-0.75, j, o), ready, camera, 'left', (j) => (j === ROBOT ? 1 : 1 - hl), 38);
