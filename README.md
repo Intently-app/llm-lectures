@@ -11,7 +11,7 @@ browser, and the numbers about GPT-2 are exported from the real model.
 | 2 | **Embeddings and position**: the token table, neighbours, why order needs help, GPT-2's learned positions, RoPE | 12 |
 | 3 | **Attention, from the inside**: Q, K, V, one dot product, all scores, √dₖ, causal mask, softmax, weighted mix | 16 |
 | 4 | **Inside softmax**: why exponentials, normalising, shift invariance, temperature, masking, vanishing gradient | 12 |
-| 5 | **Many heads, in the real GPT-2**: 768 → 12 × 64, all 144 heads, previous-token and induction heads | 7 |
+| 5 | **Many heads, in the real GPT-2**: 768 → 12 × 64, all 144 heads, previous-token and induction heads | 23 |
 | 6 | **The MLP and the residual stream**: 24 additions to one vector, 768 → 3,072 → 768, GELU, the logit lens, parameters | 9 |
 | 7 | **Choosing the next word**: the long tail, greedy loops, temperature, top-k, top-p, the random draw | 9 |
 | 8 | **Why generation is fast: the KV cache**: repeated work, why keys and values can be kept, memory, shared heads | 8 |
@@ -64,6 +64,14 @@ jerky.
    (`shot`) and show a formula.
 4. In `create`, build objects once and return a function that draws them for given channel values.
 5. `npm test`, then `npm run render -- <id> --stills --mid` and look at the pictures.
+
+### What to say
+
+`scripts/` has one file per lecture: what to say in each step, and when the step starts and ends. It is written from the
+`notes` in the code, so change the notes there and run `npm run script`; a test fails if the two differ.
+
+In an exported video, each step lasts at least as long as its notes take to say at 140 words a minute, so you only need
+to lay your voice over it. Lecture 5 is about 10 minutes long this way; the others are still shorter.
 
 ### Parts of the model
 

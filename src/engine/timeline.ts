@@ -38,6 +38,10 @@ export interface Step {
   hold?: number;
 }
 
+/** How fast the script is read. A step lasts at least as long as its notes take to say, so an export only needs the voice. */
+export const WORDS_PER_MINUTE = 140;
+export const spoken = (notes: string) => (notes.split(/\s+/).filter(Boolean).length * 60) / WORDS_PER_MINUTE;
+
 export const easings: Record<Ease, (p: number) => number> = {
   linear: (p) => p,
   in: (p) => p * p * p,
@@ -72,7 +76,7 @@ export class Timeline {
       };
       if (step.shot) for (const k of SHOT_KEYS) add(`cam.${k}`, step.shot[k], 0, step.shotDur ?? 1.8, 'inOut');
       for (const m of step.moves ?? []) add(m.ch, m.to, m.at ?? 0, m.dur ?? 1.2, m.ease ?? 'inOut');
-      const end = t + settled + (step.hold ?? 1.5);
+      const end = t + Math.max(settled + (step.hold ?? 1.5), spoken(step.notes));
       this.spans.push({ start: t, settled: t + settled, end });
       t = end;
     }

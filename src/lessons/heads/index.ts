@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import type { Lesson } from '../../engine/lesson.ts';
+import type { Shot } from '../../engine/timeline.ts';
+import { kinds } from '../../math/heads.ts';
 import { fmt, Tag } from '../../engine/text.ts';
 import { theme } from '../../engine/theme.ts';
 import { lerp, smooth, stagger } from '../../engine/timeline.ts';
@@ -8,71 +10,177 @@ import { TokenLabels } from '../../objects/Mat.ts';
 import { loadData } from '../data.ts';
 
 /** Written by tools/export_gpt2.py from the real model. */
-interface Gpt2 { prompt: string; tokens: string[]; layers: number; heads: number; attention: number[][][][]; next: Array<{ token: string; p: number }> }
+interface Gpt2 { prompt: string; tokens: string[]; layers: number; heads: number; attention: number[][][][]; next: Array<{ token: string; p: number }>; without?: Record<string, number> }
 
 const CARD = 5.6;            // distance between cards on the wall
 const FRONT_Z = 26;          // where a head is held up for a closer look
-const PREV = { l: 4, h: 11 }, INDUCTION = { l: 5, h: 5 }, LAYER = 5;
+const LAYER = 5;
 const SLAB = 1.1;
 const NEXT_X = 60;
+
+/** The heads that are held up, each by its own channel. `two` marks the second sentence. */
+const HELD = {
+  self: { l: 0, h: 3, two: false }, prev: { l: 4, h: 11, two: false }, ind: { l: 5, h: 5, two: false },
+  neg: { l: 10, h: 7, two: true }, mov: { l: 9, h: 9, two: true },
+} as const;
+type Held = keyof typeof HELD;
+const HELD_KEYS = Object.keys(HELD) as Held[];
+
+const WALL: Shot = { x: -13, y: 3.5, z: 0, r: 184, az: -12, el: 5 };
+const GRID: Shot = { x: 0, y: 0.2, z: 0, r: 52, az: -14, el: 9 };
+const CLOSE: Shot = { x: -3.4, y: 0, z: FRONT_Z, r: 28.5, az: -16, el: 11 };
+const BARS: Shot = { x: NEXT_X - 1, y: 2.4, z: 0, r: 34, az: -14, el: 10 };
+const SLABS: Shot = { x: 0, y: 0, z: 0, r: 40, az: -16, el: 10 };
+
+/** Put one head away and hold up another. */
+const swap = (from: Held, to: Held) => [{ ch: from, to: 0, dur: 1.2 }, { ch: to, to: 1, at: 1.2, dur: 1.8 }, { ch: 'mark', to: 0, dur: 0.6 }];
 
 export const heads: Lesson = {
   id: 'heads',
   title: 'Many heads, in the real GPT-2',
-  summary: 'How 768 dimensions become 12 heads, what all 144 heads look at, and two worth knowing by name.',
-  channels: { slab: 0, split: 0, fan: 0, layer: 0, wall: 0, prev: 0, ind: 0, last: 0, next: 0 },
-  firstShot: { x: 0, y: 0, z: 0, r: 40, az: -16, el: 10 },
+  summary: 'How 768 dimensions become 12 heads, what all 144 heads look at, three jobs we can name, and why looking is not doing.',
+  channels: {
+    slab: 0, split: 0, fan: 0, layer: 0, wall: 0, sink: 0, many: 0, back: 0, kinds: 0, away: 0, join: 0,
+    self: 0, prev: 0, ind: 0, neg: 0, mov: 0, row: 0, mark: 0, ablate: 0, mary: 0, next: 0,
+  },
+  firstShot: SLABS,
   steps: [
     {
+      id: 'why', title: 'One pattern is not enough',
+      notes: 'One attention pattern gives each token one row of weights, adding up to one. But a word often needs several things at once: the word just before it, the subject, an earlier copy of itself. One row would blur them all together. So we run attention several times side by side. This amber block is Q for our sentence: fourteen tokens, 768 numbers each. Each copy is free to look for something different.',
+      shot: { ...SLABS, az: -6, r: 36 }, shotDur: 22,
+      moves: [{ ch: 'slab', to: 1, at: 1, dur: 2.4 }],
+    },
+    {
       id: 'split', title: 'Split 768 dimensions into 12 heads', formula: 'heads.split',
-      notes: 'Real GPT-2 small, 14 tokens. Q, K and V are computed at full width and then cut into 12 slices of 64. It is only a reshape and a transpose: no extra parameters, almost the same cost as one big head.',
-      moves: [{ ch: 'slab', to: 1, at: 0.2, dur: 1.2 }, { ch: 'split', to: 1, at: 2.2, dur: 1.8 }],
+      notes: 'GPT-2 does not make twelve full copies. It cuts the 768 numbers into twelve slices of 64. In code it is a reshape and a transpose. Keys and values are cut the same way. Each slice is now a small attention of its own, and all twelve run at once. Nothing is learned in the cut itself. The learning sits in the matrices before it.',
+      moves: [{ ch: 'split', to: 1, at: 6, dur: 3 }, { ch: 'fan', to: 1, at: 19, dur: 3 }],
+    },
+    {
+      id: 'cost', title: 'What twelve heads cost',
+      detail: { at: 8, runs: [{ text: '2,362,368 parameters per block', weight: 600 }] },
+      notes: 'What does this cost? Almost nothing extra, because twelve times 64 is still 768. In one block the attention weights are about 2.4 million numbers, and over twelve blocks about 28 million, a little under a quarter of the model. We get twelve views for the price of one. Each view is just narrower.',
+      moves: [{ ch: 'fan', to: 0, at: 1, dur: 2.5 }, { ch: 'split', to: 0, at: 6, dur: 2.5 }, { ch: 'split', to: 1, at: 15, dur: 3 }],
+    },
+    {
+      id: 'read', title: 'How to read one head',
+      notes: 'Learn to read one head first. This is head 3 of layer 0. Rows are the tokens that look, columns the tokens looked at. A tall bright block is a large weight. The upper right half is missing: the causal mask, no looking into the future. This head mostly looks at itself, the bright diagonal. Try to predict a row before you read it. That habit will help you with every picture like this one.',
+      shot: CLOSE, shotDur: 3,
+      moves: [{ ch: 'fan', to: 0, dur: 0.1 }, { ch: 'slab', to: 0, dur: 1.2 }, { ch: 'self', to: 1, at: 1, dur: 2.4 }],
+    },
+    {
+      id: 'rows', title: 'One row, one budget',
+      notes: 'Read it row by row. Every row adds up to one, so think of it as a budget. The first token can only see itself. The second splits its budget between two places. The last has fourteen to choose from. The label shows where the largest share of each row goes.',
+      moves: [{ ch: 'mark', to: 1, at: 3, dur: 1 }, { ch: 'row', to: 13, at: 5, dur: 22, ease: 'linear' }],
     },
     {
       id: 'each', title: 'Each head has its own pattern', formula: 'heads.each',
-      notes: 'Twelve heads of layer 5 (counting from 0), all reading the same sentence. Rows are the tokens that look, columns the tokens looked at. The bright first column is real, not a bug. A common reading is that a head parks its attention on the first token when it has nothing useful to look at.',
-      shot: { x: 0, y: 0.2, z: 0, r: 52, az: -14, el: 9 }, shotDur: 2.6,
-      moves: [{ ch: 'fan', to: 1, at: 0.2, dur: 2.6 }, { ch: 'layer', to: 1, at: 1.6, dur: 2.4, ease: 'linear' }],
-      hold: 2,
+      notes: 'Now all twelve heads of layer 5, counting from zero, on the same sentence. Some are sharp, some soft, some have short stripes where the sentence repeats. Nobody assigned these roles. The heads started from random numbers and training pushed them apart. If two heads did exactly the same thing, one of them would be wasted.',
+      shot: GRID, shotDur: 3,
+      moves: [{ ch: 'self', to: 0, dur: 1.4 }, { ch: 'mark', to: 0, dur: 0.5 }, { ch: 'layer', to: 1, at: 1.4, dur: 3, ease: 'linear' }],
+    },
+    {
+      id: 'sink', title: 'Why is the first column bright?',
+      notes: 'In many heads the first column is bright: rows send much of their budget to the first word, The. It is not a bug. A row must add up to one, so a head cannot say: nothing here for me. A common reading is that it parks the spare weight on the first token. This is called an attention sink.',
+      moves: [{ ch: 'sink', to: 1, at: 2, dur: 1.6 }],
     },
     {
       id: 'wall', title: '12 layers × 12 heads',
-      notes: 'All 12 layers of 12 heads, layer 0 at the bottom. Nobody designed these patterns; training found them.',
-      shot: { x: -11, y: 0, z: 0, r: 166, az: -12, el: 5 }, shotDur: 3.4,
-      moves: [{ ch: 'wall', to: 1, at: 0.4, dur: 4.2, ease: 'linear' }],
-      hold: 2,
+      notes: 'Zoom out. These are all the heads of GPT-2 small: twelve layers of twelve, 144 patterns for one sentence, layer zero at the bottom. It looks like noise at first, but there are diagonals, columns and stripes, and many appear again on other sentences. Nobody designed any of these.',
+      shot: WALL, shotDur: 3.6,
+      moves: [{ ch: 'sink', to: 0, dur: 1 }, { ch: 'wall', to: 1, at: 1, dur: 6, ease: 'linear' }],
+    },
+    {
+      id: 'many', title: 'How many heads are parked?',
+      notes: 'How common is parking? Keep only the heads that give the first token more than half their weight on average. There are 104 of the 144. That does not make them useless. On a sentence that contains what they look for, a parked head can wake up.',
+      moves: [{ ch: 'many', to: 1, at: 3, dur: 3 }],
+    },
+    {
+      id: 'find', title: 'Search for a simple rule',
+      notes: 'Can we name a head\'s job? Take a simple rule: look at the token just before you. Measure for every head how much weight goes exactly there, and keep those above one half. Only two pass. Layer 4 head 11 scores almost exactly one. The next scores 0.57. Let us pick up the winner.',
+      moves: [{ ch: 'many', to: 0, dur: 1 }, { ch: 'back', to: 1, at: 7, dur: 2.5 }],
     },
     {
       id: 'previous', title: 'Layer 4, head 11: look one token back',
-      notes: 'An almost perfect diagonal, one step below the main one: every token attends to the one before it, with weight close to 1. This writes "the token before me was X" into each position.',
-      shot: { x: -3.4, y: 0, z: FRONT_Z, r: 28.5, az: -18, el: 11 }, shotDur: 2.8,
-      moves: [{ ch: 'prev', to: 1, at: 0.4, dur: 2.4 }],
-      hold: 2,
+      notes: 'An almost perfect line, one step below the diagonal. Robot looks at small, climbed looks at robot. This is a previous token head. Attention carries information from the token looked at to the token looking. So now the position of robot also says: the word before me was small. Keep that in mind. On its own it looks boring. Its value is in what later layers can do with it.',
+      shot: CLOSE, shotDur: 3,
+      moves: [{ ch: 'back', to: 0, dur: 1.4 }, { ch: 'prev', to: 1, at: 1, dur: 2.4 }, { ch: 'row', to: 1, dur: 0.1 }, { ch: 'mark', to: 1, at: 7, dur: 1 }, { ch: 'row', to: 13, at: 9, dur: 14, ease: 'linear' }],
     },
     {
-      id: 'induction', title: 'Layer 5, head 5: what came next last time?',
-      notes: 'An induction head. In the second half of the sentence each token attends to the token that followed its earlier copy. To do that it needs to know which token came before each position, which is what previous-token heads provide. Do not oversell the pair, though: when we switch layer 4 head 11 off, this head only drops from 0.69 to 0.65, because GPT-2 has other heads that do a similar job.',
-      shot: { x: -3.6, y: 0, z: FRONT_Z, r: 28.5, az: -10, el: 13 },
-      moves: [{ ch: 'prev', to: 0, dur: 1.4 }, { ch: 'ind', to: 1, at: 0.6, dur: 2 }, { ch: 'last', to: 1, at: 3.6, dur: 1 }],
-      hold: 2.5,
+      id: 'repeat', title: 'When the sentence repeats',
+      notes: 'The second half of the sentence says: the small robot climbed the old. You know the next word is tower, because you just read it. Does a head do this? Here is layer 5, head 5. In the second half each row does not look at its earlier copy. It looks one step to the right of it.',
+      moves: [...swap('prev', 'ind'), { ch: 'row', to: 9, dur: 0.1 }, { ch: 'mark', to: 1, at: 16, dur: 1 }, { ch: 'row', to: 12, at: 18, dur: 12, ease: 'linear' }],
     },
     {
-      id: 'next', title: 'And the model finishes the sentence', formula: 'heads.concat',
-      notes: 'The 12 outputs are concatenated and mixed by W_O. After 12 layers GPT-2 gives "tower" about 96%. These are its real top five predictions.',
-      shot: { x: NEXT_X - 1, y: 2.4, z: 0, r: 34, az: -14, el: 10 }, shotDur: 3,
-      moves: [{ ch: 'next', to: 1, at: 1.8, dur: 2.2, ease: 'linear' }],
-      hold: 3,
+      id: 'induction', title: 'What came next last time?',
+      notes: 'Look at the last row. The token old puts 0.91 of its weight on tower, the word that followed old the first time. This is an induction head. It brings back: the word here was tower. It is one of the simplest forms of learning from context, and it works for names and code too. Try it with a made up name: once the model has seen it, it can repeat it.',
+      moves: [{ ch: 'row', to: 13, dur: 2 }, { ch: 'mark', to: 1, dur: 0.6 }],
+    },
+    {
+      id: 'circuit', title: 'Two heads working together',
+      notes: 'How does it find the place? The previous token head already wrote, at the position of tower: the word before me was old. The last token, old, builds a query that asks for exactly that. The key at tower matches, and its value comes back. Two heads in a row do what neither can alone. That is a circuit.',
+      // First what the lower head wrote at “tower”, then what the upper head asks from the last token.
+      moves: [...swap('ind', 'prev'), { ch: 'row', to: 6, at: 1.2, dur: 0.1 }, { ch: 'mark', to: 1, at: 3, dur: 1 },
+        { ch: 'mark', to: 0, at: 11, dur: 0.6 }, { ch: 'prev', to: 0, at: 11, dur: 1.2 }, { ch: 'ind', to: 1, at: 12.2, dur: 1.8 }, { ch: 'row', to: 13, at: 12.2, dur: 0.1 }, { ch: 'mark', to: 1, at: 14.5, dur: 1 }],
+    },
+    {
+      id: 'ablate', title: 'Test it: switch one head off',
+      notes: 'A nice story needs a test. We switch layer 4 head 11 off. The induction score of our head only drops from 0.69 to 0.65, and tower from 96 to 95 percent. Other heads do similar work and cover for it. So the circuit is real, but it is not the only path.',
+      shot: BARS, shotDur: 3,
+      moves: [{ ch: 'ind', to: 0, dur: 1 }, { ch: 'mark', to: 0, dur: 0.5 }, { ch: 'away', to: 1, dur: 1 }, { ch: 'ablate', to: 1, at: 4, dur: 2.5, ease: 'linear' }],
+    },
+    {
+      id: 'names', title: 'A second sentence',
+      notes: 'A second sentence: when Mary and John went to the store, John gave a drink to. GPT-2 gives Mary 45 percent and John 6. Which head brings the name to the end? Look at every head\'s last row. The winner is layer 10, head 7, with 0.58 of its weight on Mary. So it produces the answer. Does it?',
+      shot: CLOSE, shotDur: 3,
+      moves: [{ ch: 'ablate', to: 0, dur: 0.8 }, { ch: 'neg', to: 1, at: 2, dur: 2.4 }, { ch: 'row', to: 13, dur: 0.1 }, { ch: 'mark', to: 1, at: 16, dur: 1.5 }],
+    },
+    {
+      id: 'mover', title: 'Another head that looks at Mary',
+      notes: 'A second candidate, layer 9 head 9, looks at Mary less: 0.36. From the pictures you would say the first head matters more. But a pattern only shows where a head looks, not what it does with what it finds. To know that, we have to change the model and watch the output. The value matrix and the output matrix decide that, and neither is visible here.',
+      shot: { ...CLOSE, az: -6, r: 27 }, shotDur: 24,
+      moves: [...swap('neg', 'mov'), { ch: 'mark', to: 1, at: 4, dur: 1 }],
+    },
+    {
+      id: 'without', title: 'Looking is not doing',
+      notes: 'Switch each head off and read Mary again. With the whole model, 45 percent. Without layer 9 head 9 it drops to 41. Without layer 10 head 7, the one that looked most, Mary rises to 68. That head was pushing the answer down. Researchers call these negative name movers. So treat an attention map as a clue, and test it.',
+      shot: BARS, shotDur: 3,
+      moves: [{ ch: 'mov', to: 0, dur: 1 }, { ch: 'mark', to: 0, dur: 0.5 }, { ch: 'mary', to: 1, at: 3, dur: 12, ease: 'linear' }],
+    },
+    {
+      id: 'careful', title: 'Three rules for reading heads',
+      notes: 'Take three rules from this. First, an attention map is a clue, not an explanation. Second, to claim that a head causes something, remove it and measure what changes. Third, expect backups: other heads can take over, so a small effect does not prove that a head is unimportant. Reading models this way is called mechanistic interpretability.',
+      shot: { ...BARS, az: -2, el: 14 }, shotDur: 24,
+      moves: [],
+    },
+    {
+      id: 'concat', title: 'Put the twelve heads back together', formula: 'heads.concat',
+      notes: 'Each head returns 64 numbers per token. We place the twelve results side by side and have 768 again. Then one learned matrix, W O, mixes them, so that later layers can use what any head found. That is how our two heads could work together. After mixing, the result is added back into the token\'s stream.',
+      shot: SLABS, shotDur: 3,
+      moves: [{ ch: 'mary', to: 0, dur: 0.8 }, { ch: 'join', to: 1, at: 1, dur: 2 }, { ch: 'slab', to: 1, at: 1, dur: 1.6 }, { ch: 'split', to: 0, at: 12, dur: 3 }],
+    },
+    {
+      id: 'next', title: 'And the model finishes the sentence',
+      notes: 'For our first sentence GPT-2 says tower, with about 96 percent. These are its real top five. It is this sure because the sentence already appeared once. The Mary sentence was harder: its best guess had only 45 percent. Confidence depends on what the context lets the model know.',
+      shot: BARS, shotDur: 3,
+      moves: [{ ch: 'join', to: 0, dur: 0.8 }, { ch: 'slab', to: 0, dur: 0.8 }, { ch: 'next', to: 1, at: 3, dur: 3, ease: 'linear' }],
+    },
+    {
+      id: 'recap', title: 'What the heads do',
+      notes: 'A head is a small attention, 64 wide, twelve to a block. On one sentence, many are parked. A few have jobs we can name: look one back, or find what came next last time. Still lit are the previous token and induction heads. Next: the MLP, the violet diamond, where each token thinks alone.',
+      shot: WALL, shotDur: 3.6,
+      moves: [{ ch: 'next', to: 0, dur: 0.8 }, { ch: 'away', to: 0, at: 0.8, dur: 1.6 }, { ch: 'kinds', to: 1, at: 16, dur: 3 }],
     },
   ],
 
   async create({ root, camera }) {
-    const data = await loadData<Gpt2>('gpt2-repeat');
+    const [data, two] = await Promise.all([loadData<Gpt2>('gpt2-repeat'), loadData<Gpt2>('gpt2-names')]);
     const T = data.tokens.length, P = 4.6 / T;
-    const names = data.tokens.map((t) => t.trim());
-    const mint = new THREE.Color(theme.s), c = new THREE.Color(), p = new THREE.Vector3(), m4 = new THREE.Matrix4();
+    const mint = new THREE.Color(theme.s), c = new THREE.Color(), p = new THREE.Vector3(), m4 = new THREE.Matrix4(), size = new THREE.Vector3();
     const shade = (v: number, out: THREE.Color) => out.copy(mint).multiplyScalar(0.03 + 1.0 * v ** 0.75);
+    const kind = kinds(data.attention, data.tokens);
 
-    // One draw call per head: 144 cards of T × T blocks. The cells never change, only the card moves.
+    // One draw call per head: 144 cards of T × T blocks. The blocks never move within a card; only their brightness changes.
     const geo = new THREE.BoxGeometry(1, 1, 1);
     const mat = new THREE.MeshStandardMaterial({ roughness: 0.55 });
     const cards = data.attention.flatMap((layer, l) => layer.map((att, h) => {
@@ -80,13 +188,13 @@ export const heads: Lesson = {
       let n = 0;
       for (let i = 0; i < T; i++) for (let j = 0; j <= i; j++, n++) {
         const v = att[i][j], d = 0.08 + v * 1.1;
-        m4.compose(p.set((j - (T - 1) / 2) * P, ((T - 1) / 2 - i) * P, d / 2), IDENTITY, new THREE.Vector3(P * 0.9, P * 0.9, d));
+        m4.compose(p.set((j - (T - 1) / 2) * P, ((T - 1) / 2 - i) * P, d / 2), IDENTITY, size.set(P * 0.9, P * 0.9, d));
         mesh.setMatrixAt(n, m4);
         mesh.setColorAt(n, shade(v, c));
       }
       mesh.computeBoundingSphere();
       root.add(mesh);
-      return { mesh, l, h };
+      return { mesh, att, l, h, k: l * 12 + h, painted: '' };
     }));
     const wallAt = (l: number, h: number, o: THREE.Vector3) => o.set((h - 5.5) * CARD, (l - 5.5) * CARD, 0);
     const gridAt = (h: number, o: THREE.Vector3) => o.set(((h % 6) - 2.5) * CARD, h < 6 ? CARD / 2 : -CARD / 2, 0);
@@ -94,79 +202,114 @@ export const heads: Lesson = {
     const slabs = new Cells(root, 12);
     const slabName = new Tag(root, [{ text: 'Q', color: theme.q }, { text: `  ${T} × 768`, color: theme.mute, size: 0.65, weight: 500 }], 1.2);
     const sliceName = new Tag(root, [{ text: `12 × (${T} × 64)`, color: theme.mute, weight: 500 }], 0.9);
+    const joinName = new Tag(root, [{ text: `${T} × 768`, color: theme.z, weight: 500 }], 0.9);
     const headNames = Array.from({ length: 12 }, (_, h) => new Tag(root, [{ text: `head ${h}`, color: theme.mute, weight: 500 }], 0.62));
     const layerNames = Array.from({ length: 12 }, (_, l) => new Tag(root, [{ text: `layer ${l}`, color: theme.mute, weight: 500 }], 2));
 
+    // The head that is held up, with the words of its sentence.
     const close = new Cells(root, T * T);
-    const rows = new TokenLabels(root, names, 0.5), cols = new TokenLabels(root, names, 0.5);
-    const lastRow = data.attention[INDUCTION.l][INDUCTION.h][T - 1];
-    const best = lastRow.indexOf(Math.max(...lastRow));
-    const bestTag = new Tag(root, `${names[T - 1]} → ${names[best]}  ${fmt(lastRow[best])}`, 0.8, true);
+    const words = [data, two].map((d) => d.tokens.map((t) => t.trim()));
+    const rows = words.map((w) => new TokenLabels(root, w, 0.5)), cols = words.map((w) => new TokenLabels(root, w, 0.5));
+    const titles = Object.fromEntries(HELD_KEYS.map((k) => [k, new Tag(root, `layer ${HELD[k].l}, head ${HELD[k].h}`, 0.62)])) as Record<Held, Tag>;
+    const bestTag = new Tag(root, ' ', 0.7, true);
 
-    const top = data.next.slice(0, 5);
-    const nextBars = new Cells(root, top.length, { text: true, shadow: true });
-    const nextNames = top.map((t) => new Tag(root, t.token.trim(), 0.8));
+    // Three small bar charts at the same spot; only one shows at a time.
+    const z = new THREE.Color(theme.z), mute = new THREE.Color(theme.mute), amber = new THREE.Color(theme.q), q = new THREE.Vector3();
+    const chart = (items: Array<{ name: string; value: number; label: string }>, full: number, gap: number) => {
+      const bars = new Cells(root, items.length, { text: true, shadow: true });
+      const names = items.map((t) => new Tag(root, t.name, 0.7));
+      return (grown: number) => {
+        items.forEach((t, i) => {
+          const on = stagger(grown, i, items.length), x = NEXT_X + (i - (items.length - 1) / 2) * gap, h = Math.max(0.05, (t.value / full) * 6.2) * on;
+          if (on < 0.002) bars.hide(i);
+          else {
+            bars.put(i, q.set(x, h / 2, 0), IDENTITY, 1.6, h, 1.6, i ? mute : z, 0, 0.9);
+            bars.label(i, t.label, q.set(x, h + valueLift(camera, 1.6), 0), camera.quaternion, 0, on, 2.1);
+          }
+          names[i].place(q.set(x, -0.75, 0.8), on, camera);
+        });
+        bars.commit();
+      };
+    };
+    const percent = (p: number) => `${fmt(p * 100, 0)}%`;
+    const ablate = chart([{ name: 'whole model', value: 0.69, label: '0.69' }, { name: 'without L4H11', value: 0.65, label: '0.65' }], 1, 5);
+    const mary = chart([
+      { name: 'whole model', value: two.next[0].p, label: percent(two.next[0].p) },
+      { name: 'without L9H9', value: two.without!.L9H9, label: percent(two.without!.L9H9) },
+      { name: 'without L10H7', value: two.without!.L10H7, label: percent(two.without!.L10H7) },
+    ], 1, 5.4);
+    const predictions = chart(data.next.slice(0, 5).map((t) => ({ name: t.token.trim(), value: t.p, label: `${fmt(t.p * 100, 1)}%` })), 1, 3.1);
 
-    const q = new THREE.Vector3(), z = new THREE.Color(theme.z), amber = new THREE.Color(theme.q);
     return (ch) => {
-      // --- 768 dimensions cut into 12 ----------------------------------------------------------
+      // --- 768 dimensions cut into 12, and put back ------------------------------------------------
+      const join = smooth(ch.join);
       for (let h = 0; h < 12; h++) {
-        const fan = stagger(ch.fan, h, 12, 0.35), gone = smooth(stagger(ch.layer, h, 12, 0.5) * 2);
-        const size = smooth(ch.slab) * (1 - gone);
+        const fan = stagger(ch.fan, h, 12, 0.35) * (1 - join), gone = smooth(stagger(ch.layer, h, 12, 0.5) * 2) * (1 - join);
+        const on = smooth(ch.slab) * (1 - gone);
         q.set((h - 5.5) * (SLAB + 0.5 * smooth(ch.split)), 0, 0).lerp(gridAt(h, p), fan);
-        slabs.put(h, q, IDENTITY, (SLAB - 0.03 * (1 - ch.split)) * size, 6.4 * lerp(1, 0.7, fan) * size, 0.7 * size, amber, h % 2 ? 0.12 : 0, 0.8);
+        slabs.put(h, q, IDENTITY, (SLAB - 0.03 * (1 - ch.split)) * on, 6.4 * lerp(1, 0.7, fan) * on, 0.7 * on, c.copy(amber).lerp(z, join), h % 2 ? 0.12 * smooth(ch.split) : 0, 0.8);
       }
       slabs.commit();
-      slabName.place(q.set(0, 4.2, 0), smooth(ch.slab) * (1 - smooth(ch.split * 2)), camera);
-      sliceName.place(q.set(0, 4.2, 0), smooth(ch.split * 2 - 1) * (1 - smooth(ch.fan * 4)), camera);
+      slabName.place(q.set(0, 4.2, 0), smooth(ch.slab) * (1 - smooth(ch.split * 2)) * (1 - join), camera);
+      sliceName.place(q.set(0, 4.2, 0), smooth(ch.slab) * smooth(ch.split * 2 - 1) * (1 - smooth(ch.fan * 4)) * (1 - join), camera);
+      joinName.place(q.set(0, 4.2, 0), join * (1 - smooth(ch.split * 2)), camera);
 
       // --- The cards ---------------------------------------------------------------------------
-      const wall = smooth(ch.wall * 2.5);
-      const held = Math.max(ch.prev, ch.ind);
-      mat.color.setScalar(1 - 0.95 * smooth(held)); // the wall steps back while one head is explained
-      for (const { mesh, l, h } of cards) {
-        const grow = l === LAYER ? stagger(ch.layer, h, 12, 0.5) : stagger(Math.max(0, ch.wall * 1.5 - 0.5), Math.abs(l - LAYER) * 12 + h, 84 + 12, 0.7);
-        const taken = (l === PREV.l && h === PREV.h && ch.prev > 0.001) || (l === INDUCTION.l && h === INDUCTION.h && ch.ind > 0.001);
+      const held = Math.max(...HELD_KEYS.map((k) => ch[k]));
+      const wall = smooth(ch.wall * 2.5), there = (1 - smooth(ch.away)) * (1 - smooth(ch.join * 2)) * (1 - smooth(held * 1.5));
+      const usePrev = HELD_KEYS.reduce((a, b) => (ch[b] > ch[a] ? b : a));
+      for (const card of cards) {
+        const { mesh, att, l, h, k } = card;
+        const grow = (l === LAYER ? stagger(ch.layer, h, 12, 0.5) : stagger(Math.max(0, ch.wall * 1.5 - 0.5), Math.abs(l - LAYER) * 12 + h, 84 + 12, 0.7)) * there;
+        const taken = held > 0.001 && !HELD[usePrev].two && HELD[usePrev].l === l && HELD[usePrev].h === h;
         mesh.visible = grow > 0.002 && !taken;
         if (!mesh.visible) continue;
         wallAt(l, h, mesh.position);
         if (l === LAYER && wall < 1) mesh.position.lerp(gridAt(h, p), 1 - wall);
         mesh.scale.setScalar(grow);
+        // Brightness: the whole card for "which heads", the first column for the sink.
+        const keep = lerp(1, kind.first[k] > 0.5 ? 1 : 0.1, ch.many)
+          * lerp(1, kind.previous[k] > 0.5 ? 1 : 0.1, ch.back) * lerp(1, kind.previous[k] > 0.5 || kind.induction[k] > 0.5 ? 1 : 0.1, ch.kinds);
+        const paint = `${keep.toFixed(3)} ${ch.sink.toFixed(3)}`;
+        if (paint === card.painted) continue;
+        card.painted = paint;
+        for (let i = 0, n = 0; i < T; i++) for (let j = 0; j <= i; j++, n++) mesh.setColorAt(n, shade(att[i][j], c).multiplyScalar(keep * (j ? 1 - 0.85 * ch.sink : 1)));
+        mesh.instanceColor!.needsUpdate = true;
       }
-      headNames.forEach((t, h) => { gridAt(h, q); q.y += CARD / 2 - 0.1; t.place(q, smooth(ch.layer * 3 - 2) * (1 - smooth(ch.wall * 5)), camera); });
-      layerNames.forEach((t, l) => { wallAt(l, 0, q); q.x -= CARD * 0.65; t.place(q, smooth(ch.wall * 4 - 3) * (1 - smooth(held * 3)), camera, 'right'); });
+      headNames.forEach((t, h) => { gridAt(h, q); q.y += CARD / 2 - 0.1; t.place(q, smooth(ch.layer * 3 - 2) * (1 - smooth(ch.wall * 5)) * there, camera); });
+      layerNames.forEach((t, l) => { wallAt(l, 0, q); q.x -= CARD * 0.65; t.place(q, smooth(ch.wall * 4 - 3) * there, camera, 'right'); });
 
       // --- One head held up ----------------------------------------------------------------------
-      const usePrev = ch.prev > ch.ind, who = usePrev ? PREV : INDUCTION, near = smooth(held);
-      const att = data.attention[who.l][who.h];
+      const who = HELD[usePrev], near = smooth(held), set = who.two ? 1 : 0;
+      const att = (who.two ? two : data).attention[who.l][who.h];
       const scale = lerp(1, 1.62, near), cell = P * scale;
-      wallAt(who.l, who.h, p).lerp(q.set(-0.6, 0.1, FRONT_Z), near);
-      const cx = p.x, cy = p.y, cz = p.z;
-      const only = usePrev ? 0 : ch.last;
+      if (who.two) p.set(-0.6, 0.1, FRONT_Z); else wallAt(who.l, who.h, p).lerp(q.set(-0.6, 0.1, FRONT_Z), near);
+      const cx = p.x, cy = p.y, cz = p.z, grown = who.two ? near : 1;
+      const row = Math.round(ch.row), mark = ch.mark * smooth(near * 4 - 3);
       for (let i = 0; i < T; i++) for (let j = 0; j < T; j++) {
         const n = i * T + j;
         if (held < 0.001 || j > i) { close.hide(n); continue; }
         const v = att[i][j], d = (0.08 + v * 1.1) * scale;
         q.set(cx + (j - (T - 1) / 2) * cell, cy + ((T - 1) / 2 - i) * cell, cz + d / 2);
-        close.put(n, q, IDENTITY, cell * 0.92, cell * 0.92, d, shade(v, c), i === T - 1 ? 0 : only * 0.75, 1 + (i === T - 1 && j === best ? only * 0.5 : 0));
+        const lit = Math.max(0, 1 - Math.abs(i - ch.row));
+        close.put(n, q, IDENTITY, cell * 0.92 * grown, cell * 0.92 * grown, d * grown, shade(v, c), mark * (1 - lit) * 0.75, 1);
       }
       close.commit();
       const labels = smooth(near * 4 - 3), edge = (T / 2) * cell;
-      rows.update((i, o) => o.set(cx - edge - 0.25, cy + ((T - 1) / 2 - i) * cell, cz), labels, camera, 'right', (i) => (i === T - 1 ? 1 : 1 - only));
-      cols.update((j, o) => o.set(cx + (j - (T - 1) / 2) * cell + 0.12, cy - edge - 0.45, cz), labels, camera, 'right', (j) => (j === best ? 1 : 1 - only), 48);
-      bestTag.place(q.set(cx + 0.9, cy + edge * 0.5, cz + 1), only, camera, 'left');
-
-      // --- Real next-token prediction --------------------------------------------------------------
-      top.forEach((t, i) => {
-        const on = stagger(ch.next, i, top.length), x = NEXT_X + (i - 2) * 3.1, h = Math.max(0.05, t.p * 6.5) * on;
-        if (on < 0.002) nextBars.hide(i);
-        else {
-          nextBars.put(i, q.set(x, h / 2, 0), IDENTITY, 1.6, h, 1.6, z, i ? 0.25 : 0, 0.8);
-          nextBars.label(i, `${fmt(t.p * 100, 1)}%`, q.set(x, h + valueLift(camera, 1.6), 0), camera.quaternion, 0, on, 2.1);
-        }
-        nextNames[i].place(q.set(x, -0.75, 0.8), on, camera);
+      const best = att[row].indexOf(Math.max(...att[row]));
+      [0, 1].forEach((s) => {
+        const on = s === set ? labels : 0;
+        rows[s].update((i, o) => o.set(cx - edge - 0.25, cy + ((T - 1) / 2 - i) * cell, cz), on, camera, 'right', (i) => (i === row ? 1 : 1 - mark * 0.7));
+        cols[s].update((j, o) => o.set(cx + (j - (T - 1) / 2) * cell + 0.12, cy - edge - 0.45, cz), on, camera, 'right', (j) => (j === best ? 1 : 1 - mark * 0.7), 48);
       });
-      nextBars.commit();
+      HELD_KEYS.forEach((k) => titles[k].place(q.set(cx + 0.6, cy + edge - 0.2, cz + 1), k === usePrev ? labels : 0, camera, 'left'));
+      bestTag.set([{ text: `${words[set][row]} → ${words[set][best]}  ${fmt(att[row][best])}` }]);
+      bestTag.place(q.set(cx + 0.9, cy + edge * 0.5, cz + 1), mark, camera, 'left');
+
+      // --- The three charts ----------------------------------------------------------------------
+      ablate(ch.ablate);
+      mary(ch.mary);
+      predictions(ch.next);
     };
   },
 };
