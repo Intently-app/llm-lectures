@@ -6,6 +6,7 @@ browser, and the numbers about GPT-2 are exported from the real model.
 
 | # | Lecture | Steps |
 |---|---|---|
+| 0 | **Inside a language model**: one flight through a whole GPT-2, and the plan for the series | 12 |
 | 1 | **From text to tokens**: bytes, merges, how merges are learned, the vocabulary, what tokens cost | 9 |
 | 2 | **Embeddings and position**: the token table, neighbours, why order needs help, GPT-2's learned positions, RoPE | 11 |
 | 3 | **Attention, from the inside**: Q, K, V, one dot product, all scores, √dₖ, causal mask, softmax, weighted mix | 15 |
@@ -15,7 +16,8 @@ browser, and the numbers about GPT-2 are exported from the real model.
 | 7 | **Choosing the next word**: the long tail, greedy loops, temperature, top-k, top-p, the random draw | 8 |
 | 8 | **Why generation is fast: the KV cache**: repeated work, why keys and values can be kept, memory, shared heads | 7 |
 
-The order is the way a token travels through the model. Lecture 0 (the overview) is on its way: see the [issues](https://github.com/Intently-app/llm-lectures/issues).
+The order is the way a token travels through the model. Ideas and open work are in the
+[issues](https://github.com/Intently-app/llm-lectures/issues).
 
 ## Present
 

@@ -185,7 +185,27 @@ def cache():
         cached = model(ids[:, -1:], past_key_values=past, use_cache=True).logits[0, -1]
     print("\n== KV cache: largest logit difference with and without it:", float((full - cached).abs().max()))
 
-ALL = [tokens, embeddings, mlp, sampling, cache]
+def overview():
+    """Lecture 0: one short sentence through every layer"""
+    ids = tok("The small robot climbed the old", return_tensors="pt").input_ids
+    acts = []
+    hooks = [h.mlp.act.register_forward_hook(lambda _, a, o: acts.append(o[0].detach())) for h in g.h]
+    with torch.no_grad():
+        out = model(ids, output_attentions=True)
+    for h in hooks: h.remove()
+    p, i = out.logits[0, -1].softmax(-1).topk(6)
+    layer = 4
+    data = {
+        "tokens": [tok.decode([int(t)]) for t in ids[0]], "ids": ids[0].tolist(), "layer": layer,
+        "wte": r(wte[ids[0], :16].tolist(), 3), "wpe": r(wpe[:ids.shape[1], :16].tolist(), 3),
+        "attention": r(out.attentions[layer][0].tolist(), 3), "neurons": r(acts[layer][:, :40].tolist(), 2),
+        "next": [{"token": tok.decode([int(a)]), "p": r(b)} for a, b in zip(i, p)],
+    }
+    save("overview", data)
+    print("  next:", [(t["token"], t["p"]) for t in data["next"]])
+    for n, h in enumerate(data["attention"]): print("  head", n, "last token looks at", h[-1])
+
+ALL = [tokens, embeddings, mlp, sampling, cache, overview]
 for part in ALL:
     if len(sys.argv) < 2 or part.__name__ in sys.argv[1:]:
         part()

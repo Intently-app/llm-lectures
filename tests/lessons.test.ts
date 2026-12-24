@@ -97,6 +97,18 @@ describe('sampling data', () => {
   });
 });
 
+describe('overview data', () => {
+  const d = JSON.parse(readFileSync('public/data/overview.json', 'utf8'));
+  it('supports what the narration says', () => {
+    const row = d.attention[0][5];
+    expect(d.tokens[row.indexOf(Math.max(...row))]).toBe(' climbed');
+    expect(d.attention).toHaveLength(12);
+    expect(d.next.slice(0, 4).map((t: { token: string }) => t.token)).toEqual([' ladder', ' stairs', ' wooden', ' building']);
+    expect(d.neurons.map((r: number[]) => r.length)).toEqual(Array(6).fill(40));
+  });
+  it('covers every lecture that exists', () => expect(lessons.map((l) => l.n)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]));
+});
+
 describe('GPT-2 data', () => {
   const d = JSON.parse(readFileSync('public/data/gpt2-repeat.json', 'utf8'));
   const T = d.tokens.length;
