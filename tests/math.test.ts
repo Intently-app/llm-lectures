@@ -1,5 +1,6 @@
 import { corpus, merge, train } from '../src/math/bpe.ts';
 import { period, rotate, selfScore, thetas } from '../src/math/rope.ts';
+import { choose, draw } from '../src/math/sampling.ts';
 import { describe, expect, it } from 'vitest';
 import { softmax, softmaxJacobian } from '../src/math/linalg.ts';
 import { attend, tokens, V } from '../src/math/toy.ts';
@@ -74,5 +75,23 @@ describe('RoPE', () => {
     const t = thetas(64);
     expect(selfScore(0, t)).toBe(1);
     for (let d = 1; d < 25; d++) expect(selfScore(d, t)).toBeLessThan(0.97);
+  });
+});
+
+describe('sampling', () => {
+  const s = [2, 1, 0, -1];
+  it('keeps the smallest group that reaches p, and always one token', () => {
+    expect(choose(s, { p: 0.6 }).kept).toBe(1);
+    expect(choose(s, { p: 0.65 }).kept).toBe(2);
+    expect(choose(s, { p: 0 }).kept).toBe(1);
+    expect(choose(s, { p: 1 }).kept).toBe(4);
+  });
+  it('scales what is left back to 1, and top-p counts within top-k', () => {
+    const r = choose(s, { k: 2, p: 0.7 });
+    expect(r.kept).toBe(1);
+    expect(choose(s, { k: 3 }).probs.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 12);
+  });
+  it('draws by laying the probabilities end to end', () => {
+    expect([0, 0.49, 0.5, 0.79, 0.8, 0.999].map((u) => draw([0.5, 0.3, 0.2], u))).toEqual([0, 0, 1, 1, 2, 2]);
   });
 });
