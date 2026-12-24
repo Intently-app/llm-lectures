@@ -115,7 +115,7 @@ export const overview: Lesson = {
     },
     {
       id: 'loop', title: 'Lecture 8: again, but faster',
-      notes: 'The chosen word goes to the end of the text, and the machine starts again. One word, one run. Doing all the work again each time would be very slow. The KV cache, in blue and pink, stores what does not change. It is why a chat model can answer you quickly, and why it needs so much memory.',
+      notes: 'The chosen word goes to the end of the text, and the machine starts again. One word, one run. Doing all the work again each time would be very slow. The KV cache, in blue and pink, stores what does not change. It is why a chat model can answer you quickly, and one reason why it needs so much memory.',
       shot: { x: -6.4, y: 1.4, z: 0, r: 122, az: -13, el: 11 }, shotDur: 3,
       moves: [{ ch: 'loop', to: 1, at: 2, dur: 3.4, ease: 'linear' }, { ch: 'cached', to: 1, at: 5.2, dur: 2, ease: 'linear' }],
       hold: 2,

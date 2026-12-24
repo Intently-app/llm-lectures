@@ -2,12 +2,12 @@
 # requires-python = ">=3.10,<3.14"
 # dependencies = ["torch", "transformers", "numpy", "huggingface_hub"]
 # ///
-"""Export the real GPT-2 numbers used by lectures 1, 2, 6, 7 and 8.
+"""Export the real GPT-2 numbers used by lectures 0, 1, 2, 6, 7 and 8.
 
     uv run tools/export_series.py                  # everything
     uv run tools/export_series.py mlp sampling     # some of it
 
-Writes public/data/{tokens,embeddings,mlp,sampling}.json and prints the facts quoted in the notes.
+Writes public/data/{tokens,embeddings,mlp,sampling,overview}.json and sampling-scores.bin, and prints the facts quoted in the notes.
 """
 import json, math, pathlib, sys
 import torch
