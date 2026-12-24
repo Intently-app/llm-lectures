@@ -6,6 +6,7 @@ import { formulas } from '../src/lessons/formulas.ts';
 import { gelu, softmax } from '../src/math/linalg.ts';
 import { choose } from '../src/math/sampling.ts';
 import { lessons } from '../src/lessons/index.ts';
+import { corpus, merge, train } from '../src/math/bpe.ts';
 import { kinds } from '../src/math/heads.ts';
 import { PARTS } from '../src/parts/Machine.ts';
 import { drawer, funnel, narrow, plusRing, staircase, washer, widen } from '../src/parts/shapes.ts';
@@ -195,5 +196,40 @@ describe('what lecture 5 says', () => {
     expect(last(10, 7)).toBe(Math.max(...all));
     expect([last(10, 7), last(9, 9)].map(pct)).toEqual([58, 36]);
     expect([two.next[0].p, john.p, two.without.L9H9, two.without.L10H7].map(pct)).toEqual([45, 6, 41, 68]);
+  });
+});
+
+describe('what lecture 1 says', () => {
+  const d = JSON.parse(readFileSync('public/data/tokens.json', 'utf8'));
+  type Row = { text: string; tokens: string[]; ids: number[]; bytes: number[] };
+  const row = (set: string, text: string): Row => d.sets[set].find((r: Row) => r.text === text);
+  it('counts and the vocabulary', () => {
+    expect(d.paragraph).toMatchObject({ bytes: 281, words: 54, tokens: 61 });
+    expect(d.paragraph.text).toHaveLength(281); // one byte per character, so the bar can be called characters
+    expect(d.paragraph.text.match(/[.,]/g)).toHaveLength(7); // the pieces that are not words
+    expect(Math.round((1024 * d.paragraph.words) / d.paragraph.tokens / 100) * 100).toBe(900); // "about 900 words"
+    expect(d.vocab).toBe(256 + d.merges + 1);
+    expect(d.end).toMatchObject({ id: 50256 });
+    expect(d.sentence.map((t: { id: number }) => t.id).slice(0, 4)).toEqual([464, 1402, 9379, 19952]);
+    expect(d.word.ids).toEqual([11241, 1634]);
+    expect(d.word.steps.map((t: { rank: number }) => t.rank)).toEqual(expect.arrayContaining([1, 6, 10, 1379, 10986]));
+  });
+  it('bytes, spelling and numbers', () => {
+    expect(['a', 'é', 'ह', '🤖'].map((t) => row('bytes', t).bytes.length)).toEqual([1, 2, 3, 4]);
+    expect(row('bytes', '🤖').tokens).toHaveLength(3);
+    expect(row('shapes', 'robot').tokens).toEqual(['ro', 'bot']);
+    expect(row('shapes', ' ROBOT').tokens).toHaveLength(2);
+    expect(row('numbers', ' 2026').tokens).toEqual([' 20', '26']);
+    expect(row('numbers', ' 1000000').tokens).toEqual([' 100', '0000']);
+    expect(row('letters', ' strawberry').tokens).toHaveLength(1);
+    expect(row('letters', 'strawberry').tokens).toEqual(['st', 'raw', 'berry']);
+    expect(row('letters', ' SolidGoldMagikarp').tokens).toHaveLength(1);
+  });
+  it('the seven learned rules', () => {
+    const r = train(corpus, 7);
+    expect(r.slice(0, 7).map((x) => x.pairs[0].a + '+' + x.pairs[0].b)).toEqual(['e+s', 'es+t', 'l+o', 'lo+w', 'n+e', 'ne+w', 'new+est']);
+    const use = (word: string) => r.slice(0, 7).reduce((w, x) => merge(w, x.pairs[0].a, x.pairs[0].b), [...word]);
+    expect(use('lowest')).toEqual(['low', 'est']);
+    expect(use('newer')).toEqual(['new', 'e', 'r']);
   });
 });

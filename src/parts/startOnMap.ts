@@ -27,7 +27,7 @@ export function startOnMap(lesson: Lesson, part: PartId, notes: string): Lesson 
     channels: { ...lesson.channels, here: 0, leave: 0 },
     firstShot: { ...WHOLE, x: WHOLE.x + shift.x, y: WHOLE.y + shift.y, z: WHOLE.z + shift.z },
     steps: [
-      { id: 'here', title: 'You are here', notes, moves: [{ ch: 'here', to: 1, at: 0.6, dur: 2 }], hold: 2.5 },
+      { id: 'here', title: '', notes, moves: [{ ch: 'here', to: 1, at: 0.6, dur: 2 }], hold: 2.5 },
       { ...first, shot: to, shotDur: 2.6, detail: first.detail && later(first.detail), moves: [{ ch: 'leave', to: 1, dur: LEAVE }, ...(first.moves ?? []).map(later)] },
       ...rest,
     ],

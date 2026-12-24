@@ -56,6 +56,18 @@ def tokens():
         "examples": [{"text": e, "tokens": [tok.decode([i]) for i in one(e)], "ids": one(e)} for e in examples],
         "languages": [{"name": n, "text": t, "chars": len(t), "bytes": len(t.encode()), "tokens": len(one(t))} for n, t in languages],
     }
+    rows = lambda items: [{"text": t, "tokens": [tok.decode([i]) for i in one(t)], "ids": one(t), "bytes": list(t.encode()), "lens": [len(x) for x in tok.convert_ids_to_tokens(one(t))]} for t in items]
+    data["sets"] = {
+        "shapes": rows([" robot", "robot", " Robot", " ROBOT", " robots"]),
+        "numbers": rows([" 7", " 2026", " 1000000", " 3.14159", " 12345678"]),
+        "bytes": rows(["a", "é", "ह", "🤖"]),
+        "letters": rows([" strawberry", "strawberry", " SolidGoldMagikarp"]),
+    }
+    paragraph = ("A language model never sees letters or words. It sees a list of numbers, and each number stands for a piece "
+                 "of text. Common words are a single piece. Rare words are built from several pieces, and every piece costs "
+                 "time and memory, so the way text is cut matters more than it seems.")
+    data["paragraph"] = {"text": paragraph, "bytes": len(paragraph.encode()), "words": len(paragraph.split()), "tokens": len(one(paragraph))}
+    data["end"] = {"id": tok.eos_token_id, "text": tok.eos_token}
     save("tokens", data)
     print(data["word"], *data["sentence"], *data["examples"], *data["languages"], len(merges), sep="\n  ")
 
