@@ -11,10 +11,10 @@ browser, and the numbers about GPT-2 are exported from the real model.
 | 3 | **Attention, from the inside**: Q, K, V, one dot product, all scores, √dₖ, causal mask, softmax, weighted mix | 15 |
 | 4 | **Inside softmax**: why exponentials, normalising, shift invariance, temperature, masking, vanishing gradient | 11 |
 | 5 | **Many heads, in the real GPT-2**: 768 → 12 × 64, all 144 heads, previous-token and induction heads | 6 |
+| 6 | **The MLP and the residual stream**: 24 additions to one vector, 768 → 3,072 → 768, GELU, the logit lens, parameters | 8 |
 
-The order is the way a token travels through the model. Lectures 0 (overview), 6 (MLP and residual stream), 7
-(sampling) and 8 (KV cache) are on their way: see the
-[issues](https://github.com/Intently-app/llm-lectures/issues).
+The order is the way a token travels through the model. Lectures 0 (overview), 7 (sampling) and 8 (KV cache) are on
+their way: see the [issues](https://github.com/Intently-app/llm-lectures/issues).
 
 ## Present
 
