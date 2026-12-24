@@ -34,6 +34,8 @@ export interface Step {
   /** Seconds the camera takes. Default 1.8. */
   shotDur?: number;
   moves?: Move[];
+  /** Degrees the camera slowly turns once its shot has arrived, until the step ends: a long explanation is not a still picture. */
+  drift?: number;
   /** Seconds the finished picture stays, in exports and autoplay. Default 1.5. */
   hold?: number;
 }
@@ -66,7 +68,7 @@ export class Timeline {
     for (const k of SHOT_KEYS) this.initial[`cam.${k}`] = firstShot[k];
 
     const all: Array<{ ch: string; start: number; end: number; to: number; ease: Ease }> = [];
-    let t = 0;
+    let t = 0, az = firstShot.az;
     for (const step of steps) {
       let settled = 0.6; // long enough for the title to fade in
       const add = (ch: string, to: number, at: number, dur: number, ease: Ease) => {
@@ -78,6 +80,12 @@ export class Timeline {
       for (const m of step.moves ?? []) add(m.ch, m.to, m.at ?? 0, m.dur ?? 1.2, m.ease ?? 'inOut');
       const end = t + Math.max(settled + (step.hold ?? 1.5), spoken(step.notes));
       this.spans.push({ start: t, settled: t + settled, end });
+      if (step.shot) az = step.shot.az;
+      if (step.drift) {
+        const from = step.shot ? step.shotDur ?? 1.8 : 0;
+        az += step.drift;
+        all.push({ ch: 'cam.az', start: t + from, end, to: az, ease: 'linear' });
+      }
       t = end;
     }
     this.duration = t;
