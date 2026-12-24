@@ -18,6 +18,8 @@ export class Player {
   time = 0;
   overrides: Channels = {};
   view: UserView = { ...REST };
+  /** Degrees of drift that had not played when a step was left; fades out, so the picture never jumps. */
+  private carry = 0;
   hudVisible = true;
   /** Set while exporting, so the live loop leaves the canvas alone. */
   busy = false;
@@ -44,7 +46,7 @@ export class Player {
     // A drifting step is left before its drift has played: keep the view where it is, and let tick() ease it back.
     const az = this.timeline.at(this.time)['cam.az'];
     this.go(this.step + 1);
-    this.view.az += az - this.timeline.at(this.time)['cam.az'];
+    this.carry += az - this.timeline.at(this.time)['cam.az'];
   }
   previous() {
     if (this.step > 0) this.go(this.step - 1, true);
@@ -63,7 +65,8 @@ export class Player {
       const k = Math.exp(-dt * 3.5); // hand the camera back while the next step plays
       for (const key of Object.keys(this.view) as Array<keyof UserView>) this.view[key] *= k;
     }
-    this.renderAt(this.time, this.overrides, this.view);
+    this.carry *= Math.exp(-dt * 3.5);
+    this.renderAt(this.time, this.overrides, { ...this.view, az: this.view.az + this.carry });
   }
 
   renderAt(t: number, overrides: Channels = {}, view?: UserView) {

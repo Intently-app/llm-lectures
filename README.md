@@ -10,7 +10,7 @@ browser, and the numbers about GPT-2 are exported from the real model.
 | 1 | **From text to tokens**: bytes, merges, how merges are learned, the vocabulary, what tokens cost | 24 |
 | 2 | **Embeddings and position**: the token table, neighbours, why order needs help, GPT-2's learned positions, RoPE | 23 |
 | 3 | **Attention, from the inside**: Q, K, V, one dot product, all scores, √dₖ, causal mask, softmax, weighted mix | 25 |
-| 4 | **Inside softmax**: why exponentials, normalising, shift invariance, temperature, masking, vanishing gradient | 12 |
+| 4 | **Inside softmax**: why exponentials, normalising, shift invariance, temperature, masking, vanishing gradient | 24 |
 | 5 | **Many heads, in the real GPT-2**: 768 → 12 × 64, all 144 heads, previous-token and induction heads | 23 |
 | 6 | **The MLP and the residual stream**: 24 additions to one vector, 768 → 3,072 → 768, GELU, the logit lens, parameters | 9 |
 | 7 | **Choosing the next word**: the long tail, greedy loops, temperature, top-k, top-p, the random draw | 9 |
@@ -71,7 +71,7 @@ jerky.
 `notes` in the code, so change the notes there and run `npm run script`; a test fails if the two differ.
 
 In an exported video, each step lasts at least as long as its notes take to say at 140 words a minute, so you only need
-to lay your voice over it. Lectures 1, 2, 3 and 5 are about 10 minutes long this way; the others are still shorter.
+to lay your voice over it. Lectures 1 to 5 are about 10 minutes long this way; the others are still shorter.
 
 ### Parts of the model
 

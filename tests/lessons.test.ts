@@ -8,6 +8,7 @@ import { choose } from '../src/math/sampling.ts';
 import { lessons } from '../src/lessons/index.ts';
 import { corpus, merge, train } from '../src/math/bpe.ts';
 import { attend, K, Q, S } from '../src/math/toy.ts';
+import { softmaxJacobian } from '../src/math/linalg.ts';
 import { kinds } from '../src/math/heads.ts';
 import { period, thetas } from '../src/math/rope.ts';
 import { PARTS } from '../src/parts/Machine.ts';
@@ -261,5 +262,30 @@ describe('what lecture 3 says', () => {
     expect(attend(Math.sqrt(3), 0).A[4]).toEqual(attend().A[4]);
     const A = attend().A, most = (i: number) => A[i].indexOf(Math.max(...A[i]));
     expect([most(2), most(3), most(4)]).toEqual([1, 2, 1]);
+  });
+});
+
+describe('what lecture 4 says', () => {
+  const two = (v: number) => Math.round(v * 100) / 100;
+  const x = attend().scaled[4];
+  const at = (i: number, v: number) => softmax(x.map((w, j) => (j === i ? v : w)));
+  it('squares, ratios and temperature', () => {
+    expect(x.map(two)).toEqual([-0.42, 2.77, 1.2, -0.29, 1.19]);
+    expect(x[0]).toBeLessThan(x[3]);
+    expect(x[0] ** 2).toBeGreaterThan(x[3] ** 2);
+    expect(Math.round(10 * Math.exp(x[1] - x[2])) / 10).toBe(4.8);
+    expect(two(softmax(x, 1 / Math.LN2)[1])).toBe(0.53);
+    expect(softmax(x, 0.25)[1]).toBeGreaterThan(0.99);
+    expect([two(softmax(x, 5)[1]), two(softmax(x, 5)[0])]).toEqual([0.28, 0.15]);
+  });
+  it('overflow, one score raised, zeroing and slopes', () => {
+    expect([Number.isFinite(Math.fround(Math.exp(88))), Math.fround(Math.exp(89))]).toEqual([true, Infinity]);
+    expect([two(at(0, 3)[0]), two(at(0, 3)[1])]).toEqual([0.46, 0.37]);
+    const p = softmax(x);
+    expect(two(p[0] + p[1] + p[2])).toBe(0.83);
+    const J = softmaxJacobian(p);
+    expect(two(J[1][1])).toBe(0.22);
+    J.forEach((r) => expect(r.reduce((a, b) => a + b, 0)).toBeCloseTo(0));
+    expect(two(Math.max(...J.flat().map(Math.abs)))).toBe(0.22);
   });
 });
