@@ -7,14 +7,15 @@ browser, and the numbers about GPT-2 are exported from the real model.
 | # | Lecture | Steps |
 |---|---|---|
 | 0 | **Inside a language model**: one flight through a whole GPT-2, and the plan for the series | 13 |
-| 1 | **From text to tokens**: bytes, merges, how merges are learned, the vocabulary, what tokens cost | 24 |
-| 2 | **Embeddings and position**: the token table, neighbours, why order needs help, GPT-2's learned positions, RoPE | 23 |
-| 3 | **Attention, from the inside**: Q, K, V, one dot product, all scores, √dₖ, causal mask, softmax, weighted mix | 25 |
-| 4 | **Inside softmax**: why exponentials, normalising, shift invariance, temperature, masking, vanishing gradient | 24 |
-| 5 | **Many heads, in the real GPT-2**: 768 → 12 × 64, all 144 heads, previous-token and induction heads | 23 |
-| 6 | **The MLP and the residual stream**: 24 additions to one vector, 768 → 3,072 → 768, GELU, the logit lens, parameters | 25 |
-| 7 | **Choosing the next word**: the long tail, greedy loops, temperature, top-k, top-p, the random draw | 26 |
-| 8 | **Why generation is fast: the KV cache**: repeated work, why keys and values can be kept, memory, shared heads | 27 |
+| 1 | **Before the transformer**: counting n-grams, convolution windows, recurrent networks, LSTM, the translation bottleneck, attention | 28 |
+| 2 | **From text to tokens**: bytes, merges, how merges are learned, the vocabulary, what tokens cost | 24 |
+| 3 | **Embeddings and position**: the token table, neighbours, why order needs help, GPT-2's learned positions, RoPE | 23 |
+| 4 | **Attention, from the inside**: Q, K, V, one dot product, all scores, √dₖ, causal mask, softmax, weighted mix | 25 |
+| 5 | **Inside softmax**: why exponentials, normalising, shift invariance, temperature, masking, vanishing gradient | 24 |
+| 6 | **Many heads, in the real GPT-2**: 768 → 12 × 64, all 144 heads, previous-token and induction heads | 23 |
+| 7 | **The MLP and the residual stream**: 24 additions to one vector, 768 → 3,072 → 768, GELU, the logit lens, parameters | 25 |
+| 8 | **Choosing the next word**: the long tail, greedy loops, temperature, top-k, top-p, the random draw | 26 |
+| 9 | **Why generation is fast: the KV cache**: repeated work, why keys and values can be kept, memory, shared heads | 27 |
 
 The order is the way a token travels through the model. Ideas and open work are in the
 [issues](https://github.com/Intently-app/llm-lectures/issues).
@@ -71,7 +72,7 @@ jerky.
 `notes` in the code, so change the notes there and run `npm run script`; a test fails if the two differ.
 
 In an exported video, each step lasts at least as long as its notes take to say at 140 words a minute, so you only need
-to lay your voice over it. Lectures 1 to 8 are about 10 minutes long this way; the others are still shorter.
+to lay your voice over it. Lectures 1 to 9 are about 10 minutes long this way; the others are still shorter.
 
 ### Parts of the model
 
@@ -105,6 +106,8 @@ bars) already cover most of a transformer.
 
 The GPT-2 data comes from `tools/export_gpt2.py` (attention patterns) and `tools/export_series.py` (everything else).
 Run one with `uv run tools/export_series.py`; it also prints the facts quoted in the notes.
+
+Lecture 1's numbers come from tiny models trained by `uv run tools/train_history.py` (about ten minutes); the exact accuracies can differ a little on another machine.
 
 ## Publish
 

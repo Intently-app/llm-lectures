@@ -1,3 +1,4 @@
+import { following, layersFor, reach } from '../src/math/ngram.ts';
 import { readFileSync } from 'node:fs';
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
@@ -12,7 +13,7 @@ import { softmaxJacobian } from '../src/math/linalg.ts';
 import { kinds } from '../src/math/heads.ts';
 import { period, thetas } from '../src/math/rope.ts';
 import { PARTS } from '../src/parts/Machine.ts';
-import { drawer, funnel, narrow, plusRing, staircase, washer, widen } from '../src/parts/shapes.ts';
+import { drawer, funnel, narrow, plusRing, staircase, washer, widen, barrel, valve } from '../src/parts/shapes.ts';
 
 describe.each(lessons)('lesson $id', (entry) => {
   it('is wired up correctly', async () => {
@@ -165,16 +166,16 @@ describe('overview data', () => {
   it('covers every lecture that exists', () => {
     const planned = Object.values(PARTS).map((p) => p.n).sort((a, b) => a - b);
     expect(lessons.map((l) => l.n)).toEqual(lessons.map((_, i) => i));
-    expect(planned).toEqual(planned.map((_, i) => i + 1));
+    expect(planned).toEqual(planned.map((_, i) => i + 2)); // 0 is the overview, 1 is what came before the model
     expect(lessons.length).toBeGreaterThan(planned.length); // every part on the map has its lecture
   });
-  it('is the opening of every other lecture', async () => {
-    for (const l of lessons.slice(1)) expect((await l.load()).steps[0].id).toBe('here');
+  it('is the opening of every lecture about a part of the model', async () => {
+    for (const l of lessons.slice(2)) expect((await l.load()).steps[0].id).toBe('here');
   });
 });
 
 describe('shapes', () => {
-  it.each(Object.entries({ funnel, widen, narrow, plusRing, washer, drawer, staircase: () => staircase(6) }))('%s fills one unit, so scenes can size it', (_, make) => {
+  it.each(Object.entries({ funnel, widen, narrow, plusRing, washer, drawer, barrel, valve, staircase: () => staircase(6) }))('%s fills one unit, so scenes can size it', (_, make) => {
     const g = make();
     g.computeBoundingBox();
     const size = g.boundingBox!.getSize(new Vector3());
@@ -316,5 +317,29 @@ describe('what lecture 4 says', () => {
     expect(two(J[1][1])).toBe(0.22);
     J.forEach((r) => expect(r.reduce((a, b) => a + b, 0)).toBeCloseTo(0));
     expect(two(Math.max(...J.flat().map(Math.abs)))).toBe(0.22);
+  });
+});
+
+describe('before the transformer', () => {
+  const d = JSON.parse(readFileSync('public/data/history.json', 'utf8'));
+  it('counts what the narration reads out', () => {
+    expect(following(['the'])).toEqual([['old', 4], ['robot', 2], ['green', 1], ['man', 1]]);
+    expect(following(['the', 'old'])).toEqual([['tower', 3], ['man', 1]]);
+    expect(following(['the', 'blue'])).toEqual([]);
+    expect(Math.round(50257 ** 2 / 1e8) / 10).toBe(2.5);
+    expect(50257 ** 3).toBeGreaterThan(100e12);
+    expect([1, 2, 3, 4].map((l) => reach(l))).toEqual([3, 5, 7, 9]);
+    expect(layersFor(1000)).toBe(500);
+  });
+  it('has trained models that did what is said', () => {
+    const at = (m: string, gap: number): number[] => d.accuracy[m][d.gaps.indexOf(gap)];
+    const learned = (v: number[]) => v.filter((x) => x > 0.99).length;
+    expect([learned(at('rnn', 5)), learned(at('rnn', 10)), learned(at('rnn', 20))]).toEqual([3, 2, 0]);
+    expect([learned(at('lstm', 20)), learned(at('lstm', 30)), learned(at('lstm', 50))]).toEqual([3, 0, 0]);
+    d.gaps.forEach((g: number) => expect(learned(at('attention', g))).toBe(3));
+    expect(d.keys).toBe(8);
+    expect(d.gradient.rnn[20]).toBeLessThan(1e-6);
+    expect(d.gradient.lstm[20]).toBeGreaterThan(0.005);
+    expect(d.gradient.lstm[20] / d.gradient.rnn[20]).toBeGreaterThan(5000);
   });
 });
