@@ -39,7 +39,7 @@ export const embeddingsLesson: Lesson = {
     },
     {
       id: 'space', title: 'Similar words end up close together', formula: 'emb.cos',
-      notes: 'Sixty words, placed by their real GPT-2 vectors. Nobody told the model about countries or colours. All 768 dimensions cannot be drawn, so this is the best 3D shadow of them; it keeps 28% of the spread. In the full space, the nearest neighbour of every one of these words is in its own group.',
+      notes: 'Sixty words, placed by their real GPT-2 vectors. Nobody told the model about countries or colours. All 768 dimensions cannot be drawn, so this is the best 3D shadow of them; it keeps 28% of the spread. In the full space, compare each word with the other 59: the nearest one is always from its own group.',
       shot: { x: CLOUD_X - 3, y: 0, z: 0, r: 40, az: -14, el: 10 }, shotDur: 2.8,
       moves: [{ ch: 'cloud', to: 1, at: 1.4, dur: 2.4, ease: 'linear' }, { ch: 'spin', to: 1, at: 1.4, dur: 9 }],
       hold: 2,
@@ -60,7 +60,7 @@ export const embeddingsLesson: Lesson = {
     },
     {
       id: 'fixed', title: 'With positions, the two differ', formula: 'emb.add',
-      notes: 'Now add GPT-2\'s position vectors before the same layer. The output for "again" changes by 7%. That is enough for later layers to tell who bit whom. So where do these vectors come from?',
+      notes: 'Now add GPT-2\'s position vectors before the same layer. The output for "again" changes by 7%. The two orders no longer look the same, and later layers can use that. So where do these vectors come from?',
       moves: [{ ch: 'posOn', to: 1, at: 0.4, dur: 2.4 }],
       hold: 2,
     },
@@ -73,14 +73,14 @@ export const embeddingsLesson: Lesson = {
     },
     {
       id: 'path', title: 'What training found: a spiral', formula: 'emb.path',
-      notes: 'These are the real 1,024 position vectors, squeezed into 3D. The model started from random numbers, and neighbouring positions ended up next to each other on a smooth spiral. Three dimensions hold 90% of the spread. The weakness: the table ends at 1,024, so GPT-2 has no vector for a longer text.',
+      notes: 'These are GPT-2\'s real position vectors, every fourth of the 1,024, squeezed into 3D. The model started from random numbers, and neighbouring positions ended up next to each other on a smooth spiral. Three dimensions hold 90% of the spread. The weakness: the table ends at 1,024, so GPT-2 has no vector for a longer text.',
       shot: { x: PATH_X - 3.4, y: 0.2, z: 0, r: 38, az: -16, el: 14 }, shotDur: 2.8,
       moves: [{ ch: 'path', to: 1, at: 1.4, dur: 5, ease: 'linear' }, { ch: 'pathSpin', to: 1, at: 1.4, dur: 9 }],
       hold: 2,
     },
     {
       id: 'turn', title: 'RoPE: turn the vector instead', formula: 'emb.rotate',
-      notes: 'Newer models such as Llama add nothing to the embedding. They take the query and key in each layer, cut them into pairs of numbers, and read each pair as an arrow on a disc. The position turns the arrow: one step per token. Its length, so its content, stays the same.',
+      notes: 'Newer models such as Llama add nothing to the embedding. They take the query and key in each layer, cut them into pairs of numbers, and read each pair as an arrow on a disc. The position turns the arrow: one step per token. Its length stays the same; only its direction changes.',
       shot: { x: TURN_X - 0.4, y: -0.3, z: 0, r: 37, az: -12, el: 7 }, shotDur: 2.8,
       moves: [{ ch: 'turnIn', to: 1, at: 1.4, dur: 1.6, ease: 'linear' }, { ch: 'turn', to: 1, at: 3.4, dur: 3.2 }],
       hold: 2,
@@ -342,7 +342,7 @@ export const embeddingsLesson: Lesson = {
         pairTags[0].set([{ text: 'query at position ', color: theme.q }, { text: `${m}`, color: theme.q, font: fonts.mono }]);
         pairTags[1].set([{ text: 'key at position ', color: theme.k }, { text: `${n}`, color: theme.k, font: fonts.mono }]);
         pairTags[2].set([{ text: 'distance ', color: theme.mute }, { text: `${m - n}`.replace('-', '−'), font: fonts.mono }]);
-        pairTags[3].set([{ text: 'score ', color: theme.mute }, { text: fmt(Math.cos(qa - ka)), color: theme.s, font: fonts.mono }]);
+        pairTags[3].set([{ text: 'score ', color: theme.mute }, { text: fmt(Math.cos(Q0 + m * THETA - (K0 + n * THETA))), color: theme.s, font: fonts.mono }]);
       }
       pairTags.forEach((t, i) => t.place(p.set(PAIR_X + 5.8, 2.6 - i * 1.6 - (i > 1 ? 0.5 : 0), 0), pairOn, camera, 'left'));
 
