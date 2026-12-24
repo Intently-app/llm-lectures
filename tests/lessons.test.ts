@@ -8,6 +8,7 @@ import { choose } from '../src/math/sampling.ts';
 import { lessons } from '../src/lessons/index.ts';
 import { corpus, merge, train } from '../src/math/bpe.ts';
 import { kinds } from '../src/math/heads.ts';
+import { period, thetas } from '../src/math/rope.ts';
 import { PARTS } from '../src/parts/Machine.ts';
 import { drawer, funnel, narrow, plusRing, staircase, washer, widen } from '../src/parts/shapes.ts';
 
@@ -63,6 +64,12 @@ describe('embedding data', () => {
     expect(d.order.without.change).toBe(0);
     expect(d.order.without.a).toEqual(d.order.without.b);
     expect(d.order.with.change).toBeCloseTo(0.075, 2);
+    expect(d.ids).toEqual([464, 1402, 9379, 19952, 262, 1468, 10580]);
+    expect(d.nearest[3].token).toBe(' robotics');
+    expect(d.nearest[0].cos).toBeCloseTo(0.81, 2);
+    expect(50257 * 768 / 1e6).toBeCloseTo(38.6, 1);
+    expect(Math.round((100 * 50257 * 768) / 124439808)).toBe(31); // share of GPT-2 small
+    expect([0, 16].map((i) => Math.round(period(thetas(64)[i])))).toEqual([6, 628]);
   });
 });
 

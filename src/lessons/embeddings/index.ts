@@ -28,87 +28,139 @@ export const embeddingsLesson: Lesson = {
   id: 'embeddings',
   title: 'Embeddings and position',
   summary: 'A learned vector for every token, why order needs help, GPT-2’s position vectors, and RoPE.',
-  channels: { table: 0, rows: 0, cloud: 0, spin: 0, near: 0, order: 0, posOn: 0, show: 0, add: 0, path: 0, pathSpin: 0, turnIn: 0, turn: 0, pair: 0, m: 4, n: 0, speed: 0, run: 0, kernel: 0, band: 0 },
+  channels: { table: 0, rows: 0, names: 0, pick: 0, row: 0, lit: 0, group: 0, cloud: 0, spin: 0, near: 0, order: 0, posOn: 0, show: 0, add: 0, path: 0, pathSpin: 0, turnIn: 0, turn: 0, pair: 0, m: 4, n: 0, speed: 0, run: 0, kernel: 0, band: 0 },
   firstShot: { x: 1.6, y: 0.3, z: 0, r: 46, az: -14, el: 7 },
   steps: [
     {
+      id: 'ids', title: 'A number is only a name',
+      notes: 'Last time, our sentence became seven numbers: 464, 1402, 9379 and so on. Those numbers carry no meaning. Token 464 is not smaller or weaker than token 465, and the two have nothing in common. A number is only a name. To compute with words we need something where near and far mean something: a list of numbers, a vector.',
+      shot: { x: 1.6, y: 0.3, z: 0, r: 46, az: -6, el: 9 }, shotDur: 20,
+      moves: [{ ch: 'table', to: 1, at: 2, dur: 2 }, { ch: 'names', to: 1, at: 5, dur: 8, ease: 'linear' }],
+    },
+    {
       id: 'lookup', title: 'Each token gets its own row', formula: 'emb.lookup',
-      notes: 'The first layer is a table with one row for each of the 50,257 tokens. The number of a token says which row to take. That is all: no calculation. Each row is 768 learned numbers; we show the first 24. The table alone is 38.6 million parameters, 31% of GPT-2 small.',
-      moves: [{ ch: 'table', to: 1, at: 0.2, dur: 1 }, { ch: 'rows', to: 1, at: 1.2, dur: 4.4, ease: 'linear' }],
-      hold: 2,
+      notes: 'The first layer is a table with one row for each of the 50,257 tokens. The number of a token says which row to take. That is all: there is no calculation. The token 464 takes row 464. Each row is 768 numbers long; here you see the first 24 of them. Brighter means a larger value. Seven tokens, seven rows, and the sentence is now a small grid of numbers.',
+      shot: { x: 1.6, y: 0.3, z: 0, r: 46, az: -16, el: 7 }, shotDur: 24,
+      moves: [{ ch: 'rows', to: 1, at: 2, dur: 14, ease: 'linear' }],
+    },
+    {
+      id: 'onehot', title: 'It is a matrix product in disguise', formula: 'emb.lookup',
+      notes: 'You will often see this written as a matrix product. Take a vector with 50,257 entries, all zero except a single one at the position of the token, and multiply it by the table. Every row is multiplied by zero except one, which passes through. So looking up a row and multiplying by this one hot vector are the same thing. Code does the lookup because it is far cheaper.',
+      shot: { x: 0.6, y: 0.3, z: 0, r: 42, az: -10, el: 8 }, shotDur: 24,
+      moves: [{ ch: 'row', to: 0, at: 0, dur: 0.1 }, { ch: 'pick', to: 1, at: 2, dur: 0.8 }, { ch: 'row', to: 1, at: 5.2, dur: 0.9 }, { ch: 'row', to: 2, at: 8.4, dur: 0.9 }, { ch: 'row', to: 3, at: 11.600000000000001, dur: 0.9 }, { ch: 'row', to: 4, at: 14.8, dur: 0.9 }, { ch: 'row', to: 5, at: 18.0, dur: 0.9 }, { ch: 'row', to: 6, at: 21.200000000000003, dur: 0.9 }],
+    },
+    {
+      id: 'size', title: 'A very large table',
+      notes: 'This table is big: 50,257 rows times 768 numbers is about 38.6 million parameters. That is 31 percent of all of GPT-2 small, before it has done any thinking. And the same table is used a second time at the very end of the model, to turn the final vector back into a score for every token. One table, two jobs.',
+      shot: { x: 1.6, y: 0.3, z: 0, r: 50, az: -4, el: 11 }, shotDur: 24,
+      moves: [{ ch: 'pick', to: 0, at: 0, dur: 0.8 }],
+    },
+    {
+      id: 'learned', title: 'Nobody writes these numbers',
+      notes: 'Where do the numbers come from? At the start of training every row is random noise. The model then predicts the next word, sees how wrong it was, and nudges every number it used a little in the direction that would have helped. After many billions of words, the rows have moved to places that are useful. No person ever said what any of the 768 numbers should mean.',
+      shot: { x: 0, y: 0.5, z: 0, r: 47, az: -18, el: 6 }, shotDur: 24,
+      moves: [{ ch: 'row', to: 2, at: 0, dur: 0.1 }, { ch: 'pick', to: 1, at: 3, dur: 0.8 }, { ch: 'row', to: 3, at: 6.4, dur: 0.9 }, { ch: 'row', to: 5, at: 9.8, dur: 0.9 }, { ch: 'row', to: 6, at: 13.2, dur: 0.9 }, { ch: 'row', to: 1, at: 16.6, dur: 0.9 }, { ch: 'row', to: 4, at: 20.0, dur: 0.9 }],
     },
     {
       id: 'space', title: 'Similar words end up close together', formula: 'emb.cos',
-      notes: 'Sixty words, placed by their real GPT-2 vectors. Nobody told the model about countries or colours. All 768 dimensions cannot be drawn, so this is the best 3D shadow of them; it keeps 28% of the spread. In the full space, compare each word with the other 59: the nearest one is always from its own group.',
+      notes: 'Sixty words, each placed by its real GPT-2 vector. We cannot draw 768 dimensions, so this is the best three dimensional shadow of them, which keeps 28 percent of the spread. Even this shadow has structure. Words of one kind gather together: the animals in one region, the numbers in another, countries, colours and actions in theirs. Nobody told the model about any of these groups.',
       shot: { x: CLOUD_X - 3, y: 0, z: 0, r: 40, az: -14, el: 10 }, shotDur: 2.8,
-      moves: [{ ch: 'cloud', to: 1, at: 1.4, dur: 2.4, ease: 'linear' }, { ch: 'spin', to: 1, at: 1.4, dur: 9 }],
-      hold: 2,
+      moves: [{ ch: 'pick', to: 0, at: 0, dur: 0.5 }, { ch: 'cloud', to: 1, at: 2.5, dur: 8, ease: 'linear' }, { ch: 'spin', to: 0.4, at: 2.5, dur: 20, ease: 'linear' }],
+    },
+    {
+      id: 'groups', title: 'One kind at a time', formula: 'emb.cos',
+      notes: 'Let us light them up one group at a time. First the animals. Then the numbers, the countries, the colours and the actions. In the full 768 dimensions we checked every word: its nearest neighbour among the other 59 is always from its own group. All sixty of them, without exception.',
+      moves: [{ ch: 'group', to: 0, at: 0, dur: 0.1 }, { ch: 'lit', to: 1, at: 2, dur: 0.8 }, { ch: 'group', to: 1, at: 5.8, dur: 0.9 }, { ch: 'group', to: 2, at: 9.6, dur: 0.9 }, { ch: 'group', to: 3, at: 13.399999999999999, dur: 0.9 }, { ch: 'group', to: 4, at: 17.2, dur: 0.9 }, { ch: 'spin', to: 0.7, at: 0, dur: 22, ease: 'linear' }],
+    },
+    {
+      id: 'direction', title: 'Directions carry meaning', formula: 'emb.cos',
+      notes: 'What does close mean for vectors? We compare the direction they point in, not their length. The measure is the cosine: the dot product divided by both lengths. It is 1 when two arrows point the same way, and near 0 when they are unrelated. Attention, which comes next in the series, is built from exactly this kind of dot product, so directions are the language of the model.',
+      shot: { x: CLOUD_X - 3, y: 0, z: 0, r: 36, az: -4, el: 16 }, shotDur: 24,
+      moves: [{ ch: 'lit', to: 0, at: 0, dur: 0.8 }, { ch: 'spin', to: 1, at: 0, dur: 24, ease: 'linear' }],
     },
     {
       id: 'near', title: 'The neighbours of “robot”', formula: 'emb.cos',
-      notes: 'We asked the full table: which of the 50,257 rows point in the most similar direction to " robot"? The plural first, then "robotic", then the capitalised form. The tokenizer treats these as unrelated numbers. Training brought them back together.',
+      notes: 'Now we ask the full table a question. Which of the 50,257 rows point in the direction most similar to the word robot, with a space in front? The plural comes first at 0.81. Then robotic, then the capitalised Robot, then robotics. To the tokenizer these are unrelated numbers. Training brought their vectors back together, because they appear in similar places.',
       shot: { x: NEAR_X - 1, y: 2.6, z: 0, r: 34, az: -13, el: 9 }, shotDur: 2.6,
-      moves: [{ ch: 'near', to: 1, at: 1.6, dur: 2.8, ease: 'linear' }],
-      hold: 2,
+      moves: [{ ch: 'near', to: 1, at: 2, dur: 9, ease: 'linear' }],
+    },
+    {
+      id: 'fixed_row', title: 'One token, one row',
+      notes: 'Notice one limit. The table holds exactly one vector for each token. Whatever sentence the word appears in, it starts with the same row. The word bank is the same vector beside a river and beside money. Here, The with a capital and the with a space are two tokens, so two rows. Telling meanings apart by context is left to the layers that follow.',
+      shot: { x: 1.6, y: 0.3, z: 0, r: 44, az: -12, el: 9 }, shotDur: 3,
+      moves: [{ ch: 'row', to: 0, at: 0, dur: 0.1 }, { ch: 'pick', to: 1, at: 2.5, dur: 0.8 }, { ch: 'row', to: 4, at: 6.5, dur: 0.9 }, { ch: 'row', to: 0, at: 10.5, dur: 0.9 }, { ch: 'row', to: 4, at: 14.5, dur: 0.9 }],
     },
     {
       id: 'order', title: 'Attention cannot see the order', formula: 'emb.order',
-      notes: 'Two opposite sentences. We ran GPT-2\'s first attention layer on both, without position information, and looked at the output for "again". The numbers are identical, because attention is a weighted sum, and a sum does not care about order. Deeper models with a causal mask can still work out some order, but only indirectly.',
+      notes: 'Next problem: order. These two sentences use the same words, and mean opposite things. We ran GPT-2\'s first attention layer on both, without any position information, and looked at the output for the last word, again. The twelve numbers below are identical for the two sentences. The layer cannot tell who bites whom.',
       shot: { x: ORDER_X - 0.8, y: 0.1, z: 0, r: 35, az: -8, el: 6 }, shotDur: 2.6,
-      moves: [{ ch: 'order', to: 1, at: 1.6, dur: 4, ease: 'linear' }],
-      hold: 2,
+      moves: [{ ch: 'pick', to: 0, at: 0, dur: 0.5 }, { ch: 'order', to: 1, at: 2.5, dur: 10, ease: 'linear' }],
+    },
+    {
+      id: 'why_sum', title: 'A sum has no order', formula: 'emb.order',
+      notes: 'Why? Attention builds its result as a weighted sum of value vectors. The weights depend on what the words are, not on where they stand, and a sum gives the same answer in any order. Swapping dog and man only swaps two terms of the sum. A causal mask helps a little, since a word sees only earlier ones, but then order can only be worked out indirectly.',
+      shot: { x: ORDER_X - 0.8, y: 0.1, z: 0, r: 32, az: -16, el: 11 }, shotDur: 24,
+      moves: [],
     },
     {
       id: 'fixed', title: 'With positions, the two differ', formula: 'emb.add',
-      notes: 'Now add GPT-2\'s position vectors before the same layer. The output for "again" changes by 7%. The two orders no longer look the same, and later layers can use that. So where do these vectors come from?',
-      moves: [{ ch: 'posOn', to: 1, at: 0.4, dur: 2.4 }],
-      hold: 2,
+      notes: 'The repair is to tell the model where each token is. GPT-2 adds a second vector, one for each position, before the first layer. Watch the numbers change. Now the output for again differs between the two sentences, by about 7 percent. The two orders no longer look the same, and later layers can build on that difference.',
+      shot: { x: ORDER_X - 0.8, y: 0.1, z: 0, r: 34, az: -4, el: 7 }, shotDur: 22,
+      moves: [{ ch: 'posOn', to: 1, at: 4, dur: 3 }],
     },
     {
       id: 'add', title: 'GPT-2 adds a vector for each position', formula: 'emb.add',
-      notes: 'Above, the seven token rows. Below, seven rows from a second table: one for position 0, one for position 1, and so on. They are simply added, number by number. The sum is what enters the first block, and we call it x from now on.',
+      notes: 'Here is that addition for our own sentence. Above, the seven token rows. Below, seven rows from a second table: one for position 0, one for position 1, and so on. They are added together, number by number, and nothing else happens. The result is what enters the first block of the model. From now on we call it x.',
       shot: { x: ADD_X - 0.6, y: 0.2, z: 0, r: 41, az: -12, el: 7 }, shotDur: 2.8,
-      moves: [{ ch: 'show', to: 1, at: 1.4, dur: 2 }, { ch: 'add', to: 1, at: 4.4, dur: 2.2 }],
-      hold: 2,
+      moves: [{ ch: 'show', to: 1, at: 2, dur: 4 }, { ch: 'add', to: 1, at: 13, dur: 4 }],
     },
     {
       id: 'path', title: 'What training found: a spiral', formula: 'emb.path',
-      notes: 'These are GPT-2\'s real position vectors, every fourth of the 1,024, squeezed into 3D. The model started from random numbers, and neighbouring positions ended up next to each other on a smooth spiral. Three dimensions hold 90% of the spread. The weakness: the table ends at 1,024, so GPT-2 has no vector for a longer text.',
+      notes: 'What did training put into the position table? These are the real position vectors, every fourth one of the 1,024, shown in three dimensions, which hold 90 percent of their spread. They began as random numbers. After training, neighbouring positions lie next to each other on a smooth curve that winds like a spiral. The model discovered that positions form a line.',
       shot: { x: PATH_X - 3.4, y: 0.2, z: 0, r: 38, az: -16, el: 14 }, shotDur: 2.8,
-      moves: [{ ch: 'path', to: 1, at: 1.4, dur: 5, ease: 'linear' }, { ch: 'pathSpin', to: 1, at: 1.4, dur: 9 }],
-      hold: 2,
+      moves: [{ ch: 'path', to: 1, at: 2, dur: 12, ease: 'linear' }, { ch: 'pathSpin', to: 0.6, at: 2, dur: 20, ease: 'linear' }],
+    },
+    {
+      id: 'limit', title: 'Where the table ends',
+      notes: 'This design has a weakness you can see in the picture. The curve stops at 1,024. GPT-2 has a learned vector for those positions and for no others, so it cannot read a longer text at all. Newer models wanted something that does not depend on a fixed table. That leads to the most common method today.',
+      shot: { x: PATH_X - 3.4, y: 0.2, z: 0, r: 34, az: -4, el: 22 }, shotDur: 24,
+      moves: [{ ch: 'pathSpin', to: 1, at: 0, dur: 24, ease: 'linear' }],
     },
     {
       id: 'turn', title: 'RoPE: turn the vector instead', formula: 'emb.rotate',
-      notes: 'Newer models such as Llama add nothing to the embedding. They take the query and key in each layer, cut them into pairs of numbers, and read each pair as an arrow on a disc. The position turns the arrow: one step per token. Its length stays the same; only its direction changes.',
+      notes: 'It is called rotary position embedding, or RoPE, and Llama and many other models use it. Nothing is added to the embedding. Instead, inside every layer, the query and the key are cut into pairs of numbers, and each pair is read as an arrow on a disc. The position of the token turns the arrow: one equal step for each place.',
       shot: { x: TURN_X - 0.4, y: -0.3, z: 0, r: 37, az: -12, el: 7 }, shotDur: 2.8,
-      moves: [{ ch: 'turnIn', to: 1, at: 1.4, dur: 1.6, ease: 'linear' }, { ch: 'turn', to: 1, at: 3.4, dur: 3.2 }],
-      hold: 2,
+      moves: [{ ch: 'turnIn', to: 1, at: 2, dur: 6, ease: 'linear' }, { ch: 'turn', to: 1, at: 10, dur: 8 }],
     },
     {
       id: 'relative', title: 'Only the distance matters', formula: 'emb.relative',
-      notes: 'A query at position 4 and a key at position 0. First we move both six places along: both arrows turn, the angle between them does not, and the score does not move. Then we move only the key, and the score changes. So the score depends on the distance and not on the place. Use the sliders to try it.',
+      notes: 'Now the reason this works so well. Here is a query at position 4 and a key at position 0. Watch what happens when we move both of them along by six places. Both arrows turn, by the same amount. The angle between them does not change, and so the score does not change either, however far along the text we are.',
       shot: { x: PAIR_X + 1.6, y: 0, z: 0, r: 31, az: -10, el: 6 }, shotDur: 2.6,
-      moves: [
-        { ch: 'pair', to: 1, at: 1.4, dur: 1.4 },
-        { ch: 'm', to: 10, at: 3.6, dur: 4 }, { ch: 'n', to: 6, at: 3.6, dur: 4 },
-        { ch: 'n', to: 9, at: 9, dur: 2.4 },
-      ],
-      hold: 2,
+      moves: [{ ch: 'pair', to: 1, at: 1.5, dur: 2 }, { ch: 'm', to: 10, at: 6, dur: 12, ease: 'linear' }, { ch: 'n', to: 6, at: 6, dur: 12, ease: 'linear' }],
+    },
+    {
+      id: 'distance', title: 'Move one, and the score changes', formula: 'emb.relative',
+      notes: 'Now move only the key. The angle between the two arrows changes, and the score changes with it. So the score between two tokens depends on how far apart they are, not on where in the text they sit. A pattern learned at the start of a document, such as look three words back, works just as well on page forty.',
+      shot: { x: PAIR_X + 1.6, y: 0, z: 0, r: 29, az: -4, el: 9 }, shotDur: 22,
+      moves: [{ ch: 'n', to: 9, at: 3, dur: 6, ease: 'linear' }, { ch: 'n', to: 2, at: 12, dur: 8, ease: 'linear' }],
     },
     {
       id: 'speeds', title: 'Each pair turns at its own speed', formula: 'emb.theta',
-      notes: 'Five of the 32 pairs in a head of 64 dimensions, over 64 tokens. The first pair needs about 6 tokens for a full turn, so it tells neighbours apart. The slowest one here needs 628. Together they work like the hands of a clock: fast hands for detail, slow hands for long distances.',
+      notes: 'One disc is not enough, since a full turn would make far positions look like near ones. A head of 64 dimensions has 32 pairs, each turning at its own speed. Here are five of them over 64 tokens. The first needs about 6 tokens for a full turn. The slowest one shown needs 628. In the original recipe the speeds fall away smoothly from the first pair to the last.',
       shot: { x: SPEED_X + 0.6, y: -0.2, z: 0, r: 46, az: -18, el: 9 }, shotDur: 2.8,
-      moves: [{ ch: 'speed', to: 1, at: 1.4, dur: 1.2, ease: 'linear' }, { ch: 'run', to: SPAN, at: 2.6, dur: 6, ease: 'linear' }],
-      hold: 2,
+      moves: [{ ch: 'speed', to: 1, at: 1.5, dur: 3, ease: 'linear' }, { ch: 'run', to: SPAN, at: 5, dur: 18, ease: 'linear' }],
     },
     {
       id: 'kernel', title: 'Distance is built into the score', formula: 'emb.kernel',
-      notes: 'Give every token the same query and key, so only position is left. This is the score for each pair of positions. It is highest at distance 0, and every diagonal has one height: same distance, same score. RoPE has no parameters, and it is applied to queries and keys, never to values. Next: what queries and keys are.',
+      notes: 'Put all the pairs together. Give every token the same query and key, so that only position is left, and compute the score for every pair of positions. The result is this landscape. It is highest along the diagonal, where the distance is zero. Every diagonal has one height, because the same distance always gives the same score.',
       shot: { x: KERNEL_X - 1.5, y: -1.1, z: 0, r: 58, az: 34, el: 26 }, shotDur: 3,
-      moves: [{ ch: 'kernel', to: 1, at: 1.6, dur: 3, ease: 'linear' }, { ch: 'band', to: 1, at: 5.4, dur: 1.2 }],
-      hold: 2.5,
+      moves: [{ ch: 'kernel', to: 1, at: 2, dur: 9, ease: 'linear' }, { ch: 'band', to: 1, at: 14, dur: 3 }],
+    },
+    {
+      id: 'recap', title: 'Words and places',
+      notes: 'To sum up. A token is looked up in a learned table and becomes a vector, and directions in that space carry meaning. Position has to be supplied separately: GPT-2 adds a learned vector for each place, and newer models turn the query and key by an angle instead. RoPE learns nothing and is never applied to values. Next: what queries, keys and values are.',
+      shot: { x: KERNEL_X - 1.5, y: -1.1, z: 0, r: 56, az: 4, el: 34 }, shotDur: 26,
+      moves: [],
     },
   ],
   controls: [
@@ -210,17 +262,17 @@ export const embeddingsLesson: Lesson = {
       tableTag.place(p.set(TABLE.x, -TABLE.h / 2 + 1, 0.6), tb, camera);
       for (let t = 0; t < T; t++) {
         const on = at0 ? stagger(ch.rows, t, T, 0.75) : 0;
-        const y0 = tableY(data.ids[t]), y1 = rowY(t), tone = c.set(tokenHues[t % tokenHues.length]).clone();
+        const faded = 0.85 * (1 - Math.max(0, 1 - Math.abs(t - ch.row))), y0 = tableY(data.ids[t]), y1 = rowY(t), tone = c.set(tokenHues[t % tokenHues.length]).clone();
         if (on < 0.002) { table.hide(1 + t); wires.hide(t); } else {
           table.put(1 + t, p.set(TABLE.x, y0, 0.34), IDENTITY, TABLE.w * smooth(on * 3), 0.13, 0.12, tone, 0, 1.2);
-          wires.line(t, p.set(TABLE.x + TABLE.w / 2, y0, 0.34), q.set(ROWS_X - 0.6, y1, 0), 0.07, tone, smooth(on * 2 - 0.3), 0.25);
+          wires.line(t, p.set(TABLE.x + TABLE.w / 2, y0, 0.34), q.set(ROWS_X - 0.6, y1, 0), 0.07, tone, smooth(on * 2 - 0.3), lerp(0.25, faded, ch.pick));
         }
         for (let i = 0; i < C; i++) {
           const k = t * C + i, s = at0 ? stagger(Math.max(0, on * 1.6 - 0.6), i, C, 0.5) : 0;
           if (s < 0.002) { lookup.hide(k); continue; }
-          lookup.put(k, p.set(ROWS_X + i * CELL, y1, 0), IDENTITY, CELL * 0.9 * s, 1.15 * s, 0.4 * s, valueColor(hue.x, data.wte[t][i], eMax, c));
+          lookup.put(k, p.set(ROWS_X + i * CELL, y1, 0), IDENTITY, CELL * 0.9 * s, 1.15 * s, 0.4 * s, valueColor(hue.x, data.wte[t][i], eMax, c), ch.pick * faded);
         }
-        rowNames[t].place(p.set(ROWS_X + C * CELL + 0.1, y1, 0), shown(on), camera, 'left');
+        rowNames[t].place(p.set(ROWS_X + C * CELL + 0.1, y1, 0), Math.max(shown(on), at0 ? stagger(ch.names, t, T) : 0) * (1 - 0.7 * ch.pick * (faded > 0.4 ? 1 : 0)), camera, 'left');
       }
       table.commit(); wires.commit(); lookup.commit();
 
@@ -232,8 +284,9 @@ export const embeddingsLesson: Lesson = {
         const [x, y, z] = w.p;
         p.set((x * Math.cos(sp) + z * Math.sin(sp)) * 9.5, y * 8, (z * Math.cos(sp) - x * Math.sin(sp)) * 9.5).multiplyScalar(lerp(0.6, 1, on));
         p.x += CLOUD_X;
-        dots.put(i, p, IDENTITY, 0.28 * on, 0.28 * on, 0.28 * on, c.set(tokenHues[data.groups.indexOf(w.g)]));
-        wordTags[i].place(q.set(p.x + 0.35, p.y + 0.3, p.z), named[i] ? shown(on) : 0, camera, 'left');
+        const g = data.groups.indexOf(w.g), mine = Math.max(0, 1 - Math.abs(g - ch.group)), size = 0.28 * on * (1 + 0.6 * ch.lit * mine);
+        dots.put(i, p, IDENTITY, size, size, size, c.set(tokenHues[g]), ch.lit * (1 - mine) * 0.85);
+        wordTags[i].place(q.set(p.x + 0.35, p.y + 0.3, p.z), shown(on) * lerp(named[i] ? 1 : 0, named[i] ? mine : 0, ch.lit), camera, 'left');
       });
       dots.commit();
 
