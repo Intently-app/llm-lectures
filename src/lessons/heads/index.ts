@@ -10,7 +10,7 @@ import { TokenLabels } from '../../objects/Mat.ts';
 import { loadData } from '../data.ts';
 
 /** Written by tools/export_gpt2.py from the real model. */
-interface Gpt2 { prompt: string; tokens: string[]; layers: number; heads: number; attention: number[][][][]; next: Array<{ token: string; p: number }>; without?: Record<string, number> }
+interface Gpt2 { prompt: string; tokens: string[]; layers: number; heads: number; attention: number[][][][]; next: Array<{ token: string; p: number }>; without?: Record<string, any> }
 
 const CARD = 5.6;            // distance between cards on the wall
 const FRONT_Z = 26;          // where a head is held up for a closer look
@@ -26,7 +26,7 @@ const HELD = {
 type Held = keyof typeof HELD;
 const HELD_KEYS = Object.keys(HELD) as Held[];
 
-const WALL: Shot = { x: -13, y: 3.5, z: 0, r: 184, az: -12, el: 5 };
+const WALL: Shot = { x: -13, y: 4.5, z: 0, r: 192, az: -12, el: 5 };
 const GRID: Shot = { x: 0, y: 0.2, z: 0, r: 52, az: -14, el: 9 };
 const CLOSE: Shot = { x: -3.4, y: 0, z: FRONT_Z, r: 28.5, az: -16, el: 11 };
 const BARS: Shot = { x: NEXT_X - 1, y: 2.4, z: 0, r: 34, az: -14, el: 10 };
@@ -41,37 +41,38 @@ export const heads: Lesson = {
   summary: 'How 768 dimensions become 12 heads, what all 144 heads look at, three jobs we can name, and why looking is not doing.',
   channels: {
     slab: 0, split: 0, fan: 0, layer: 0, wall: 0, sink: 0, many: 0, back: 0, kinds: 0, away: 0, join: 0,
-    self: 0, prev: 0, ind: 0, neg: 0, mov: 0, row: 0, mark: 0, ablate: 0, mary: 0, next: 0,
+    self: 0, prev: 0, ind: 0, neg: 0, mov: 0, row: 0, mark: 0, ablate: 0, mary: 0, next: 0, guess: 0, diag: 0,
   },
   firstShot: SLABS,
   steps: [
     {
       id: 'why', title: 'One pattern is not enough',
       notes: 'One attention pattern gives each token one row of weights, adding up to one. But a word often needs several things at once: the word just before it, the subject, an earlier copy of itself. One row would blur them all together. So we run attention several times side by side. This amber block is Q for our sentence: fourteen tokens, 768 numbers each. Each copy is free to look for something different.',
-      shot: { ...SLABS, az: -6, r: 36 }, shotDur: 22,
-      moves: [{ ch: 'slab', to: 1, at: 1, dur: 2.4 }],
+      moves: [{ ch: 'slab', to: 1, at: 1, dur: 2.4 }, { ch: 'split', to: 0.3, at: 19, dur: 9 }],
     },
     {
       id: 'split', title: 'Split 768 dimensions into 12 heads', formula: 'heads.split',
       notes: 'GPT-2 does not make twelve full copies. It cuts the 768 numbers into twelve slices of 64. In code it is a reshape and a transpose. Keys and values are cut the same way. Each slice is now a small attention of its own, and all twelve run at once. Nothing is learned in the cut itself. The learning sits in the matrices before it.',
+      shot: { ...SLABS, r: 50 }, shotDur: 4,
       moves: [{ ch: 'split', to: 1, at: 6, dur: 3 }, { ch: 'fan', to: 1, at: 19, dur: 3 }],
     },
     {
       id: 'cost', title: 'What twelve heads cost',
-      detail: { at: 8, runs: [{ text: '2,362,368 parameters per block', weight: 600 }] },
-      notes: 'What does this cost? Almost nothing extra, because twelve times 64 is still 768. In one block the attention weights are about 2.4 million numbers, and over twelve blocks about 28 million, a little under a quarter of the model. We get twelve views for the price of one. Each view is just narrower.',
+      detail: { at: 8, runs: [{ text: '2,362,368 attention parameters per block', weight: 600 }] },
+      notes: 'What does this cost? Almost nothing extra, because twelve times 64 is still 768. In one block, attention has about 2.4 million parameters, and over twelve blocks about 28 million, a little under a quarter of the model. We get twelve views for the price of one. Each view is just narrower.',
       moves: [{ ch: 'fan', to: 0, at: 1, dur: 2.5 }, { ch: 'split', to: 0, at: 6, dur: 2.5 }, { ch: 'split', to: 1, at: 15, dur: 3 }],
     },
     {
       id: 'read', title: 'How to read one head',
       notes: 'Learn to read one head first. This is head 3 of layer 0. Rows are the tokens that look, columns the tokens looked at. A tall bright block is a large weight. The upper right half is missing: the causal mask, no looking into the future. This head mostly looks at itself, the bright diagonal. Try to predict a row before you read it. That habit will help you with every picture like this one.',
       shot: CLOSE, shotDur: 3,
-      moves: [{ ch: 'fan', to: 0, dur: 0.1 }, { ch: 'slab', to: 0, dur: 1.2 }, { ch: 'self', to: 1, at: 1, dur: 2.4 }],
+      moves: [{ ch: 'fan', to: 0, dur: 0.1 }, { ch: 'slab', to: 0, dur: 1.2 }, { ch: 'self', to: 1, at: 1, dur: 2.4 },
+        { ch: 'mark', to: 1, at: 7, dur: 1 }, { ch: 'row', to: 13, at: 8, dur: 9, ease: 'linear' }, { ch: 'mark', to: 0, at: 17, dur: 1 }, { ch: 'diag', to: 1, at: 19, dur: 3 }],
     },
     {
       id: 'rows', title: 'One row, one budget',
       notes: 'Read it row by row. Every row adds up to one, so think of it as a budget. The first token can only see itself. The second splits its budget between two places. The last has fourteen to choose from. The label shows where the largest share of each row goes.',
-      moves: [{ ch: 'mark', to: 1, at: 3, dur: 1 }, { ch: 'row', to: 13, at: 5, dur: 22, ease: 'linear' }],
+      moves: [{ ch: 'diag', to: 0, dur: 0.8 }, { ch: 'row', to: 0, dur: 0.1 }, { ch: 'mark', to: 1, at: 7, dur: 1 }, { ch: 'row', to: 1, at: 11, dur: 1.2 }, { ch: 'row', to: 13, at: 15, dur: 8, ease: 'linear' }],
     },
     {
       id: 'each', title: 'Each head has its own pattern', formula: 'heads.each',
@@ -82,6 +83,7 @@ export const heads: Lesson = {
     {
       id: 'sink', title: 'Why is the first column bright?',
       notes: 'In many heads the first column is bright: rows send much of their budget to the first word, The. It is not a bug. A row must add up to one, so a head cannot say: nothing here for me. A common reading is that it parks the spare weight on the first token. This is called an attention sink.',
+      shot: { ...GRID, az: -3, el: 14, r: 50 }, shotDur: 26,
       moves: [{ ch: 'sink', to: 1, at: 2, dur: 1.6 }],
     },
     {
@@ -104,36 +106,37 @@ export const heads: Lesson = {
       id: 'previous', title: 'Layer 4, head 11: look one token back',
       notes: 'An almost perfect line, one step below the diagonal. Robot looks at small, climbed looks at robot. This is a previous token head. Attention carries information from the token looked at to the token looking. So now the position of robot also says: the word before me was small. Keep that in mind. On its own it looks boring. Its value is in what later layers can do with it.',
       shot: CLOSE, shotDur: 3,
-      moves: [{ ch: 'back', to: 0, dur: 1.4 }, { ch: 'prev', to: 1, at: 1, dur: 2.4 }, { ch: 'row', to: 1, dur: 0.1 }, { ch: 'mark', to: 1, at: 7, dur: 1 }, { ch: 'row', to: 13, at: 9, dur: 14, ease: 'linear' }],
+      moves: [{ ch: 'back', to: 0, dur: 1.4 }, { ch: 'prev', to: 1, at: 1, dur: 2.4 }, { ch: 'row', to: 2, dur: 0.1 }, { ch: 'mark', to: 1, at: 4, dur: 1 }, { ch: 'row', to: 3, at: 6.5, dur: 0.8 }, { ch: 'row', to: 13, at: 9, dur: 6, ease: 'linear' }, { ch: 'row', to: 2, at: 17, dur: 1.5 }],
     },
     {
       id: 'repeat', title: 'When the sentence repeats',
-      notes: 'The second half of the sentence says: the small robot climbed the old. You know the next word is tower, because you just read it. Does a head do this? Here is layer 5, head 5. In the second half each row does not look at its earlier copy. It looks one step to the right of it.',
-      moves: [...swap('prev', 'ind'), { ch: 'row', to: 9, dur: 0.1 }, { ch: 'mark', to: 1, at: 16, dur: 1 }, { ch: 'row', to: 12, at: 18, dur: 12, ease: 'linear' }],
+      notes: 'The second half of the sentence says: the small robot climbed the old. You know the next word is tower, because you just read it. Does a head do this? Here is layer 5, head 5. Watch small and robot. They do not look at their earlier copy. They look one step to the right of it. Not every row is this clean.',
+      moves: [...swap('prev', 'ind'), { ch: 'row', to: 9, dur: 0.1 }, { ch: 'mark', to: 1, at: 16, dur: 1 }, { ch: 'row', to: 10, at: 19, dur: 3 }],
     },
     {
       id: 'induction', title: 'What came next last time?',
       notes: 'Look at the last row. The token old puts 0.91 of its weight on tower, the word that followed old the first time. This is an induction head. It brings back: the word here was tower. It is one of the simplest forms of learning from context, and it works for names and code too. Try it with a made up name: once the model has seen it, it can repeat it.',
+      shot: { ...CLOSE, az: -5, el: 15, r: 27 }, shotDur: 24,
       moves: [{ ch: 'row', to: 13, dur: 2 }, { ch: 'mark', to: 1, dur: 0.6 }],
     },
     {
       id: 'circuit', title: 'Two heads working together',
-      notes: 'How does it find the place? The previous token head already wrote, at the position of tower: the word before me was old. The last token, old, builds a query that asks for exactly that. The key at tower matches, and its value comes back. Two heads in a row do what neither can alone. That is a circuit.',
+      notes: 'How does it find the place? The previous token head already wrote, at the position of tower: the word before me was old. The last token, old, builds a query that asks for exactly that. The key at tower matches, and its value comes back. Together they do what one attention layer cannot. That is a circuit.',
       // First what the lower head wrote at “tower”, then what the upper head asks from the last token.
       moves: [...swap('ind', 'prev'), { ch: 'row', to: 6, at: 1.2, dur: 0.1 }, { ch: 'mark', to: 1, at: 3, dur: 1 },
         { ch: 'mark', to: 0, at: 11, dur: 0.6 }, { ch: 'prev', to: 0, at: 11, dur: 1.2 }, { ch: 'ind', to: 1, at: 12.2, dur: 1.8 }, { ch: 'row', to: 13, at: 12.2, dur: 0.1 }, { ch: 'mark', to: 1, at: 14.5, dur: 1 }],
     },
     {
       id: 'ablate', title: 'Test it: switch one head off',
-      notes: 'A nice story needs a test. We switch layer 4 head 11 off. The induction score of our head only drops from 0.69 to 0.65, and tower from 96 to 95 percent. Other heads do similar work and cover for it. So the circuit is real, but it is not the only path.',
+      notes: 'A nice story needs a test. We switch layer 4 head 11 off by setting its output to zero. The induction score of our head only drops from 0.69 to 0.65, and tower from 96 to 95 percent. So this head helps, but it is not the only path.',
       shot: BARS, shotDur: 3,
-      moves: [{ ch: 'ind', to: 0, dur: 1 }, { ch: 'mark', to: 0, dur: 0.5 }, { ch: 'away', to: 1, dur: 1 }, { ch: 'ablate', to: 1, at: 4, dur: 2.5, ease: 'linear' }],
+      moves: [{ ch: 'ind', to: 0, dur: 1 }, { ch: 'mark', to: 0, dur: 0.5 }, { ch: 'away', to: 1, dur: 1 }, { ch: 'ablate', to: 1, at: 1.2, dur: 2.5, ease: 'linear' }],
     },
     {
       id: 'names', title: 'A second sentence',
       notes: 'A second sentence: when Mary and John went to the store, John gave a drink to. GPT-2 gives Mary 45 percent and John 6. Which head brings the name to the end? Look at every head\'s last row. The winner is layer 10, head 7, with 0.58 of its weight on Mary. So it produces the answer. Does it?',
       shot: CLOSE, shotDur: 3,
-      moves: [{ ch: 'ablate', to: 0, dur: 0.8 }, { ch: 'neg', to: 1, at: 2, dur: 2.4 }, { ch: 'row', to: 13, dur: 0.1 }, { ch: 'mark', to: 1, at: 16, dur: 1.5 }],
+      moves: [{ ch: 'ablate', to: 0, dur: 0.8 }, { ch: 'guess', to: 1, at: 1, dur: 2, ease: 'linear' }, { ch: 'guess', to: 0, at: 10, dur: 0.8 }, { ch: 'neg', to: 1, at: 10.5, dur: 2 }, { ch: 'row', to: 13, dur: 0.1 }, { ch: 'mark', to: 1, at: 16, dur: 1.5 }],
     },
     {
       id: 'mover', title: 'Another head that looks at Mary',
@@ -145,7 +148,7 @@ export const heads: Lesson = {
       id: 'without', title: 'Looking is not doing',
       notes: 'Switch each head off and read Mary again. With the whole model, 45 percent. Without layer 9 head 9 it drops to 41. Without layer 10 head 7, the one that looked most, Mary rises to 68. That head was pushing the answer down. Researchers call these negative name movers. So treat an attention map as a clue, and test it.',
       shot: BARS, shotDur: 3,
-      moves: [{ ch: 'mov', to: 0, dur: 1 }, { ch: 'mark', to: 0, dur: 0.5 }, { ch: 'mary', to: 1, at: 3, dur: 12, ease: 'linear' }],
+      moves: [{ ch: 'mov', to: 0, dur: 1 }, { ch: 'mark', to: 0, dur: 0.5 }, { ch: 'mary', to: 1, at: 1.2, dur: 12, ease: 'linear' }],
     },
     {
       id: 'careful', title: 'Three rules for reading heads',
@@ -163,11 +166,11 @@ export const heads: Lesson = {
       id: 'next', title: 'And the model finishes the sentence',
       notes: 'For our first sentence GPT-2 says tower, with about 96 percent. These are its real top five. It is this sure because the sentence already appeared once. The Mary sentence was harder: its best guess had only 45 percent. Confidence depends on what the context lets the model know.',
       shot: BARS, shotDur: 3,
-      moves: [{ ch: 'join', to: 0, dur: 0.8 }, { ch: 'slab', to: 0, dur: 0.8 }, { ch: 'next', to: 1, at: 3, dur: 3, ease: 'linear' }],
+      moves: [{ ch: 'join', to: 0, dur: 0.8 }, { ch: 'slab', to: 0, dur: 0.8 }, { ch: 'next', to: 1, at: 1, dur: 3, ease: 'linear' }],
     },
     {
       id: 'recap', title: 'What the heads do',
-      notes: 'A head is a small attention, 64 wide, twelve to a block. On one sentence, many are parked. A few have jobs we can name: look one back, or find what came next last time. Still lit are the previous token and induction heads. Next: the MLP, the violet diamond, where each token thinks alone.',
+      notes: 'A head is a small attention, 64 wide, twelve to a block. On one sentence, many are parked. A few have jobs we can name: look one back, or find what came next last time. Still lit are the heads with those two patterns, and a pattern is not proof. Next: the MLP, the violet diamond, where each token thinks alone.',
       shot: WALL, shotDur: 3.6,
       moves: [{ ch: 'next', to: 0, dur: 0.8 }, { ch: 'away', to: 0, at: 0.8, dur: 1.6 }, { ch: 'kinds', to: 1, at: 16, dur: 3 }],
     },
@@ -215,30 +218,36 @@ export const heads: Lesson = {
 
     // Three small bar charts at the same spot; only one shows at a time.
     const z = new THREE.Color(theme.z), mute = new THREE.Color(theme.mute), amber = new THREE.Color(theme.q), q = new THREE.Vector3();
-    const chart = (items: Array<{ name: string; value: number; label: string }>, full: number, gap: number) => {
+    const chart = (title: string, items: Array<{ name: string; value: number; label: string }>, full: number, gap: number, at = NEXT_X, y0 = 0, z0 = 0) => {
+      const heading = new Tag(root, [{ text: title, color: theme.mute, weight: 500 }], 0.85);
       const bars = new Cells(root, items.length, { text: true, shadow: true });
       const names = items.map((t) => new Tag(root, t.name, 0.7));
       return (grown: number) => {
         items.forEach((t, i) => {
-          const on = stagger(grown, i, items.length), x = NEXT_X + (i - (items.length - 1) / 2) * gap, h = Math.max(0.05, (t.value / full) * 6.2) * on;
+          const on = stagger(grown, i, items.length), x = at + (i - (items.length - 1) / 2) * gap, h = Math.max(0.05, (t.value / full) * 6.2) * on;
           if (on < 0.002) bars.hide(i);
           else {
-            bars.put(i, q.set(x, h / 2, 0), IDENTITY, 1.6, h, 1.6, i ? mute : z, 0, 0.9);
-            bars.label(i, t.label, q.set(x, h + valueLift(camera, 1.6), 0), camera.quaternion, 0, on, 2.1);
+            bars.put(i, q.set(x, y0 + h / 2, z0), IDENTITY, 1.6, h, 1.6, i ? mute : z, 0, 0.9);
+            bars.label(i, t.label, q.set(x, y0 + h + valueLift(camera, 1.6), z0), camera.quaternion, 0, on, 2.1);
           }
-          names[i].place(q.set(x, -0.75, 0.8), on, camera);
+          names[i].place(q.set(x, y0 - 0.75, z0 + 0.8), on, camera);
         });
         bars.commit();
+        heading.place(q.set(at, y0 + (Math.max(...items.map((t) => t.value)) / full) * 6.2 + 1.9, z0), smooth(grown * 3), camera);
       };
     };
     const percent = (p: number) => `${fmt(p * 100, 0)}%`;
-    const ablate = chart([{ name: 'whole model', value: 0.69, label: '0.69' }, { name: 'without L4H11', value: 0.65, label: '0.65' }], 1, 5);
-    const mary = chart([
+    const [whole, cut] = data.without!.L4H11.induction as [number, number];
+    const ablate = chart('induction score of layer 5, head 5', [{ name: 'whole model', value: whole, label: fmt(whole) }, { name: 'without L4H11', value: cut, label: fmt(cut) }], 1, 5);
+    const mary = chart('probability of “Mary”', [
       { name: 'whole model', value: two.next[0].p, label: percent(two.next[0].p) },
       { name: 'without L9H9', value: two.without!.L9H9, label: percent(two.without!.L9H9) },
       { name: 'without L10H7', value: two.without!.L10H7, label: percent(two.without!.L10H7) },
     ], 1, 5.4);
-    const predictions = chart(data.next.slice(0, 5).map((t) => ({ name: t.token.trim(), value: t.p, label: `${fmt(t.p * 100, 1)}%` })), 1, 3.1);
+    const predictions = chart('next word', data.next.slice(0, 5).map((t) => ({ name: t.token.trim(), value: t.p, label: `${fmt(t.p * 100, 1)}%` })), 1, 3.1);
+
+    // Shown where the second sentence's cards will appear.
+    const guess = chart('next word', two.next.slice(0, 4).map((t) => ({ name: t.token.trim(), value: t.p, label: percent(t.p) })), 1, 3.1, -0.6, -4, FRONT_Z);
 
     return (ch) => {
       // --- 768 dimensions cut into 12, and put back ------------------------------------------------
@@ -292,7 +301,7 @@ export const heads: Lesson = {
         const v = att[i][j], d = (0.08 + v * 1.1) * scale;
         q.set(cx + (j - (T - 1) / 2) * cell, cy + ((T - 1) / 2 - i) * cell, cz + d / 2);
         const lit = Math.max(0, 1 - Math.abs(i - ch.row));
-        close.put(n, q, IDENTITY, cell * 0.92 * grown, cell * 0.92 * grown, d * grown, shade(v, c), mark * (1 - lit) * 0.75, 1);
+        close.put(n, q, IDENTITY, cell * 0.92 * grown, cell * 0.92 * grown, d * grown, shade(v, c), Math.max(mark * (1 - lit) * 0.75, i === j ? 0 : ch.diag * 0.8), 1);
       }
       close.commit();
       const labels = smooth(near * 4 - 3), edge = (T / 2) * cell;
@@ -309,6 +318,7 @@ export const heads: Lesson = {
       // --- The three charts ----------------------------------------------------------------------
       ablate(ch.ablate);
       mary(ch.mary);
+      guess(ch.guess);
       predictions(ch.next);
     };
   },

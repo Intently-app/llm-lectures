@@ -86,4 +86,7 @@ for pid, text in PROMPTS.items():
             cut = model(ids, output_attentions=True)
         hook.remove()
         a2, p2 = torch.stack(cut.attentions)[:, 0], cut.logits[0, -1].softmax(-1)[i[0]]
+        if pid == "repeat":
+            data["without"] = {"L4H11": {"induction": [round(float(induction(att)[5, 5]), 4), round(float(induction(a2)[5, 5]), 4)], "next": round(float(p2), 4)}}
+            path.write_text(json.dumps(data, separators=(",", ":")))
         print(f"  with L4H11 off: L5H5 induction {induction(att)[5, 5]:.2f} -> {induction(a2)[5, 5]:.2f}, p({tok.decode([int(i[0])])!r}) {p[0]:.3f} -> {p2:.3f}")

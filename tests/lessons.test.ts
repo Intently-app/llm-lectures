@@ -184,6 +184,10 @@ describe('what lecture 5 says', () => {
     expect(k.self[at(0, 3)]).toBeGreaterThan(0.8);
     expect(pct(one.next[0].p)).toBe(96);
   });
+  it('switching the previous-token head off', () => {
+    expect(one.without.L4H11.induction.map(pct)).toEqual([69, 65]);
+    expect(pct(one.without.L4H11.next)).toBe(95);
+  });
   it('the sentence about Mary', () => {
     const mary = two.tokens.indexOf(' Mary'), john = two.next.find((t: { token: string }) => t.token === ' John');
     const last = (l: number, h: number) => two.attention[l][h][13][mary];

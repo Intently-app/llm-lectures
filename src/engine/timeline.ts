@@ -96,7 +96,7 @@ export class Timeline {
     for (let i = list.length - 1; i >= 0; i--) {
       const s = list[i];
       if (t < s.start) continue;
-      if (t >= s.end) return s.to;
+      if (t >= s.end - 1e-9) return s.to; // start + duration can miss the step's end by one bit
       return s.from + (s.to - s.from) * easings[s.ease]((t - s.start) / (s.end - s.start));
     }
     return this.initial[ch];
