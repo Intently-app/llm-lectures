@@ -107,6 +107,14 @@ describe('KV cache', () => {
     expect(cacheBytes({ ...LLAMA3_8B, kvHeads: 32 }) / GiB).toBe(4);
     expect(cacheBytes({ ...LLAMA3_8B, kvHeads: 1 }) / GiB).toBe(0.125);
     expect((LLAMA3_8B.params * 2) / GiB).toBeCloseTo(15, 0);
+    // Said in lecture 8.
+    expect([naivePasses(10), naivePasses(10) - 10, naivePasses(100), naivePasses(1000)]).toEqual([55, 45, 5050, 500500]);
+    expect(naivePasses(100) / naivePasses(50)).toBeCloseTo(4, 0);
+    expect([cacheBytes({ ...GPT2, tokens: 1 }) / 2, cacheBytes({ ...GPT2, tokens: 1 }) / 1024]).toEqual([18432, 36]);
+    expect(cacheBytes({ ...GPT2, tokens: 256 }) / 2 ** 20).toBe(9);
+    expect((10 * cacheBytes({ ...LLAMA3_8B, tokens: 131072 })) / GiB).toBe(160);
+    expect(cacheBytes({ ...LLAMA3_8B, tokens: 131072 }, 1) / GiB).toBe(8);
+    expect(cacheBytes({ ...LLAMA3_8B, kvHeads: 1 }) / 2 ** 20).toBe(128);
   });
   it('counts the parameters of Llama 3 8B from its published sizes', () => {
     const d = 4096, layer = 2 * d * d + 2 * d * 1024 + 3 * d * 14336 + 2 * d;

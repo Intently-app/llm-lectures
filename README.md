@@ -14,7 +14,7 @@ browser, and the numbers about GPT-2 are exported from the real model.
 | 5 | **Many heads, in the real GPT-2**: 768 → 12 × 64, all 144 heads, previous-token and induction heads | 23 |
 | 6 | **The MLP and the residual stream**: 24 additions to one vector, 768 → 3,072 → 768, GELU, the logit lens, parameters | 25 |
 | 7 | **Choosing the next word**: the long tail, greedy loops, temperature, top-k, top-p, the random draw | 26 |
-| 8 | **Why generation is fast: the KV cache**: repeated work, why keys and values can be kept, memory, shared heads | 8 |
+| 8 | **Why generation is fast: the KV cache**: repeated work, why keys and values can be kept, memory, shared heads | 27 |
 
 The order is the way a token travels through the model. Ideas and open work are in the
 [issues](https://github.com/Intently-app/llm-lectures/issues).
@@ -71,7 +71,7 @@ jerky.
 `notes` in the code, so change the notes there and run `npm run script`; a test fails if the two differ.
 
 In an exported video, each step lasts at least as long as its notes take to say at 140 words a minute, so you only need
-to lay your voice over it. Lectures 1 to 7 are about 10 minutes long this way; the others are still shorter.
+to lay your voice over it. Lectures 1 to 8 are about 10 minutes long this way; the others are still shorter.
 
 ### Parts of the model
 
