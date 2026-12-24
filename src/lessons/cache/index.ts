@@ -60,13 +60,13 @@ export const cacheLesson: Lesson = {
       id: 'mask5', title: 'A new token changes nothing above it', formula: 'kv.mask', drift: -5,
       notes: 'Now add the fifth token, "it". A new row and a new column appear. The new row is the only one with new numbers. The new column is all zeros for the earlier tokens, because they are not allowed to look at it. So the first four rows are exactly what they were, and so is everything computed from them, in every layer.',
       shot: { x: MASK_X - 1.5, y: 0, z: 0, r: 30, az: -12, el: 9 }, shotDur: 2,
-      moves: [{ ch: 'mask5', to: 1, at: 5, dur: 2 }, { ch: 'hl', to: 1, at: 15.5, dur: 4 }],
+      moves: [{ ch: 'mask5', to: 1, at: 5, dur: 2 }, { ch: 'hl', to: 1, at: 17.5, dur: 4 }],
     },
     {
       id: 'keys', title: 'Keys and values of the old tokens', formula: 'kv.same', drift: 5,
       notes: 'Each token makes a key, which says what it has to offer, and a value, which is what it passes on. Here are K and V for the first four tokens. They were computed in earlier runs. Each one depends only on its own token and those before it, so a new token cannot change them.',
       shot: { x: KV_X - 1.2, y: 0.5, z: 0, r: 31, az: -13, el: 8 }, shotDur: 2.8,
-      moves: [{ ch: 'kv', to: 1, at: 2, dur: 3, ease: 'linear' }],
+      moves: [{ ch: 'kv', to: 1, at: 2, dur: 3, ease: 'linear' }, { ch: 'hl', to: 0.5, at: 14.5, dur: 2.5 }, { ch: 'hl', to: 0, at: 17, dur: 2 }],
     },
     {
       id: 'same', title: 'One new row, four old ones', formula: 'kv.same', drift: -5,
@@ -298,7 +298,7 @@ export const cacheLesson: Lesson = {
       // --- The mask -----------------------------------------------------------------------------------
       const inMask = looking(MASK_X) ? 1 : 0, grid = flat({ x: MASK_X, y: 0, z: 0 }, tokens.length, tokens.length, 1.3);
       const seenAt = (r: number, k: number) => inMask * (r < LAST && k < LAST ? stagger(ch.mask, r, LAST, 0.6) : smooth(ch.mask5));
-      maskMat.update({ from: grid, shape: `${ch.mask5 < 0.5 ? LAST : tokens.length} × ${ch.mask5 < 0.5 ? LAST : tokens.length}`, cellShow: seenAt, unsigned: () => true, dim: (r, k) => (k > r ? 0.75 : 0), glow: (r) => Math.sin(Math.PI * clamp01(r === LAST ? ch.mask5 : ch.hl)) * (r === LAST ? 1 : 1.6) }, camera);
+      maskMat.update({ from: grid, shape: `${ch.mask5 < 0.5 ? LAST : tokens.length} × ${ch.mask5 < 0.5 ? LAST : tokens.length}`, cellShow: seenAt, unsigned: () => true, dim: (r, k) => (k > r ? 0.75 : 0), glow: (r) => Math.sin(Math.PI * clamp01(r === LAST ? ch.mask5 : ch.hl)) * (r === LAST ? 1 : 0.9) }, camera);
       maskRows.update((r, o) => { grid.at(r, 0, o); o.x -= 1.1; return o; }, inMask * smooth(ch.mask * 3), camera, 'right', (r) => (r < LAST ? 1 : smooth(ch.mask5)));
 
       // --- Keys and values ----------------------------------------------------------------------------
@@ -308,7 +308,7 @@ export const cacheLesson: Lesson = {
       const old = (r: number) => (r < LAST ? 0.3 * smooth(ch.add * 3 - 2) * (1 - apart) : 0);
       const shape = `${ch.add < 0.5 ? LAST : T} × ${DK}`;
       const seen = (r: number) => near * (r < LAST ? stagger(ch.kv, r, LAST, 0.6) : smooth(ch.add));
-      kMat.update({ from: at(kx), shape, cellShow: (r) => seen(r), dim: (r) => old(r), glow: (r) => (r === LAST ? Math.sin(Math.PI * clamp01(ch.add)) : 0) }, camera);
+      kMat.update({ from: at(kx), shape, cellShow: (r) => seen(r), dim: (r) => old(r), glow: (r) => (r === LAST ? Math.sin(Math.PI * clamp01(ch.add)) : ch.add < 0.01 && looking(KV_X) ? Math.sin(Math.PI * clamp01(ch.hl)) : 0) }, camera);
       vMat.update({ from: at(vx), shape, cellShow: (r) => seen(r), dim: (r) => old(r), glow: (r) => (r === LAST ? Math.sin(Math.PI * clamp01(ch.add)) : 0) }, camera);
       names.update((r, o) => { at(kx).at(r, 0, o); o.x -= 1.05; return o; }, near * smooth(ch.kv * 3), camera, 'right', (r) => (r < LAST ? 1 : smooth(ch.add)));
       qMat.update({ from: single(kvCenter.q, DK), cellShow: () => smooth(ask * 4) }, camera);
@@ -345,7 +345,7 @@ export const cacheLesson: Lesson = {
       }
       rack.commit();
       const used = Math.round(Math.min(ch.fill * GPT2.tokens, lerp(GPT2.tokens, GPT2.tokens / 4, smooth(ch.win))));
-      if (inGrid && ch.counted > 0.5) growNames[2].set([{ text: '18,432 numbers per token', font: fonts.mono }, { text: `  × ${used.toLocaleString('en-US')} tokens`, color: theme.p, font: fonts.mono }, { text: `  = ${fmt(cacheBytes({ ...GPT2, tokens: used }) / MiB, 0)} MiB`, font: fonts.mono }]);
+      if (inGrid && ch.counted > 0.5) growNames[2].set([{ text: '18,432 numbers × 2 bytes', font: fonts.mono }, { text: `  × ${used.toLocaleString('en-US')} tokens`, color: theme.p, font: fonts.mono }, { text: `  = ${fmt(cacheBytes({ ...GPT2, tokens: used }) / MiB, 0)} MiB`, font: fonts.mono }]);
       else if (inGrid) growNames[2].set([{ text: `${ch.win > 0.5 ? 'last ' : ''}${used.toLocaleString('en-US')} tokens`, color: theme.p, font: fonts.mono }, { text: `   ${fmt(cacheBytes({ ...GPT2, tokens: used }) / MiB, 0)} MiB`, font: fonts.mono }]);
       growNames[0].place(p.set(GROW_X - LEN / 2 - 0.4, 0, -7.4), inGrid * smooth(ch.grid * 2 - 1), camera, 'right');
       growNames[1].place(p.set(GROW_X - LEN / 2 - 0.6, -6.3, 0), inGrid * smooth(ch.grid * 2 - 1), camera, 'right');
