@@ -22,7 +22,7 @@ Afterwards you can explain a token's path through a model. 12 of 13 finished.
 | 1.7 | The MLP and the residual stream | follow one vector through a block | 1.6 | — | checked |
 | 1.8 | Choosing the next word | explain greedy, temperature, top-k and top-p | 1.5 | Sampling techniques | checked |
 | 1.9 | Why generation is fast: the KV cache | say what is kept between tokens and what it weighs | 1.4 | Key-value cache, MQA, GQA | checked |
-| 1.10 | Cheaper attention | compare GQA, MLA and sparse attention | 1.9 | Attention alternatives | checked |
+| 1.10 | Cheaper attention | compare GQA, MLA and sparse attention | 1.9, 1.6 | Attention alternatives | checked |
 | 1.11 | Encoder and decoder | tell the three transformer families apart | 1.4 | Encoder-decoder and decoder-only | checked |
 | 1.12 | Mixture of experts | say why total and active parameters differ | 1.7 | Mixture of experts | planned |
 
@@ -50,7 +50,7 @@ Afterwards you can train a small model from scratch. 0 of 7 finished.
 | 3.3 | The training loop | write a loop with an optimiser and read its loss curve | 3.2 | Training optimisation and monitoring | planned |
 | 3.4 | The transformer in code | write the model you watched in series 1 | 3.3, 1.7 | PyTorch and resource accounting; Architectures and hyperparameters | planned |
 | 3.5 | Data and tokenizer | build a clean dataset and train a tokenizer on it | 3.3, 1.2 | Data: sources, filtering, deduplication, synthetic; Pre-training data | planned |
-| 3.6 | Train a tiny model | train your own small model and sample from it | 3.4, 3.5 | — | planned |
+| 3.6 | Train a tiny model | train your own small model and sample from it | 3.4, 3.5, 1.8 | — | planned |
 | 3.7 | What bigger takes | estimate the cost of a larger training run | 3.6 | GPUs and TPUs; Parallelism; Scaling laws; Distributed training | planned |
 
 ## Series 4: Make it yours
@@ -73,11 +73,11 @@ Afterwards you can run a private assistant on your own machine. 0 of 6 finished.
 | Id | Lecture | After it you can | First watch | Topics | Status |
 |---|---|---|---|---|---|
 | 5.1 | Structured output and tool calling | get output a program can rely on | 2.5 | Structured output | planned |
-| 5.2 | Embeddings and retrieval (RAG) | answer questions from your own documents | 5.1, 1.3 | Vector storage; Retrieval augmented generation; Advanced retrieval | planned |
-| 5.3 | Agents and MCP | build a loop in which the model uses tools | 5.1 | Agents; Model Context Protocol | planned |
-| 5.4 | Serving your model | serve a model behind an API to more than one request | 2.4, 2.5 | Inference; Speculative decoding; Serving and deployment | planned |
-| 5.5 | Prompt injection and safety | attack your own app and limit the damage | 5.2, 5.3 | Prompt hacking and injection; Poisoned data and backdoors | planned |
-| 5.6 | Your private assistant | put it together, evaluate it and watch it run | 5.2, 5.3, 5.4, 5.5 | Defences and monitoring | planned |
+| 5.2 | Embeddings and retrieval (RAG) | answer questions from your own documents | 5.1, 1.3 | Vector storage; Retrieval augmented generation; Advanced retrieval; Evaluating retrieval | planned |
+| 5.3 | Agents and MCP | build a loop in which the model uses tools | 5.1 | Agents; Model Context Protocol; Conversation memory; Orchestration frameworks | planned |
+| 5.4 | Serving your model | serve a model behind an API to more than one request | 2.4, 2.5 | Inference; Speculative decoding; Serving and deployment; LLM APIs | planned |
+| 5.5 | Prompt injection and safety | attack your own app and limit the damage | 5.2, 5.3, 4.3 | Prompt hacking and injection; Poisoned data and backdoors | planned |
+| 5.6 | Your private assistant | put it together, evaluate it and watch it run | 5.2, 5.3, 5.4, 5.5, 4.6 | Defences and monitoring | planned |
 
 ## New ideas
 

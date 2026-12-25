@@ -50,6 +50,10 @@
     {"name": "Model merging", "source": "llm-course", "backlog": "Useful, not needed for the end goal."},
     {"name": "Interpretability", "source": "llm-course", "backlog": "A good later series of its own."},
     {"name": "Flash Attention", "source": "llm-course", "backlog": "Comes with serving or a performance series."},
-    {"name": "On phones and in the browser", "source": "llm-course", "backlog": "After the desktop path is complete."}
+    {"name": "On phones and in the browser", "source": "llm-course", "backlog": "After the desktop path is complete."},
+    {"name": "LLM APIs", "source": "llm-course", "lecture": "5.4"},
+    {"name": "Conversation memory", "source": "llm-course", "lecture": "5.3"},
+    {"name": "Orchestration frameworks", "source": "llm-course", "lecture": "5.3"},
+    {"name": "Evaluating retrieval", "source": "llm-course", "lecture": "5.2"}
   ]
 }

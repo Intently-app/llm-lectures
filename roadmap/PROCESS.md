@@ -9,9 +9,10 @@ lecture, or a reason to wait (`backlog`) or to be left out (`out`). `npm run roa
 1. Set it to `building` and give it an issue. Record the primary sources there before writing: papers, documentation,
    released code.
 2. The video: a lesson in `src/lessons/` with its script, as in the README.
-3. From series 2 on, the lab in `labs/<id>/`: Python run with `uv`, versions pinned, and a `README.md` with
+3. From series 2 on, and for episodes, the lab in `labs/<id>/`: Python run with `uv`, versions pinned, and a `README.md` with
    `## Exercise` and `## Expected output`. Say which machines it was run on; what was not run is marked "untested".
-4. Finished means all of:
+4. Finished means all of the following. The test checks the lecture, script, lab and date; the rest is on whoever
+   marks it `checked`:
    - every number or claim is computed, measured or comes from a recorded source;
    - `npm test` and `npx tsc --noEmit` pass, and the stills have been looked at;
    - the lab ran from a clean checkout and gave the expected output;

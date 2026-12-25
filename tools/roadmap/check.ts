@@ -46,6 +46,8 @@ export function problems({ series, lectures, topics }: Roadmap, repo: Repo): str
       else if (!seen.has(need)) bad(`needs ${need}, which comes later`);
     }
     seen.add(l.id);
+    if (l.lesson && lectures.some((o) => o !== l && o.lesson === l.lesson)) bad(`shares the lecture "${l.lesson}" with another entry`);
+    if (l.verified && !(/^\d{4}-\d{2}-\d{2}$/.test(l.verified) && !Number.isNaN(Date.parse(l.verified)))) bad('verified is not a date like 2026-12-25');
     if (!finished(l)) continue;
     const entry = repo.lessons.find((x) => x.id === l.lesson);
     if (!entry) bad('finished, but has no lecture in src/lessons/index.ts');

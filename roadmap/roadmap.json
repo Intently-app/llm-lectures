@@ -17,7 +17,7 @@
     {"id": "1.7", "title": "The MLP and the residual stream", "can": "follow one vector through a block", "needs": ["1.6"], "status": "checked", "lesson": "mlp", "verified": "2026-12-25"},
     {"id": "1.8", "title": "Choosing the next word", "can": "explain greedy, temperature, top-k and top-p", "needs": ["1.5"], "status": "checked", "lesson": "sampling", "verified": "2026-12-25"},
     {"id": "1.9", "title": "Why generation is fast: the KV cache", "can": "say what is kept between tokens and what it weighs", "needs": ["1.4"], "status": "checked", "lesson": "cache", "verified": "2026-12-25"},
-    {"id": "1.10", "title": "Cheaper attention", "can": "compare GQA, MLA and sparse attention", "needs": ["1.9"], "status": "checked", "lesson": "frontier", "verified": "2026-12-25"},
+    {"id": "1.10", "title": "Cheaper attention", "can": "compare GQA, MLA and sparse attention", "needs": ["1.9", "1.6"], "status": "checked", "lesson": "frontier", "verified": "2026-12-25"},
     {"id": "1.11", "title": "Encoder and decoder", "can": "tell the three transformer families apart", "needs": ["1.4"], "status": "checked", "lesson": "encoder", "verified": "2026-12-25"},
     {"id": "1.12", "title": "Mixture of experts", "can": "say why total and active parameters differ", "needs": ["1.7"], "status": "planned"},
     {"id": "2.1", "title": "Your machine and your first model", "can": "run an open model and measure its tokens per second", "needs": ["1.8"], "status": "planned", "lab": "labs/2.1", "issue": 55},
@@ -31,7 +31,7 @@
     {"id": "3.3", "title": "The training loop", "can": "write a loop with an optimiser and read its loss curve", "needs": ["3.2"], "status": "planned", "lab": "labs/3.3"},
     {"id": "3.4", "title": "The transformer in code", "can": "write the model you watched in series 1", "needs": ["3.3", "1.7"], "status": "planned", "lab": "labs/3.4"},
     {"id": "3.5", "title": "Data and tokenizer", "can": "build a clean dataset and train a tokenizer on it", "needs": ["3.3", "1.2"], "status": "planned", "lab": "labs/3.5"},
-    {"id": "3.6", "title": "Train a tiny model", "can": "train your own small model and sample from it", "needs": ["3.4", "3.5"], "status": "planned", "lab": "labs/3.6"},
+    {"id": "3.6", "title": "Train a tiny model", "can": "train your own small model and sample from it", "needs": ["3.4", "3.5", "1.8"], "status": "planned", "lab": "labs/3.6"},
     {"id": "3.7", "title": "What bigger takes", "can": "estimate the cost of a larger training run", "needs": ["3.6"], "status": "planned", "lab": "labs/3.7"},
     {"id": "4.1", "title": "Base and instruct models", "can": "say what post-training changes", "needs": ["2.6", "3.6"], "status": "planned", "lab": "labs/4.1"},
     {"id": "4.2", "title": "Prompt, retrieve or fine-tune", "can": "choose the cheapest fix for a failing model", "needs": ["4.1"], "status": "planned", "lab": "labs/4.2"},
@@ -43,7 +43,7 @@
     {"id": "5.2", "title": "Embeddings and retrieval (RAG)", "can": "answer questions from your own documents", "needs": ["5.1", "1.3"], "status": "planned", "lab": "labs/5.2"},
     {"id": "5.3", "title": "Agents and MCP", "can": "build a loop in which the model uses tools", "needs": ["5.1"], "status": "planned", "lab": "labs/5.3"},
     {"id": "5.4", "title": "Serving your model", "can": "serve a model behind an API to more than one request", "needs": ["2.4", "2.5"], "status": "planned", "lab": "labs/5.4"},
-    {"id": "5.5", "title": "Prompt injection and safety", "can": "attack your own app and limit the damage", "needs": ["5.2", "5.3"], "status": "planned", "lab": "labs/5.5"},
-    {"id": "5.6", "title": "Your private assistant", "can": "put it together, evaluate it and watch it run", "needs": ["5.2", "5.3", "5.4", "5.5"], "status": "planned", "lab": "labs/5.6"}
+    {"id": "5.5", "title": "Prompt injection and safety", "can": "attack your own app and limit the damage", "needs": ["5.2", "5.3", "4.3"], "status": "planned", "lab": "labs/5.5"},
+    {"id": "5.6", "title": "Your private assistant", "can": "put it together, evaluate it and watch it run", "needs": ["5.2", "5.3", "5.4", "5.5", "4.6"], "status": "planned", "lab": "labs/5.6"}
   ]
 }

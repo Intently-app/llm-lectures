@@ -26,6 +26,8 @@ describe('roadmap rules', () => {
     ['a prerequisite that comes later', made([lecture('1.0', { needs: ['1.1'] }), lecture('1.1')]), repo(), 'comes later'],
     ['a lecture listed twice', made([lecture('1.0'), lecture('1.0')]), repo(), 'twice'],
     ['a lecture that is not on the roadmap', made([]), repo({}, [], [{ n: 1, id: 'x' }]), 'not on the roadmap'],
+    ['a lecture used by two entries', made([lecture('1.0', { lesson: 'x' }), lecture('1.1', { lesson: 'x' })]), repo(), 'shares the lecture'],
+    ['a verified that is not a date', made([lecture('1.0', { verified: 'soon' })]), repo(), 'not a date'],
     ['finished with no lecture', made([done]), repo(full, ['run.py']), 'no lecture'],
     ['finished with no script', made([done]), repo({ 'labs/2.1/README.md': full['labs/2.1/README.md'] }, ['run.py'], [{ n: 12, id: 'x' }]), 'no script'],
     ['finished with no lab', made([done]), repo({ 'scripts/12-x.md': '' }, [], [{ n: 12, id: 'x' }]), 'no lab'],
