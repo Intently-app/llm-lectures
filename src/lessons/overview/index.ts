@@ -67,7 +67,7 @@ export const overview: Lesson = {
     },
     {
       id: 'order', drift: -8, title: 'Order has to be added', 
-      notes: 'One thing to notice before the blocks. The transformer looks at all words at once, so attention by itself has almost no sense of order. The cyan strips are added so that it can. Each position has its own pattern of numbers. Watch them join the word vectors.',
+      notes: 'One thing to notice before the blocks. The transformer looks at all words at once, so attention by itself has almost no sense of order. The cyan strips are added to give it one. Each position has its own pattern of numbers. Watch them join the word vectors.',
       shot: { x: -37.5, y: 0.2, z: 0, r: 37, az: -18, el: 10 }, shotDur: 3,
       moves: [{ ch: 'shares', to: 0, at: 0, dur: 0.3 }, { ch: 'pos', to: 0, at: 0, dur: 0.8 }, { ch: 'pos', to: 1, at: 6, dur: 7, ease: 'linear' }, { ch: 'pos', to: 0, at: 16, dur: 1 }, { ch: 'pos', to: 1, at: 18, dur: 6, ease: 'linear' }],
     },
@@ -206,7 +206,7 @@ export const overview: Lesson = {
       nets.commit();
       const atWords = Math.abs(ch['cam.x'] - AT.words) < 12 ? 1 : 0;
       road.forEach((t, i) => t.place(p.set(AT.words + 1.6, -6.2 - i * 1.5, 0), atWords * smooth(ch.road - i), camera));
-      legend.forEach((t, i) => t.place(p.set((i - 3) * 19, -19, 0), smooth(ch.legend - i), camera));
+      legend.forEach((t, i) => t.place(p.set([-49, -32, -16, 0.5, 18, 38, 57][i], -19, 0), smooth(ch.legend - i), camera));
       // The share of each part is named while it is lit, in the lecture that counts the numbers.
       [ch.hiMlp, ch.hiEmb, ch.hiAtt].forEach((v, i) => shareNames[i].place(p.set([AT.mlp, -40, AT.attention][i], -16, 0), smooth(v) * ch.shares, camera));
       const alone = smooth(net * 3 - 2) * (1 - smooth(fan * 5));

@@ -48,7 +48,7 @@ The violet column is a table with one row of learned values for every token. The
 
 _2:47 to 3:13_
 
-One thing to notice before the blocks. The transformer looks at all words at once, so attention by itself has almost no sense of order. The cyan strips are added so that it can. Each position has its own pattern of numbers. Watch them join the word vectors.
+One thing to notice before the blocks. The transformer looks at all words at once, so attention by itself has almost no sense of order. The cyan strips are added to give it one. Each position has its own pattern of numbers. Watch them join the word vectors.
 
 ## 9. One block of the transformer
 
