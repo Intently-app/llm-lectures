@@ -11,6 +11,8 @@ import { Matmul } from '../../objects/Matmul.ts';
 import { Box, flat } from '../../objects/poses.ts';
 import { funnel } from '../../parts/shapes.ts';
 
+import { channels as extraChannels, createExtra, steps as extra } from './extra.ts';
+
 const ARCS_X = -90, GEO_X = -45;
 const IT = tokens.indexOf('it'), ROBOT = tokens.indexOf('robot');
 const ROOT = Math.sqrt(DK);
@@ -27,6 +29,7 @@ export const attention: Lesson = {
     x: 0, split: 0, w: 0, hlProj: 0, beamP: 0, prodP: 0, sumP: 0, sweepQ: 0, sweepK: 0, sweepV: 0,
     setup: 0, hl: 0, beam: 0, prod: 0, sum: 0, sweep: 0,
     div: 1, mask: 0, soft: 0, away: 0, row: 0, toMix: 0, weigh: 0, mix: 0,
+    ...extraChannels,
   },
   firstShot: { x: ARCS_X - 1, y: 1, z: 0, r: 35, az: 0, el: 6 },
   steps: [
@@ -36,6 +39,7 @@ export const attention: Lesson = {
       shot: { x: ARCS_X - 1, y: 1, z: 0, r: 35, az: 0, el: 6 }, shotDur: 10,
       moves: [{ ch: 'arcs', to: 1, at: 0.5, dur: 3, ease: 'linear' }, { ch: 'who', to: 4, at: 0, dur: 0.1 }, { ch: 'link', to: 1, at: 7, dur: 8, ease: 'linear' }],
     },
+    ...extra.library,
     {
       id: 'tokens', drift: -7, title: 'Each token is a vector', formula: 'attn.x',
       notes: 'So we start with one vector per token. Each row of X is one token. Here a vector has only 4 numbers, so that we can read every one of them; GPT-2 small uses 768. These embeddings are made by hand for teaching. Everything that happens after them is computed live, so you can check each number.',
@@ -48,6 +52,7 @@ export const attention: Lesson = {
       shot: { x: -1.4, y: 0.2, z: 0, r: 41, az: -25, el: 21 }, shotDur: 2.4,
       moves: [{ ch: 'split', to: 1, at: 0.2, dur: 2.2 }, { ch: 'w', to: 1, at: 1.8, dur: 1.4, ease: 'linear' }],
     },
+    extra.recipe,
     {
       id: 'project-one', drift: -3, title: 'One number of Q', formula: 'attn.projOne',
       notes: 'Take one number. The row for it comes in from the left, and one column of the query weights comes down from the roof. They meet at four points, one for each number in the embedding. Multiply at each meeting point, then add the four products along the depth. That sum is one entry of Q.',
@@ -96,9 +101,10 @@ export const attention: Lesson = {
         { ch: 'prod', to: 1, at: 2, dur: 1.6, ease: 'linear' }, { ch: 'sum', to: 1, at: 4.6, dur: 1.8 },
       ],
     },
+    extra.agree,
     {
       id: 'angle', drift: -7, title: 'A score is an angle and two lengths', formula: 'attn.angle',
-      notes: 'Both are lists of three numbers, so we can draw them as arrows. The amber arrow is the query of it. The blue one is the key of robot. Their dot product is the length of one, times the length of the other, times the cosine of the angle between them. Here the angle is only 23 degrees, so the two nearly agree, and the score is high.',
+      notes: 'The query of it and the key of robot are lists of three numbers, so we can draw them as arrows. The amber arrow is the query of it. The blue one is the key of robot. Their dot product is the length of one, times the length of the other, times the cosine of the angle between them. Here the angle is only 23 degrees, so the two nearly agree, and the score is high.',
       shot: { x: GEO_X + 1.5, y: 1.2, z: 0, r: 30, az: -16, el: 18 }, shotDur: 3,
       moves: [{ ch: 'geo', to: 1, at: 2, dur: 2 }, { ch: 'keys', to: 1, at: 6, dur: 3, ease: 'linear' }],
     },
@@ -114,6 +120,7 @@ export const attention: Lesson = {
       shot: { x: -1.6, y: 0.7, z: 0.8, r: 28, az: -25, el: 20 },
       moves: [{ ch: 'geo', to: 0, at: 0, dur: 0.6 }, { ch: 'hl', to: 0, dur: 0.6 }, { ch: 'sweep', to: 1, at: 0.7, dur: 5, ease: 'linear' }],
     },
+    ...extra.spread,
     {
       id: 'scale', drift: 7, title: 'Divide by √dₖ', formula: 'attn.scale',
       notes: 'Before going on, divide every score by the square root of the key size. A dot product adds one term per dimension, so with more dimensions the scores spread more widely. With 64 dimensions they would be about 8 times too spread out, and softmax would give almost everything to one token. The next lecture shows why that stops learning.',
@@ -123,8 +130,9 @@ export const attention: Lesson = {
     {
       id: 'mask', drift: -7, title: 'Hide the future', formula: 'attn.mask',
       notes: 'One rule comes from the job itself. The model is trained to predict the next token, so a token may only look at itself and at earlier ones. Otherwise it could simply copy the answer. We write minus infinity into every place above the diagonal, before the softmax, so that the weights that remain still add up to 1.',
-      moves: [{ ch: 'mask', to: 1, at: 0.4, dur: 1.8, ease: 'linear' }],
+      moves: [{ ch: 'mask', to: 1, at: 14, dur: 2.4, ease: 'linear' }],
     },
+    extra.inf,
     {
       id: 'softmax', drift: 7, title: 'Softmax, one row at a time', formula: 'attn.soft',
       notes: 'Now softmax, one row at a time, through the funnel from the map. It turns scores into shares: every number lies between 0 and 1, and each row adds up to exactly 1. The minus infinities become zeros. Be careful to do this along the rows. Doing it along the columns is a common mistake, and the code still runs.',
@@ -172,12 +180,14 @@ export const attention: Lesson = {
       shot: { x: 16.2, y: 0.8, z: 0.6, r: 29, az: -25, el: 20 },
       moves: [{ ch: 'weigh', to: 0, dur: 0.6 }, { ch: 'row', to: 0, dur: 0.6 }, { ch: 'mix', to: 1, at: 0.7, dur: 4.4, ease: 'linear' }],
     },
+    ...extra.follow,
     {
       id: 'full', drift: -7, title: 'The whole operation', formula: 'attn.full',
       notes: 'Here is the whole operation in one view. Two matrix products with a softmax between them. The first product decides where to look. The softmax turns that into shares. The second product fetches what is there. Everything else in attention is bookkeeping around these three moves.',
       shot: { x: 7.6, y: -0.2, z: 0, r: 42, az: -23, el: 19 }, shotDur: 3,
       moves: [{ ch: 'away', to: 0, at: 0.8, dur: 1.6 }],
     },
+    ...extra.limits,
     {
       id: 'recap', drift: -7, title: 'Attention in one sentence',
       notes: 'In one sentence: each word asks a question, every earlier word, and the word itself, offers an answer, and the word takes a mix of values in proportion to how well the answers match. A real model does this with many heads side by side, which is lecture six. But first, the next lecture opens up the softmax, the funnel in the middle.',
@@ -249,7 +259,10 @@ export const attention: Lesson = {
     };
     const amber = new THREE.Color(theme.q), blue = new THREE.Color(theme.k), grey = new THREE.Color(theme.mute);
 
+    const scenes = createExtra(root, camera);
+
     return (ch) => {
+      scenes(ch);
       const gone = smooth(ch.setup * 2.5); // projection hardware leaves first
       const { masked, A, Z } = attend(ch.div, ch.mask);
 
