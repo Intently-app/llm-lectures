@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lecture prompter</title>
+<style>
+  body { margin:0; background:#000; color:#fff; font:var(--size,30px)/1.5 system-ui,sans-serif; -webkit-text-size-adjust:100% }
+  nav { position:fixed; inset:auto 0 0; display:flex; gap:6px; padding:8px 8px calc(8px + env(safe-area-inset-bottom)); background:#111; font-size:16px }
+  select, button { font:inherit; color:#fff; background:#222; border:1px solid #444; border-radius:8px; min-height:44px; min-width:44px }
+  select { flex:1; min-width:0 }
+  #clock { position:fixed; top:env(safe-area-inset-top); right:8px; font-size:14px; color:#888; background:#000c; padding:2px 6px }
+  main { padding:30vh 18px 80vh }
+  h2 { font-size:.6em; color:#8ee6b8; margin:2em 0 0 }
+  p { margin:.6em 0 }
+</style>
+<main id="text">Loading…</main>
+<div id="clock"></div>
+<nav>
+  <select id="lecture" aria-label="Lecture"></select>
+  <button id="play">▶</button>
+  <button id="slower" aria-label="Slower">−</button>
+  <button id="faster" aria-label="Faster">+</button>
+  <button id="small" aria-label="Smaller text">a</button>
+  <button id="big" aria-label="Bigger text">A</button>
+</nav>
+<script>
+// Reads the scripts from main, so it always shows the latest. At 100% each step passes the reading line
+// (30% down the screen) in the same time as in the exported video.
+const SCRIPTS = 'https://raw.githubusercontent.com/Intently-app/llm-lectures/main/scripts/';
+const FILES = ['00-overview','01-history','02-tokens','03-embeddings','04-attention','05-softmax','06-heads','07-mlp','08-sampling','09-cache'];
+const $ = (id) => document.getElementById(id);
+let steps = [], t = 0, last = 0, playing = false, speed = +localStorage.speed || 1;
+
+const seconds = (s) => s.split(':').reduce((a, b) => a * 60 + +b, 0);
+const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const line = () => innerHeight * 0.3;
+const topOf = (el) => el.getBoundingClientRect().top + scrollY - line();
+const edges = (i) => [topOf(steps[i].el), i + 1 < steps.length ? topOf(steps[i + 1].el) : topOf(steps[i].el) + steps[i].el.offsetHeight];
+
+function timeAtScroll() {
+  let i = steps.length - 1;
+  while (i > 0 && edges(i)[0] > scrollY + 1) i--;
+  const [a, b] = edges(i), s = steps[i];
+  return s.start + (s.end - s.start) * Math.min(1, Math.max(0, (scrollY - a) / (b - a)));
+}
+function scrollToTime() {
+  let i = steps.findIndex((s) => t < s.end);
+  if (i < 0) i = steps.length - 1;
+  const [a, b] = edges(i), s = steps[i];
+  scrollTo(0, a + (b - a) * Math.min(1, (t - s.start) / (s.end - s.start)));
+}
+const show = () => { $('clock').textContent = `${clock(t)}  ·  ${Math.round(speed * 100)}%`; };
+
+function set(on) {
+  if (on && !steps.length) return;
+  playing = on; $('play').textContent = on ? '❚❚' : '▶';
+  if (!on) return;
+  t = timeAtScroll(); last = 0;
+  navigator.wakeLock?.request('screen').catch(() => {});
+  requestAnimationFrame(frame);
+}
+function frame(now) {
+  if (!playing) return;
+  if (last) t += Math.min(0.5, (now - last) / 1000) * speed;
+  last = now; scrollToTime(); show();
+  if (t < steps.at(-1).end) requestAnimationFrame(frame); else set(false);
+}
+
+async function load(file) {
+  set(false); steps = []; $('text').textContent = 'Loading…'; localStorage.lecture = file;
+  const res = await fetch(`${SCRIPTS}${file}.md`).catch(() => null);
+  if (!res?.ok) { $('text').textContent = 'Could not load the script. Check the connection and pick the lecture again.'; return; }
+  const md = await res.text();
+  if (file !== $('lecture').value) return;
+  $('text').textContent = '';
+  for (const block of md.split(/^## /m).slice(1)) {
+    const [title, ...rest] = block.trim().split('\n\n');
+    const times = rest.shift().match(/_([\d:]+) to ([\d:]+)_/);
+    const el = document.createElement('section');
+    for (const [tag, text] of [['h2', `${title}  ·  ${times[1]}`], ...rest.map((p) => ['p', p])]) el.append(Object.assign(document.createElement(tag), { textContent: text }));
+    $('text').append(el);
+    steps.push({ el, start: seconds(times[1]), end: seconds(times[2]) });
+  }
+  scrollTo(0, 0); t = 0; show();
+}
+
+function size(d) {
+  const at = steps.length ? timeAtScroll() : 0;
+  localStorage.size = Math.min(64, Math.max(18, (+localStorage.size || 30) + d));
+  document.body.style.setProperty('--size', `${localStorage.size}px`);
+  if (steps.length) { t = at; scrollToTime(); }
+}
+function pace(d) { speed = Math.min(2, Math.max(0.5, Math.round((speed + d) * 100) / 100)); localStorage.speed = speed; show(); }
+
+for (const f of FILES) $('lecture').add(new Option(`${+f.slice(0, 2)} ${f.slice(3)}`, f));
+$('lecture').value = FILES.includes(localStorage.lecture) ? localStorage.lecture : FILES[0];
+$('lecture').onchange = (e) => load(e.target.value);
+$('play').onclick = $('text').onclick = () => set(!playing);
+$('slower').onclick = () => pace(-0.05);
+$('faster').onclick = () => pace(0.05);
+$('small').onclick = () => size(-3);
+$('big').onclick = () => size(3);
+addEventListener('touchmove', () => set(false), { passive: true });
+addEventListener('wheel', () => set(false), { passive: true });
+addEventListener('scroll', () => { if (!playing && steps.length) { t = timeAtScroll(); show(); } }, { passive: true });
+size(0);
+load($('lecture').value);
+</script>
+</html>
