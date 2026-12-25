@@ -58,7 +58,7 @@ const STEPS: Array<[string, string, string, ReturnType<typeof view>, Step['moves
     'Now ask about "the blue". Our text never contains it, so every count is zero, and the model has nothing to say. It does not know that blue is a colour like green. To a counting model, each word is just a different symbol. There are tricks to smooth the zeros, but none of them brings understanding.'],
   ['explode', 'The table explodes', 'old.table', ATC, [move('explode', 1, 1.5, 4)],
     'Longer context should help, so why not look back ten words? Because the table grows out of all reason. With the 50,257 tokens of GPT-2 there are about 2.5 billion possible pairs, and over 100 trillion possible runs of three. Almost all of them never appear in any text. Counting cannot get further than a few words.'],
-  ['broke1', 'What broke: counting', '', ATB, [move('broke', 1, 1.5, 1.2)],
+  ['broke1', 'What broke: counting', '', ATB, [move('broke', 1, 1.5, 1.2), move('mend', 1, 11.6, 1.2)],
     'Counting broke on anything new. It has seen the old tower, but the blue tower means nothing to it, because every word is just a different symbol. So the fix is to stop counting symbols and to turn words into vectors, lists of numbers, where similar words get similar numbers. Then a network can learn from them.'],
   ['window', 'A small window that slides', 'old.cnn', ATN, [move('field', 1, 1, 1.5), move('slide', 1, 4, 9, true)],
     'The next idea, in order of ideas and not of years, is to learn, not count. A convolutional network looks through a small window, here three words wide, and computes a new vector from them. The same small network slides along the whole sentence, so it learns once and works everywhere. Words become vectors, so similar words can behave alike.'],
@@ -66,45 +66,45 @@ const STEPS: Array<[string, string, string, ReturnType<typeof view>, Step['moves
     'One window sees three words. Put a second layer on top, and it sees five. A third sees seven, a fourth nine. Each layer adds two more words. All positions in a layer can be computed at the same time, which graphics processors love. This is a real strength, and it stays important.'],
   ['deep', 'Far means deep', 'old.cnn', ATN, [move('need', 1, 3, 2)],
     'But reach grows slowly. To connect two words that are a thousand tokens apart, with windows of three, you would need 500 layers. Tricks such as skipping positions make it grow faster. Still, how far the model can see is fixed when you build it, and a distant word has to travel up through many layers.'],
-  ['broke2', 'What broke: windows', '', ATB, [move('broke', 2, 1.5, 1.2)],
+  ['broke2', 'What broke: windows', '', ATB, [move('broke', 2, 1.5, 1.2), move('mend', 2, 12.9, 1.2)],
     'Windows broke on distance. What they can see is fixed when they are built. A word far back is simply out of reach, unless the network is made very deep. So the next idea: do not look through a window at all. Read the text one word at a time, and carry a memory along.'],
   ['rnn', 'Read one word at a time', 'old.rnn', ATR, [move('read', 6, 2, 12, true)],
     'A recurrent neural network reads like we do, one word after another. It keeps a memory, a vector called the hidden state. For each word, one small cell takes the old state and the new word, and writes a new state. It is the same cell every time, so a sentence of any length is fine.'],
   ['memory', 'One vector holds everything', 'old.rnn', ATR, [move('focus', 1, 2, 2)],
     'Think about what this asks. Everything the network knows about the past has to fit into that one vector, and every new word writes over it. In principle it can look back forever. There is no fixed window and no table. In practice the question is how long anything survives.'],
-  ['notebook', 'A notebook with one page', 'old.toy', ATK, [move('words1', 7, 1, 5, true)],
-    'Picture a reader with a notebook that has only one page. After every word they must rewrite the page: a bit of what was there, plus the new word. Let us make that exact, with a memory of one single number. The new memory is zero point six times the old one, plus the new word, squashed by tanh to stay between minus one and one.'],
+  ['notebook', 'A notebook with one page', 'old.toy', ATK, [move('words1', 7, 1, 5, true), move('rule', 1, 11, 1.5)],
+    'Picture a reader with a notebook that has only one page. After every word they must rewrite the page: a bit of what was there, plus the new word. Let us make that exact, with a memory of one single number. The 0.6 you will see is a number I picked for this example. The new memory is zero point six times the old one, plus the new word, squashed by tanh to stay between minus one and one.'],
   ['toy1', 'Write the first word', 'old.toy', ATK, [move('mem1', 1, 2.5, 2), move('mem1', 2, 11, 3)],
     'Our sentence begins with robot, the word we care about, so it writes a one. The memory becomes tanh of one, which is 0.76. Then comes the word that, which adds nothing. The old memory is multiplied by 0.6 and squashed again. It drops to 0.43. Robot is still in there, but weaker.'],
   ['toy2', 'Every word, it fades', 'old.toy', ATK, [move('mem1', 7, 2, 14, true)],
-    'Keep going. We, saw, near, the, door. None of them matters much, but each one still rewrites the page. 0.25, 0.15, 0.09, 0.05, 0.03. After six ordinary words, almost nothing of robot is left. If the model now needs to say what we saw, the page cannot tell it. Nobody decided to forget. It is simply how the update works.'],
+    'Keep going. We, saw, near, the, door. None of them matters much, but each one still rewrites the page. 0.25, 0.15, 0.09, 0.05, 0.03. After six ordinary words, almost nothing of robot is left. If the model now needs to say what we saw, the page cannot tell it. Nobody decided to forget. It follows from the update.'],
   ['toygrad', 'And training cannot fix it', 'old.toygrad', ATK, [move('grad1', 7, 3, 10, true)],
-    'Could training repair this? Training asks: if the first memory had been a little different, how much would the last one change? The answer is the product of one factor per word, each smaller than 0.6. After six words, about three percent gets through. After twenty words, about three parts in a hundred thousand. There is almost nothing left to learn from.'],
+    'Could training repair this? Training asks: if the first memory had been a little different, how much would the last one change? The answer is the product of one factor per word, each smaller than 0.6. After six words, about three percent gets through. After twenty words, about three parts in a hundred thousand. There is almost nothing left to learn from. Why not keep all of it, with a weight of one? Even then tanh shrinks it: after twenty words only 0.26 is left.'],
   ['fade', 'The signal fades backwards', 'old.grad', ATG, [move('grad', 1, 2, 6, true)],
     'Training works by sending a correction backwards, from the error to the words that caused it. In a recurrent network it passes through every step in between, multiplied each time. Here we measured it in a small untrained network, with the usual random start. Twenty words back, less than one millionth of the signal is left. This is the vanishing gradient.'],
   ['task', 'Can it learn to remember?', 'old.rnn', ATT, [move('task', 1, 1, 2), move('gapk', 1, 9, 5, true)],
     'So let us test it. A tiny model sees one of eight symbols, then a stretch of random noise, and at the end it must name the first symbol. Guessing gets one in eight. We train a new model for each length of noise, three times each, always with the same 2,000 training steps. All the results you will see were measured.'],
   ['rnnfail', 'The plain network fails at twenty', 'old.rnn', ATT, [move('chart', 1, 0.5, 1), move('rnnbar', 1, 2, 6, true)],
     'Here is the plain recurrent network. Each thin bar is one training run. With five symbols of noise it always learns the task. With ten, two runs learn it and one does not. With twenty, no run learns it, though one gets almost half right. With thirty and more, it is down at the level of guessing. The memory is there, but training cannot find how to use it.'],
-  ['broke3', 'What broke: the plain memory', '', ATB, [move('broke', 3, 1.5, 1.2)],
+  ['broke3', 'What broke: the plain memory', '', ATB, [move('broke', 3, 1.5, 1.2), move('mend', 3, 13.3, 1.2)],
     'The plain recurrent network broke because its memory is rewritten at every word. What was said long ago is squeezed thinner and thinner, and training cannot reach back to repair it. So the fix is to protect the memory: keep a second one that is not rewritten, and change it only on purpose.'],
   ['lstm', 'A memory with gates', 'old.lstm', ATL, [move('rail', 1, 1, 2), move('cell', 1, 4, 8, true)],
     'The answer of 1997 was the long short-term memory, or LSTM. It adds a second memory that runs straight along, like a conveyor belt. Nothing multiplies it by a weight matrix on the way. The network can only change it through gates: small learned valves, each between fully shut and fully open.'],
   ['gates', 'Forget, write, read', 'old.lstm', ATL, [move('cell', 0, 0, 0.1), move('gates', 3, 1, 12, true), move('cell', 1, 0.5, 14, true)],
     'There are three gates, usually called forget, input and output. The first decides how much of the old memory to keep. The second decides how much of the new word to write. The third decides how much of the memory to show to the rest of the network. The forget gate was added a few years after the original design, and it mattered a great deal.'],
   ['lstmhold', 'Same sentence, protected memory', 'old.lstm', ATH, [move('mem2', 7, 8, 12, true)],
-    'Back to the same sentence, now with a protected memory. Think of the page again, but this time you may not rewrite it freely. For an ordinary word the network keeps 99 percent and writes only 2 percent. So 0.76 becomes 0.75, then 0.75, then 0.74. After the same six words it is still 0.72. Below, in grey, is the plain memory.'],
+    'Back to the same sentence, now with a protected memory. Think of the page again, but this time you may not rewrite it freely. For an ordinary word the network keeps 99 percent and writes only 2 percent. So 0.76 becomes 0.75, then 0.75, then 0.74. These ordinary words bring nothing new, so what gets written is zero. After the same six words it is still 0.72. I picked these gate values by hand. Below, in grey, is the plain memory.'],
   ['lstmnew', 'A word that should replace it', 'old.lstm', ATS, [move('swap', 1, 4, 1.5), move('swap', 2, 10, 1.5), move('swap', 3, 17, 1.5)],
-    'Sometimes forgetting is right. Suppose a new word changes the subject. Now the forget gate keeps only ten percent of the old memory, so 0.76 becomes 0.08. The write gate lets in ninety percent of the new content, which is minus 0.8, so minus 0.72. Add the two: the memory is now minus 0.64. The old topic is gone, on purpose.'],
+    'Sometimes forgetting is right. Go back to just after robot, with 0.76 in memory. Suppose the next words are forget that, and the subject changes. Now the forget gate keeps only ten percent of the old memory, so 0.76 becomes 0.08. The write gate lets in ninety percent of the new content, which is minus 0.8, so minus 0.72. Add the two: the memory is now minus 0.64. The old topic is gone, on purpose.'],
   ['lstmread', 'Read only what is needed', 'old.lstm', ATS, [move('readg', 1, 4, 1.5)],
     'The third gate decides what to show. The memory is squashed by tanh, which gives minus 0.57, and the read gate lets ninety percent through: minus 0.51. That is the hidden state the rest of the network sees. The memory itself stays as it is, ready for the next word.'],
   ['lstmwho', 'Who sets the gates?', 'old.gate', ATS, [move('who', 1, 4, 2)],
-    'Nobody sets them by hand. Each gate is a tiny network of its own. It looks at the new word and the previous hidden state, and gives a number between zero and one. Its weights are learned with everything else. So the network learns for itself which words are worth keeping, and which should wipe the page.'],
+    'Here I set them myself. In a real LSTM nobody does. Each gate is a tiny network of its own. It looks at the new word and the previous hidden state, and gives a number between zero and one. Its weights are learned with everything else. So the network learns for itself which words are worth keeping, and which should wipe the page.'],
   ['lstmgrad', 'More of the signal survives', 'old.grad', ATG, [move('gradl', 1, 2, 5, true)],
     'The same measurement as before, now with an LSTM in white. Twenty words back, almost one percent of the signal is left. That is small, but it is many thousands of times more than in the plain network. The straight conveyor belt gives the correction an easier road home.'],
   ['lstmbar', 'Further, but not far enough', 'old.lstm', ATT, [move('lstmbar', 1, 2, 6, true)],
     'And on our task the LSTM, in white, learns a gap of twenty in all three runs, where the plain network failed. But at thirty and fifty it fails too. These are tiny models, and larger ones trained longer do better. Still the pattern holds: gates stretch the memory, they do not make it unlimited.'],
-  ['broke4', 'What broke: even the LSTM', '', ATB, [move('broke', 4, 1.5, 1.2)],
+  ['broke4', 'What broke: even the LSTM', '', ATB, [move('broke', 4, 1.5, 1.2), move('mend', 4, 15.0, 1.2)],
     'The LSTM remembers much longer, but not forever, and it still reads one word after another. In translation this hurt, because a whole sentence had to be remembered before a single word could be written. So the next fix is bold: do not try to remember everything. Keep it all, and look back at it.'],
   ['translate', 'Translating with two networks', 'old.seq', ATM, [move('enc', 1, 1, 5, true), move('one', 1, 7, 1.5), move('dec', 1, 10, 5, true)],
     'By 2014 LSTMs could translate. One network, the encoder, reads the French sentence word by word. Its final state is handed to a second network, the decoder, which writes the English sentence word by word. It was a breakthrough: the whole system learns from pairs of sentences.'],
@@ -115,7 +115,7 @@ const STEPS: Array<[string, string, string, ReturnType<typeof view>, Step['moves
   ['book', 'From memory, or with the book open', 'old.att', ATA, [move('states', 1, 2, 2)],
     'Imagine translating a page from memory: you read it once, close the book, and write. That is the single vector. Attention lets you keep the book open. Every source word keeps its own state. Here each state is just two numbers, chosen by hand: how much it is a thing, and how much it is about size.'],
   ['score', 'Ask, and compare', 'old.score', ATA, [move('asking', 1, 3, 1.5), move('scored', 4, 8, 6, true)],
-    'The translator has written the, and now wants the next word. It makes a question: I want something about size. In numbers, 0.2 for thing and 2 for size. Each state is compared with the question: multiply the matching numbers and add them up. Le scores 0.22, petit 4.04, robot 1.00 and monte 1.78.'],
+    'The translator has written the, and now wants the next word. It makes a question: I want something about size. The network learns how to form that question; here I made up the numbers, 0.2 for thing and 2 for size. Each state is compared with the question: multiply the matching numbers and add them up. Le scores 0.22, petit 4.04, robot 1.00 and monte 1.78.'],
   ['weigh', 'Turn scores into shares', 'old.att', ATA, [move('weighed', 1, 4, 3)],
     'Softmax turns the four scores into shares that add up to 100 percent. Petit gets 85 percent, monte 9, robot 4 and le 2. This is the spotlight: most of it falls on one word, but not all of it. Nothing is chosen by a rule. The shares come straight from how well each state matches the question.'],
   ['mixed', 'Take a weighted mix', 'old.att', ATA, [move('mixedin', 1, 4, 3)],
@@ -126,7 +126,7 @@ const STEPS: Array<[string, string, string, ReturnType<typeof view>, Step['moves
     'Removing the chain also solves a second problem. A recurrent network must finish word one before it can start word two. A text of a thousand words means a thousand steps in a row. A graphics processor can do thousands of things at once, and here it mostly waits.'],
   ['parallel', 'All words at once', 'old.par', ATP, [move('all', 1, 4, 1.5)],
     'With attention alone, every word looks at every earlier word directly. None of them waits for another, so the whole layer is computed in one go. Training on huge amounts of text became practical, and that, more than anything, is why the models could grow so large.'],
-  ['broke5', 'What broke: the chain', '', ATB, [move('broke', 5, 1.5, 1.2)],
+  ['broke5', 'What broke: the chain', '', ATB, [move('broke', 5, 1.5, 1.2), move('mend', 5, 9.0, 1.2)],
     'Attention on top of an LSTM could look back, but the words were still processed one after another, in a chain. The last fix is to remove the chain and keep only the looking back. That is the transformer. Now let us check that it really solves the remembering problem.'],
   ['learnsall', 'And no gap is too far', 'old.att', ATT, [move('attbar', 1, 2, 6, true)],
     'Back to our task, with a single attention head, in green. It learns every gap, in every run, up to fifty. It does not have to carry the symbol through the noise. It goes back and reads it. For a gap of fifty that is one hop, not fifty.'],
@@ -141,7 +141,7 @@ export const historyLesson: Lesson = {
   title: 'Before the transformer',
   summary: 'Counting, sliding windows, recurrent networks and LSTMs, what each could not do, and why attention replaced them.',
   channels: {
-    names: 0, broke: 0, words1: 0, mem1: 0, grad1: 0, mem2: 0, swap: 0, readg: 0, who: 0, states: 0, asking: 0, scored: 0, weighed: 0, mixedin: 0, words: 0, like: 0, guess: 0, corpus: 0, gram: 0, explode: 0, field: 0, slide: 0, layers: 0, need: 0, read: 0, focus: 0, grad: 0, gradl: 0,
+    names: 0, broke: 0, mend: 0, rule: 0, words1: 0, mem1: 0, grad1: 0, mem2: 0, swap: 0, readg: 0, who: 0, states: 0, asking: 0, scored: 0, weighed: 0, mixedin: 0, words: 0, like: 0, guess: 0, corpus: 0, gram: 0, explode: 0, field: 0, slide: 0, layers: 0, need: 0, read: 0, focus: 0, grad: 0, gradl: 0,
     task: 0, gapk: 0, chart: 0, rnnbar: 0, lstmbar: 0, attbar: 0, rail: 0, cell: 0, gates: 0, enc: 0, one: 0, dec: 0, neck: 0, att: 0, nochain: 0, seq: 0, all: 0, stairs: 0,
   },
   firstShot: AT0,
@@ -207,6 +207,7 @@ export const historyLesson: Lesson = {
     // --- A memory of one number --------------------------------------------------------------------------------
     const N1 = STORY.length, plain = recurrent(STORY.map((w) => w.x)), factor = carried(plain), kept = held(N1, plain[0]);
     const pageWords = words(N1), page = new Cells(root, N1, { text: true }), arrives = new Cells(root, N1, { text: true }), arrows = new Cells(root, N1 * 2, { plain: true });
+    const rule = tag('new memory  =  tanh( 0.6 × old  +  new word )', 1.05, theme.ink);
     const sum = new Tag(root, ' ', 1.05), far = tag('after 20 words: about 3 in 100,000', 0.95, theme.bad), shareName = quiet('how much of a change still arrives', 0.8);
     const holdWords = words(N1), holdCells = new Cells(root, N1, { text: true }), ghost = new Cells(root, N1, { text: true });
     const holdSum = new Tag(root, ' ', 1.05), holdName = tag('LSTM memory', 0.85, theme.x), ghostName = quiet('plain memory', 0.85);
@@ -215,6 +216,7 @@ export const historyLesson: Lesson = {
     const nums = new Cells(root, 7, { text: true }), gatesAt = new Cells(root, 3, { shape: valve() }), pipes = new Cells(root, 7, { plain: true });
     const numNames = ['old memory', 'new content', 'kept', 'written', 'new memory', 'shown: hidden state'].map((t) => quiet(t, 0.8));
     const gateShares = [new Tag(root, `forget gate: keep ${two(NEWS.forget)}`, 0.8), new Tag(root, `write gate: ${two(NEWS.write)}`, 0.8), new Tag(root, `read gate: ${two(NEWS.read)}`, 0.8)];
+    const squash = tag(`first tanh: ${two(Math.tanh(one.cell))}`, 0.8);
     const decides = tag('each gate reads the new word and the last hidden state', 0.95, theme.s);
     // --- Looking back --------------------------------------------------------------------------------------------------
     const look = lookBack(), bookWords = words(4), states = new Cells(root, 8, { text: true }), askCells = new Cells(root, 2, { text: true }), spot = new Cells(root, 4, { shape: barrel() });
@@ -237,13 +239,13 @@ export const historyLesson: Lesson = {
 
       // --- What broke, and the fix -------------------------------------------------------------------
       const inRoad = near(ROAD_X);
-      roadHeads.forEach((t, i) => t.place(p.set(ROAD_X + [-12, -2.6, 6][i], 4.6, 0), inRoad * (i ? smooth(ch.broke) : smooth(ch.names)), camera, 'left'));
+      roadHeads.forEach((t, i) => t.place(p.set(ROAD_X + [-12, -2.6, 6][i], 4.6, 0), inRoad * smooth([ch.names, ch.broke, ch.mend][i]), camera, 'left'));
       road.forEach((row, i) => {
         const y = 3 - i * 1.85, on = inRoad * smooth(ch.names - i), told = inRoad * smooth(ch.broke - i);
         const past = smooth(ch.broke - i - 1); // earlier rows step back, the newest stays bright
         row.name.place(p.set(ROAD_X - 12, y, 0), on * (1 - 0.5 * past), camera, 'left');
         row.broke.place(p.set(ROAD_X - 2.6, y, 0), told * (1 - 0.55 * past), camera, 'left');
-        row.fix.place(p.set(ROAD_X + 6, y, 0), told * (1 - 0.55 * past), camera, 'left');
+        row.fix.place(p.set(ROAD_X + 6, y, 0), inRoad * smooth(ch.mend - i) * (1 - 0.55 * past), camera, 'left');
       });
 
       // --- A memory of one number ----------------------------------------------------------------------
@@ -261,7 +263,8 @@ export const historyLesson: Lesson = {
       if (inCalc && at1) sum.set([{ text: `tanh( ${two(0.6)} × ${two(at1 > 1 ? plain[at1 - 2] : 0)}  +  ${STORY[at1 - 1].x} )  =  ${two(plain[at1 - 1])}`, font: fonts.mono }]);
       sum.place(p.set(CALC_X, -4, 0), inCalc && at1 ? 1 - gradOn : 0, camera);
       far.place(p.set(CALC_X, -4, 0), inCalc * smooth(ch.grad1 - 6), camera);
-      shareName.place(p.set(mx(0) - 1.2, 6.2, 0), inCalc * gradOn, camera, 'left');
+      rule.place(p.set(CALC_X, -4, 0), inCalc && !at1 ? smooth(ch.rule) : 0, camera);
+      shareName.place(p.set(mx(0) - 1.2, 5.85, 0), inCalc * gradOn, camera, 'left');
 
       // --- The same sentence with a protected memory -------------------------------------------------------
       const inHold = near(HOLD_X), hx = (i: number) => HOLD_X + (i - (N1 - 1) / 2) * 3.7;
@@ -270,13 +273,13 @@ export const historyLesson: Lesson = {
         const on = inHold * smooth(ch.mem2 - i), all = inHold * smooth(ch.mem2 * 3);
         block(holdWords, i, STORY[i].word, hx(i), -2.2, 3.1, hue.mute, all, i === at2 - 1 ? 0 : 0.45);
         value(holdCells, i, kept[i], hx(i), 3.2, hue.z, on);
-        value(ghost, i, plain[i], hx(i), 0.6, hue.mute, on, 2.4, 1.3);
+        value(ghost, i, plain[i], hx(i), 0.2, hue.mute, on, 2.4, 1.3);
       }
       holdWords.commit(); holdCells.commit(); ghost.commit();
       if (inHold && at2 > 1) holdSum.set([{ text: `${two(QUIET.forget)} × ${two(kept[at2 - 2])}  +  ${two(QUIET.write)} × ${two(0)}  =  ${two(kept[at2 - 1])}`, font: fonts.mono }]);
       holdSum.place(p.set(HOLD_X, -4.3, 0), inHold && at2 > 1 ? 1 : 0, camera);
       holdName.place(p.set(hx(0) - 1.2, 4.8, 0), inHold * smooth(ch.mem2), camera, 'left');
-      ghostName.place(p.set(hx(0) - 1.2, 1.9, 0), inHold * smooth(ch.mem2), camera, 'left');
+      ghostName.place(p.set(hx(0) - 1.2, 1.55, 0), inHold * smooth(ch.mem2), camera, 'left');
 
       // --- One word through the gates --------------------------------------------------------------------------
       const inSwap = near(SWAP_X), x = (d: number) => SWAP_X + d, seen = inSwap, sw = ch.swap, rd = smooth(ch.readg);
@@ -291,7 +294,7 @@ export const historyLesson: Lesson = {
       [[-5.5, 3], [-5.5, -2], [9, -1.2]].forEach(([gx, gy], i) => {
         const on = seen * (i === 0 ? smooth(sw) : i === 1 ? smooth(sw - 1) : rd);
         if (on < 0.002) gatesAt.hide(i); else gatesAt.put(i, p.set(x(gx), gy, 0), IDENTITY, 1.5 * on, 1.8 * on, 1.5 * on, hue.w, 0, 1);
-        gateShares[i].place(p.set(x(gx) - (i === 2 ? 2.6 : 0), gy + (i === 0 ? 1.9 : -1.9), 0.5), on, camera);
+        gateShares[i].place(p.set(x(gx) - (i === 2 ? 2.6 : 0), gy + (i === 0 ? 2.2 : -1.9), 0.5), on, camera);
       });
       gatesAt.commit();
       pipe(pipes, 0, x(-8.7), 3, x(-2.3), 3, seen * smooth(sw)); pipe(pipes, 1, x(-8.7), -2, x(-2.3), -2, seen * smooth(sw - 1));
@@ -302,6 +305,7 @@ export const historyLesson: Lesson = {
         const on = [seen, seen * smooth(sw * 2 - 0.5), seen * smooth(sw), seen * smooth(sw - 1), seen * smooth(sw - 2), seen * rd][i];
         numNames[i].place(p.set(x(nx), ny, 0), on, camera);
       });
+      squash.place(p.set(x(12), -0.1, 0.5), seen * rd, camera);
       decides.place(p.set(x(5), 6.6, 0), seen * smooth(ch.who), camera);
 
       // --- Looking back ----------------------------------------------------------------------------------------------
@@ -319,7 +323,8 @@ export const historyLesson: Lesson = {
           shareBars.label(i, `${Math.round(look.weights[i] * 100)}%`, a.set(bx4(i), 0.3 + h + 0.55, 0.4), IDENTITY, 0, wt, 2.6);
         }
         const q = inBook * smooth(ch.asking);
-        if (q < 0.002 || ch.weighed > 0.5) rays.hide(i); else rays.line(i, a.set(BOOK_X + 11, 3.6, -0.5).clone(), b.set(bx4(i), -1.6, -0.5).clone(), 0.04, hue.q, q, 0.5);
+        const ray = q * (1 - smooth((ch.scored - i) * 3));
+        if (ray < 0.002) rays.hide(i); else rays.line(i, a.set(BOOK_X + 11, 3.6, -0.5).clone(), b.set(bx4(i), -1.6, -0.5).clone(), 0.04, hue.q, ray, 0.5);
       }
       spot.hide(0); spot.hide(1); spot.hide(2); spot.hide(3);
       for (let k = 0; k < 2; k++) {

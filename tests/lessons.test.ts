@@ -358,6 +358,9 @@ describe('the worked examples of lecture 1', () => {
     expect(carried(h)[6]).toBeLessThan(0.04); // "about three percent"
     expect(carried(recurrent([1, ...Array(20).fill(0)]))[20]).toBeCloseTo(3e-5, 5);
   });
+  it('fades even with a weight of one', () => {
+    expect(two(recurrent([1, ...Array(20).fill(0)], 1)[20])).toBe(0.26);
+  });
   it('is kept and replaced by the gates', () => {
     expect(held(7, h[0]).map(two)).toEqual([0.76, 0.75, 0.75, 0.74, 0.73, 0.72, 0.72]);
     const one = lstm(h[0], -0.8, NEWS);
