@@ -22,6 +22,11 @@ browser, and the numbers about GPT-2 are exported from the real model.
 The order is the way a token travels through the model. Ideas and open work are in the
 [issues](https://github.com/Intently-app/llm-lectures/issues).
 
+## Roadmap
+
+The lectures above are series 1. [ROADMAP.md](ROADMAP.md) lists what comes next, up to running, adapting and building a
+model of your own, with the status of each lecture. [roadmap/PROCESS.md](roadmap/PROCESS.md) says how new ideas get on it.
+
 ## Present
 
 ```bash
