@@ -88,7 +88,7 @@ export const overview: Lesson = {
     {
       id: 'clever', drift: 10, title: 'Why attention is the clever part', 
       notes: 'This is what makes the same word mean different things. Take bank in: he sat on the river bank, and in: he put money in the bank. Both start from the same row of the token table. Attention lets the earlier words pour information into it, so that after a few blocks the two are different. Every staircase you see is doing that, on whatever it has been given.',
-      shot: { x: NET_X - 1.2, y: 0, z: Z, r: 34, az: -12, el: 10 }, shotDur: 4,
+      shot: { x: NET_X - 1.2, y: 1.1, z: Z, r: 35, az: -12, el: 10 }, shotDur: 4,
       moves: [],
     },
     {
