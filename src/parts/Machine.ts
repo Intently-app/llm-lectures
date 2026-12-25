@@ -154,10 +154,10 @@ export class Machine {
         const st = smooth(extra ? landed : stagger(s.stack, i, T, 0.4));
         p.set(AT.words + 2.4 + (i - T / 2) * 4.7, 0, 0).lerp(q.set(AT.words, laneY(i), 0), st);
         plates.put(i, p, IDENTITY, 4.4 * on, lerp(1.7, 1.2, st) * on, 0.6 * on, extra ? hue.z : hue.x, fade('tokens'), extra ? 0.95 : 0.5);
-        plates.label(i, extra ? (landed > 0 ? data.next[0].token.trim() : '?') : names[i], p, IDENTITY, 0.32, shown(on) * lerp(0.4, 1, light('tokens')), 5.6, extra);
+        plates.label(i, extra ? (landed > 0 ? data.next[0].token.trim() : '?') : names[i], p, IDENTITY, 0.32, shown(on) * lerp(0.4, 1, light('tokens')) * (1 - s.back * 0.85), 5.6, extra);
       }
       plates.commit();
-      idTags.forEach((t, i) => t.place(p.set(AT.ids, laneY(i), 0.3), smooth(stagger(s.ids, i, T)) * lerp(0.35, 1, light('tokens')), camera));
+      idTags.forEach((t, i) => t.place(p.set(AT.ids, laneY(i), 0.3), smooth(stagger(s.ids, i, T)) * lerp(0.35, 1, light('tokens')) * (1 - s.back * 0.85), camera));
 
       // --- Vectors: one row of the violet table per token, then the position on top ---------------------
       const ghost = built(AT.lanes) * 0.999, joined = smooth(s.pos * 4 - 3), tableH = 10.2;

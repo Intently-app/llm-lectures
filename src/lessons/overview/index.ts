@@ -43,13 +43,13 @@ export const overview: Lesson = {
       id: 'path', drift: -14, title: 'One word, start to finish', 
       notes: 'Before we open anything, follow the path once. Text comes in on the left and is cut into tokens. Each token gets a vector. The vectors pass through twelve blocks, one after another, and each block changes them a little. At the far right, the last vector is turned into a guess for the next word. Then it starts again.',
       shot: { ...WHOLE, az: -18, el: 12 }, shotDur: 3,
-      moves: [{ ch: 'ask', to: 0, at: 0, dur: 0.3 }, { ch: 'flow', to: 1, at: 3, dur: 12, ease: 'linear' }, { ch: 'flow', to: 0, at: 17, dur: 0.1 }],
+      moves: [{ ch: 'ask', to: 0, at: 0, dur: 0.3 }, { ch: 'flow', to: 0, at: 0, dur: 0.1 }, { ch: 'flow', to: 1, at: 10, dur: 11, ease: 'linear' }],
     },
     {
       id: 'numbers', drift: 14, title: 'Where the numbers are', 
       notes: 'Where are those 124 million numbers? Almost half sit in the violet diamonds, the MLPs. About three in ten are in the table that turns each token into a vector. Less than a quarter are in attention, the part everyone talks about. None of them was written by a person. All of them were learned from text.',
       shot: { ...WHOLE, az: -6, el: 8 }, shotDur: 3,
-      moves: [{ ch: 'shares', to: 1, at: 0, dur: 0.3 }, { ch: 'hiMlp', to: 1, at: 4, dur: 1.2 }, { ch: 'hiMlp', to: 0, at: 9, dur: 0.8 }, { ch: 'hiEmb', to: 1, at: 9.4, dur: 1 }, { ch: 'hiEmb', to: 0, at: 14, dur: 0.8 }, { ch: 'hiAtt', to: 1, at: 14.4, dur: 1 }, { ch: 'hiAtt', to: 0, at: 21, dur: 1 }],
+      moves: [{ ch: 'shares', to: 1, at: 0, dur: 0.3 }, { ch: 'hiMlp', to: 1, at: 2.4, dur: 0.8 }, { ch: 'hiMlp', to: 0, at: 5.8, dur: 0.5 }, { ch: 'hiEmb', to: 1, at: 6.3, dur: 0.8 }, { ch: 'hiEmb', to: 0, at: 12, dur: 0.6 }, { ch: 'hiAtt', to: 1, at: 12.8, dur: 0.8 }, { ch: 'hiAtt', to: 0, at: 21, dur: 1 }],
     },
     {
       id: 'tokens', drift: -14, title: 'Lecture 2: text becomes numbers',
@@ -67,7 +67,7 @@ export const overview: Lesson = {
     },
     {
       id: 'order', drift: -8, title: 'Order has to be added', 
-      notes: 'One thing to notice before the blocks. The transformer looks at all words at once, so by itself it cannot tell the first word from the last. The cyan strips are added so that it can. Each position has its own pattern of numbers. Watch them join the word vectors. Without this, a sentence would be a bag of words.',
+      notes: 'One thing to notice before the blocks. The transformer looks at all words at once, so attention by itself has almost no sense of order. The cyan strips are added so that it can. Each position has its own pattern of numbers. Watch them join the word vectors.',
       shot: { x: -37.5, y: 0.2, z: 0, r: 37, az: -18, el: 10 }, shotDur: 3,
       moves: [{ ch: 'shares', to: 0, at: 0, dur: 0.3 }, { ch: 'pos', to: 0, at: 0, dur: 0.8 }, { ch: 'pos', to: 1, at: 6, dur: 7, ease: 'linear' }, { ch: 'pos', to: 0, at: 16, dur: 1 }, { ch: 'pos', to: 1, at: 18, dur: 6, ease: 'linear' }],
     },
@@ -86,10 +86,10 @@ export const overview: Lesson = {
       hold: 2,
     },
     {
-      id: 'clever', drift: 14, title: 'Why attention is the clever part', 
-      notes: 'This is what makes the same word mean different things. The word bank beside a river and the word bank with money start as the same vector. Attention lets the other words of the sentence pour information into it, so that after a few blocks the two are different. Every staircase you see is doing that, on whatever it has been given.',
-      shot: { x: NET_X - 1.2, y: 0, z: Z, r: 34, az: 10, el: 10 }, shotDur: 4,
-      moves: [{ ch: 'flow', to: 0, at: 4.8, dur: 0.1 }, { ch: 'flow', to: 1, at: 5, dur: 18, ease: 'linear' }],
+      id: 'clever', drift: 10, title: 'Why attention is the clever part', 
+      notes: 'This is what makes the same word mean different things. Take bank in: he sat on the river bank, and in: he put money in the bank. Both start from the same row of the token table. Attention lets the earlier words pour information into it, so that after a few blocks the two are different. Every staircase you see is doing that, on whatever it has been given.',
+      shot: { x: NET_X - 1.2, y: 0, z: Z, r: 34, az: -12, el: 10 }, shotDur: 4,
+      moves: [],
     },
     {
       id: 'softmax', drift: -14, title: 'Lecture 5: scores become shares',
@@ -116,19 +116,19 @@ export const overview: Lesson = {
       id: 'depth', drift: 14, title: 'The same block, twelve times',
       notes: 'Behind the open block stand eleven more: the same staircase, the same diamonds, but different learned numbers. Each one adds a little to the vectors that pass through. The lines themselves are called the residual stream, and they are also part of lecture 7.',
       shot: { x: 1.6, y: 0, z: 0, r: 76, az: -20, el: 11 }, shotDur: 2.8,
-      moves: [{ ch: 'open', to: 0, dur: 1 }, { ch: 'mlp', to: 0, at: 0.6, dur: 1.2 }, { ch: 'flow', to: 1, at: 2.4, dur: 6, ease: 'linear' }],
+      moves: [{ ch: 'flow', to: 0, at: 0, dur: 0.1 }, { ch: 'open', to: 0, dur: 1 }, { ch: 'mlp', to: 0, at: 0.6, dur: 1.2 }, { ch: 'flow', to: 1, at: 2.4, dur: 6, ease: 'linear' }],
       hold: 1.5,
     },
     {
       id: 'training', drift: -14, title: 'How the numbers were found', 
-      notes: 'How did the numbers get their values? By training. The model is shown a huge amount of text, guesses the next word, and every number is nudged so that the right word becomes a little more likely. The guess flows forwards, the correction flows back. Training is not part of this series: we look at the finished model.',
+      notes: 'How did the numbers get their values? By training. The model is shown a huge amount of text, guesses the next word, and every number is nudged so that the right word becomes a little more likely. The guess flows forwards, the correction flows back. How to train a large model is not part of this series: we look at the finished one.',
       shot: { x: 1.6, y: 0, z: 0, r: 76, az: -8, el: 14 }, shotDur: 4,
       moves: [{ ch: 'flow', to: 0, at: 0, dur: 0.1 }, { ch: 'flow', to: 1, at: 2, dur: 7, ease: 'linear' }, { ch: 'flow', to: 0, at: 12, dur: 7, ease: 'linear' }],
     },
     {
       id: 'chat', drift: 14, title: 'From this to a chatbot', 
-      notes: 'A chat assistant is this same kind of machine, much larger, with a second round of training that teaches it to follow instructions and to answer politely. Underneath, it still does one thing: it guesses the next token, adds it, and guesses again. So everything in this series applies to it too.',
-      shot: { x: 1.6, y: 0, z: 0, r: 82, az: 6, el: 10 }, shotDur: 4,
+      notes: 'A chat assistant is this same kind of machine, much larger, with a second round of training that teaches it to follow instructions and to answer politely. Underneath, it still does one thing: it guesses the next token, adds it, and guesses again. So almost everything in this series applies to it too.',
+      shot: { x: 1.6, y: 0, z: 0, r: 94, az: 6, el: 10 }, shotDur: 4,
       moves: [{ ch: 'flow', to: 0, at: 4.8, dur: 0.1 }, { ch: 'flow', to: 1, at: 5, dur: 14, ease: 'linear' }],
     },
     {
@@ -149,7 +149,7 @@ export const overview: Lesson = {
       id: 'colours', drift: -14, title: 'What the colours mean', 
       notes: 'Colours mean the same thing in every lecture. Amber is a query, a question. Blue is a key and pink is a value, the offer and the content. Mint is attention, how much one word looks at another. Cyan is position, violet is a learned weight, and lime is a result. When a colour appears in a formula, it is the same thing as the block.',
       shot: { ...WHOLE, az: -10, el: 8, r: WHOLE.r * 1.08 }, shotDur: 3,
-      moves: [{ ch: 'flow', to: 0, at: 18.8, dur: 0.1 }, { ch: 'flow', to: 1, at: 19, dur: 8, ease: 'linear' }, { ch: 'loop', to: 0, at: 0, dur: 0.1 }, { ch: 'cached', to: 0, at: 0, dur: 0.1 }, { ch: 'loop', to: 1, at: 0.2, dur: 0.1 }, { ch: 'cached', to: 1, at: 0.2, dur: 0.1 }, { ch: 'legend', to: 7, at: 2, dur: 16, ease: 'linear' }],
+      moves: [{ ch: 'flow', to: 0, at: 18.8, dur: 0.1 }, { ch: 'flow', to: 1, at: 19, dur: 8, ease: 'linear' }, { ch: 'legend', to: 7, at: 2, dur: 16, ease: 'linear' }],
     },
     {
       id: 'shapes', drift: 14, title: 'What the shapes mean', 
@@ -206,7 +206,7 @@ export const overview: Lesson = {
       nets.commit();
       const atWords = Math.abs(ch['cam.x'] - AT.words) < 12 ? 1 : 0;
       road.forEach((t, i) => t.place(p.set(AT.words + 1.6, -6.2 - i * 1.5, 0), atWords * smooth(ch.road - i), camera));
-      legend.forEach((t, i) => t.place(p.set((i - 3) * 16.5, -19, 0), smooth(ch.legend - i), camera));
+      legend.forEach((t, i) => t.place(p.set((i - 3) * 19, -19, 0), smooth(ch.legend - i), camera));
       // The share of each part is named while it is lit, in the lecture that counts the numbers.
       [ch.hiMlp, ch.hiEmb, ch.hiAtt].forEach((v, i) => shareNames[i].place(p.set([AT.mlp, -40, AT.attention][i], -16, 0), smooth(v) * ch.shares, camera));
       const alone = smooth(net * 3 - 2) * (1 - smooth(fan * 5));
