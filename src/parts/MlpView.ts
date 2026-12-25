@@ -33,7 +33,7 @@ export class MlpView {
         const k = t * this.cols + i, fromMiddle = Math.abs(i - (this.cols - 1) / 2) / (this.cols / 2), on = show * smooth((o * 1.25 - fromMiddle) * 4);
         const x = at.x + (i - (this.cols - 1) / 2) * PITCH, lit = stagger(clamp01(open * 2 - 1), i, this.cols, 0.4), v = (Math.max(0, values[t][i]) / max) * lit;
         const d = on * (0.26 + 0.66 * Math.min(1, v));
-        if (on < 0.004) this.dots.hide(k); else this.dots.put(k, p.set(x, y, at.z + 0.05), IDENTITY, d, d, 0.2, valueColor(this.violet, v * max, max, c, false), 0, 0.85 + 0.6 * Math.min(1, v));
+        if (on < 0.004) this.dots.hide(k); else this.dots.put(k, p.set(x, y, at.z + 0.05 + 0.25 * Math.min(1, v)), IDENTITY, d, d, 0.2, valueColor(this.violet, v * max, max, c, false), 0, 0.85 + 0.6 * Math.min(1, v));
       }
       const strongest = values[t].map((v, i) => [v, i]).sort((x, y) => y[0] - x[0]).slice(0, LINKED), wired = show * smooth(open * 2.5 - 1.3);
       strongest.forEach(([v, i], r) => {

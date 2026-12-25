@@ -95,15 +95,15 @@ export const mlpLesson: Lesson = {
     },
     {
       id: 'toyread', title: 'One neuron reads', formula: 'mlp.read', drift: 4,
-      notes: 'Take the top neuron. It has one weight for each input: 1, 0 and one half. It multiplies each input by its weight and adds them up. 1 times 1 is 1. Minus 1 times 0 is nothing. 2 times one half is 1. Together that is 2. It is a dot product, the same as in attention: how well does the input match what this neuron looks for?',
+      notes: 'Take the top neuron. It has one weight for each input: 1, 0 and one half. It multiplies each input by its weight and adds them up. 1 times 1 is 1. Minus 1 times 0 is nothing. 2 times one half is 1. Together that is 2; this small one has its biases at zero. It is a dot product, the same as in attention: how well does the input match what this neuron looks for?',
       shot: { x: TOY_X - 1.2, y: 0, z: 0, r: 37, az: -5, el: 6 }, shotDur: 2,
-      moves: [{ ch: 'toyOne', to: 1, at: 1, dur: 14, ease: 'linear' }],
+      moves: [{ ch: 'toyOne', to: 1, at: 1, dur: 18, ease: 'linear' }],
     },
     {
       id: 'toyall', title: 'Every neuron reads at once', formula: 'mlp.read', drift: -4,
       notes: 'All six neurons do the same, each with its own three weights, so each gets its own number. Two of them come out positive. Four come out negative: the input does not match what they look for. All these rows of weights together form the first matrix.',
       shot: { x: TOY_X - 1.2, y: 0, z: 0, r: 37, az: -8, el: 6 }, shotDur: 2,
-      moves: [{ ch: 'toyOne', to: 0, at: 0, dur: 0.8 }, { ch: 'toyAll', to: 1, at: 2, dur: 10, ease: 'linear' }],
+      moves: [{ ch: 'toyAll', to: 1, at: 2, dur: 10, ease: 'linear' }],
     },
     {
       id: 'toygate', title: 'The gate: on or off', formula: 'mlp.gate', drift: 4,
@@ -127,7 +127,7 @@ export const mlpLesson: Lesson = {
       id: 'expand', title: 'The real one: 768 numbers become 3,072', formula: 'mlp.full', drift: -5,
       notes: 'Now the same thing in GPT-2, for the token old. Each small square is one real number: 768 on the left instead of three, and 3,072 neurons instead of six. Each neuron does what we just did. It reads all 768 numbers through its own weights, and the lines show one neuron doing that. Bright means a good match.',
       shot: { x: MLP_X - 1, y: 0, z: 0, r: 47, az: -16, el: 8 }, shotDur: 2.8,
-      moves: [{ ch: 'toy', to: 0, at: 0, dur: 0.6 }, { ch: 'toyIn', to: 0, at: 0, dur: 0.6 }, { ch: 'toyAll', to: 0, at: 0, dur: 0.6 }, { ch: 'toyGate', to: 0, at: 0, dur: 0.6 }, { ch: 'toySum', to: 0, at: 0, dur: 0.6 }, { ch: 'inp', to: 1, at: 2, dur: 3, ease: 'linear' }, { ch: 'wide', to: 1, at: 6, dur: 8, ease: 'linear' }, { ch: 'reads', to: 1, at: 14, dur: 3 }],
+      moves: [{ ch: 'toy', to: 0, at: 0, dur: 0.6 }, { ch: 'toyOne', to: 0, at: 0, dur: 0.6 }, { ch: 'toyIn', to: 0, at: 0, dur: 0.6 }, { ch: 'toyAll', to: 0, at: 0, dur: 0.6 }, { ch: 'toyGate', to: 0, at: 0, dur: 0.6 }, { ch: 'toySum', to: 0, at: 0, dur: 0.6 }, { ch: 'inp', to: 1, at: 2, dur: 3, ease: 'linear' }, { ch: 'wide', to: 1, at: 6, dur: 8, ease: 'linear' }, { ch: 'reads', to: 1, at: 14, dur: 3 }],
     },
     {
       id: 'linear', title: 'Two matrices alone would be one', formula: 'mlp.linear', drift: 5,
@@ -411,19 +411,23 @@ export const mlpLesson: Lesson = {
 
       // --- The tiny MLP ------------------------------------------------------------------------------------
       const atToy = looking(TOY_X), one = atToy ? ch.toyOne : 0, send = atToy ? ch.toyWrite : 0, sum = atToy ? ch.toySum : 0;
-      const focus = Math.max(smooth(one * 8), smooth(send * 8)); // everything else steps back while one neuron is followed
-      const node = (i: number, x: number, y: number, show: number, value: number | null, color: THREE.Color, max: number, dim: number) => {
+      const reading1n = smooth(one * 8) * (1 - smooth(ch.toyAll * 8)), focus = Math.max(reading1n, smooth(send * 8)); // everything else steps back while one neuron is followed
+      const node = (i: number, x: number, y: number, show: number, value: number | null, color: THREE.Color, max: number, dim: number, off = false) => {
         if (show < 0.004) { nodes.hide(i); return; }
         const d = 1.6 * show;
-        nodes.put(i, p.set(TOY_X + x, y, 0), IDENTITY, d, d, 0.6, value === null ? c.copy(color).multiplyScalar(0.35) : valueColor(color, value, max, c), dim);
-        nodes.label(i, value === null ? '' : shown(value), q.set(TOY_X + x, y, 0), IDENTITY, 0.31, show * (1 - dim), 1.35, value !== null && value / max > 0.6);
+        if (value === null) c.copy(color).multiplyScalar(0.35); else valueColor(color, value, max, c);
+        if (off) c.multiplyScalar(0.3);
+        nodes.put(i, p.set(TOY_X + x, y, 0), IDENTITY, d, d, 0.6, c, dim);
+        // Dark print only on a disc that is still light after dimming.
+        const light = (0.21 * c.r + 0.72 * c.g + 0.07 * c.b) * (1 - dim * 0.86) > 0.22;
+        nodes.label(i, value === null ? '' : shown(value), q.set(TOY_X + x, y, 0), IDENTITY, 0.31, show * (1 - dim * 0.35), 1.35, light);
       };
       for (let i = 0; i < 3; i++) node(i, IN, inY(i), atToy ? stagger(ch.toy, i, 3, 0.5) : 0, ch.toyIn > 0.5 ? toyX[i] : null, hue.x, 2, 0);
       for (let n = 0; n < 6; n++) {
         // The number on a neuron turns into its activation: the disc closes up, and the new value is swapped in half way.
         const gate = stagger(ch.toyGate, n, 6, 0.6), turned = gate > 0.5, flat = Math.abs(Math.cos(Math.PI * gate));
-        const known = atToy && (stagger(ch.toyAll, n, 6, 0.6) > 0.5 || (n === 0 && (one > 0.85 || ch.toyAll > 0))), show = atToy ? stagger(ch.toy, n, 6, 0.5) : 0;
-        node(3 + n, 0, nY(n), show * (gate > 0 && gate < 1 ? Math.max(0.08, flat) : 1), known ? (turned ? toyAct[n] : toyPre[n]) : null, hue.w, turned ? 2 : 4, n ? focus * 0.75 : 0);
+        const known = atToy && (stagger(ch.toyAll, n, 6, 0.6) > 0.5 || (n === 0 && (one > 0.97 || ch.toyAll > 0))), show = atToy ? stagger(ch.toy, n, 6, 0.5) : 0;
+        node(3 + n, 0, nY(n), show * (gate > 0 && gate < 1 ? Math.max(0.08, flat) : 1), known ? (turned ? toyAct[n] : toyPre[n]) : null, hue.w, turned ? 2 : 4, n ? focus * 0.75 : 0, turned && toyAct[n] < 0.1);
       }
       for (let j = 0; j < 3; j++) {
         const g = stagger(sum, j, 3, 0.4);
@@ -432,14 +436,14 @@ export const mlpLesson: Lesson = {
       nodes.commit();
       for (let n = 0; n < 6; n++) for (let k = 0; k < 3; k++) {
         const e = n * 3 + k, g = atToy ? smooth(ch.toy * 2 - 0.6 - e / 40) : 0, mine = n === 0;
-        const reading2 = mine ? smooth(one * 8) * (1 - smooth(send * 8)) : 0, writing2 = mine ? smooth(send * 8) : 0;
+        const reading2 = mine ? reading1n * (1 - smooth(send * 8)) : 0, writing2 = mine ? smooth(send * 8) : 0;
         edges.line(e, a.set(TOY_X + IN + 0.85, inY(k), -0.1), b.set(TOY_X - 0.85, nY(n), -0.1), 0.05 + 0.08 * reading2, hue.w, g, lerp(0.35 + focus * 0.45, 0, reading2), 0.6 + Math.abs(READ[n][k]) * 0.3);
         edges.line(18 + e, a.set(TOY_X + 0.85, nY(n), -0.1), b.set(TOY_X + OUT - 0.85, inY(k), -0.1), 0.05 + 0.08 * writing2, hue.w, g, lerp(0.35 + focus * 0.45, 0, writing2), sum > 0 ? 0.4 + Math.abs(toyAct[n]) * 0.6 : 0.6 + Math.abs(WRITE[n][k]) * 0.3);
       }
       edges.commit();
-      const oneOn = smooth(one * 8) * (1 - smooth(send * 8)), top0 = nY(0);
+      const oneOn = reading1n * (1 - smooth(send * 8)), top0 = nY(0);
       for (let i = 0; i < 3; i++) weightTags[i].place(p.set(TOY_X + IN * 0.74, lerp(inY(i), top0, 0.26) + 0.5, 0.3), atToy ? oneOn * smooth(one * 4 - 0.4 - i * 0.6) : 0, camera);
-      readSum.place(p.set(TOY_X, top0 + 1.55, 0.3), atToy ? oneOn * smooth(one * 4 - 2.6) : 0, camera);
+      readSum.place(p.set(TOY_X, top0 + 1.55, 0.3), atToy ? oneOn * smooth(one * 4 - 3) : 0, camera);
       const sending = smooth(send * 8);
       for (let j = 0; j < 3; j++) {
         writeTags[j].place(p.set(TOY_X + OUT * 0.74, lerp(inY(j), top0, 0.26) + 0.5, 0.3), atToy ? sending * smooth(send * 3 - 0.3) : 0, camera);

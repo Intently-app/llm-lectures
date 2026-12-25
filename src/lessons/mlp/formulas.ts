@@ -9,6 +9,6 @@ export const formulas: Record<string, string> = {
   'mlp.norm': String.raw`\operatorname{LN}(x)=g\odot\frac{x-\mu}{\sigma}+b`,
   'mlp.linear': String.raw`(x\,W_1)\,W_2=x\,(W_1W_2)`,
   'mlp.gelu': String.raw`\operatorname{GELU}(x)=x\,\Phi(x)`,
-  'mlp.lens': String.raw`\cz{p_\ell}=\operatorname{softmax}\left(\cw{W_E}\operatorname{LN}(\cx{x_\ell})\right)`,
+  'mlp.lens': String.raw`\cz{p_\ell}=\operatorname{softmax}\left(\operatorname{LN}(\cx{x_\ell})\,\cw{W_E^{\top}}\right)`,
   'mlp.params': String.raw`\underbrace{4d^2}_{\text{attention}}\qquad\underbrace{2\cdot d\cdot 4d=8d^2}_{\text{MLP}}`,
 };
