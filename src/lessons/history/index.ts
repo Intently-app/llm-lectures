@@ -72,13 +72,13 @@ const STEPS: Array<[string, string, string, ReturnType<typeof view>, Step['moves
     'A recurrent neural network reads like we do, one word after another. It keeps a memory, a vector called the hidden state. For each word, one small cell takes the old state and the new word, and writes a new state. It is the same cell every time, so a sentence of any length is fine.'],
   ['memory', 'One vector holds everything', 'old.rnn', ATR, [move('focus', 1, 2, 2)],
     'Think about what this asks. Everything the network knows about the past has to fit into that one vector, and every new word writes over it. In principle it can look back forever. There is no fixed window and no table. In practice the question is how long anything survives.'],
-  ['notebook', 'A notebook with one page', 'old.toy', ATK, [move('words1', 7, 1, 5, true), move('rule', 1, 11, 1.5)],
+  ['notebook', 'A notebook with one page', 'old.toy', ATK, [move('words1', 7, 1, 5, true), move('rule', 1, 20, 1.5)],
     'Picture a reader with a notebook that has only one page. After every word they must rewrite the page: a bit of what was there, plus the new word. Let us make that exact, with a memory of one single number. The 0.6 you will see is a number I picked for this example. The new memory is zero point six times the old one, plus the new word, squashed by tanh to stay between minus one and one.'],
   ['toy1', 'Write the first word', 'old.toy', ATK, [move('mem1', 1, 2.5, 2), move('mem1', 2, 11, 3)],
     'Our sentence begins with robot, the word we care about, so it writes a one. The memory becomes tanh of one, which is 0.76. Then comes the word that, which adds nothing. The old memory is multiplied by 0.6 and squashed again. It drops to 0.43. Robot is still in there, but weaker.'],
   ['toy2', 'Every word, it fades', 'old.toy', ATK, [move('mem1', 7, 2, 14, true)],
     'Keep going. We, saw, near, the, door. None of them matters much, but each one still rewrites the page. 0.25, 0.15, 0.09, 0.05, 0.03. After six ordinary words, almost nothing of robot is left. If the model now needs to say what we saw, the page cannot tell it. Nobody decided to forget. It follows from the update.'],
-  ['toygrad', 'And training cannot fix it', 'old.toygrad', ATK, [move('grad1', 7, 3, 10, true)],
+  ['toygrad', 'And training cannot fix it', 'old.toygrad', ATK, [move('grad1', 7, 3, 10, true), move('unit', 1, 32, 1.5)],
     'Could training repair this? Training asks: if the first memory had been a little different, how much would the last one change? The answer is the product of one factor per word, each smaller than 0.6. After six words, about three percent gets through. After twenty words, about three parts in a hundred thousand. There is almost nothing left to learn from. Why not keep all of it, with a weight of one? Even then tanh shrinks it: after twenty words only 0.26 is left.'],
   ['fade', 'The signal fades backwards', 'old.grad', ATG, [move('grad', 1, 2, 6, true)],
     'Training works by sending a correction backwards, from the error to the words that caused it. In a recurrent network it passes through every step in between, multiplied each time. Here we measured it in a small untrained network, with the usual random start. Twenty words back, less than one millionth of the signal is left. This is the vanishing gradient.'],
@@ -94,7 +94,7 @@ const STEPS: Array<[string, string, string, ReturnType<typeof view>, Step['moves
     'There are three gates, usually called forget, input and output. The first decides how much of the old memory to keep. The second decides how much of the new word to write. The third decides how much of the memory to show to the rest of the network. The forget gate was added a few years after the original design, and it mattered a great deal.'],
   ['lstmhold', 'Same sentence, protected memory', 'old.lstm', ATH, [move('mem2', 7, 8, 12, true)],
     'Back to the same sentence, now with a protected memory. Think of the page again, but this time you may not rewrite it freely. For an ordinary word the network keeps 99 percent and writes only 2 percent. So 0.76 becomes 0.75, then 0.75, then 0.74. These ordinary words bring nothing new, so what gets written is zero. After the same six words it is still 0.72. I picked these gate values by hand. Below, in grey, is the plain memory.'],
-  ['lstmnew', 'A word that should replace it', 'old.lstm', ATS, [move('swap', 1, 4, 1.5), move('swap', 2, 10, 1.5), move('swap', 3, 17, 1.5)],
+  ['lstmnew', 'A word that should replace it', 'old.lstm', ATS, [move('swap', 1, 11, 1.5), move('swap', 2, 18, 1.5), move('swap', 3, 25, 1.5)],
     'Sometimes forgetting is right. Go back to just after robot, with 0.76 in memory. Suppose the next words are forget that, and the subject changes. Now the forget gate keeps only ten percent of the old memory, so 0.76 becomes 0.08. The write gate lets in ninety percent of the new content, which is minus 0.8, so minus 0.72. Add the two: the memory is now minus 0.64. The old topic is gone, on purpose.'],
   ['lstmread', 'Read only what is needed', 'old.lstm', ATS, [move('readg', 1, 4, 1.5)],
     'The third gate decides what to show. The memory is squashed by tanh, which gives minus 0.57, and the read gate lets ninety percent through: minus 0.51. That is the hidden state the rest of the network sees. The memory itself stays as it is, ready for the next word.'],
@@ -114,7 +114,7 @@ const STEPS: Array<[string, string, string, ReturnType<typeof view>, Step['moves
     'The fix, in 2014, was attention. Keep every state of the encoder, not only the last. When the decoder writes a word, it gives each source word a weight, and reads a weighted mix of their states. For "small" it looks mostly at "petit". The weights are learned. Long sentences stopped being such a problem.'],
   ['book', 'From memory, or with the book open', 'old.att', ATA, [move('states', 1, 2, 2)],
     'Imagine translating a page from memory: you read it once, close the book, and write. That is the single vector. Attention lets you keep the book open. Every source word keeps its own state. Here each state is just two numbers, chosen by hand: how much it is a thing, and how much it is about size.'],
-  ['score', 'Ask, and compare', 'old.score', ATA, [move('asking', 1, 3, 1.5), move('scored', 4, 8, 6, true)],
+  ['score', 'Ask, and compare', 'old.score', ATA, [move('asking', 1, 3, 1.5), move('scored', 4, 18, 8, true)],
     'The translator has written the, and now wants the next word. It makes a question: I want something about size. The network learns how to form that question; here I made up the numbers, 0.2 for thing and 2 for size. Each state is compared with the question: multiply the matching numbers and add them up. Le scores 0.22, petit 4.04, robot 1.00 and monte 1.78.'],
   ['weigh', 'Turn scores into shares', 'old.att', ATA, [move('weighed', 1, 4, 3)],
     'Softmax turns the four scores into shares that add up to 100 percent. Petit gets 85 percent, monte 9, robot 4 and le 2. This is the spotlight: most of it falls on one word, but not all of it. Nothing is chosen by a rule. The shares come straight from how well each state matches the question.'],
@@ -141,7 +141,7 @@ export const historyLesson: Lesson = {
   title: 'Before the transformer',
   summary: 'Counting, sliding windows, recurrent networks and LSTMs, what each could not do, and why attention replaced them.',
   channels: {
-    names: 0, broke: 0, mend: 0, rule: 0, words1: 0, mem1: 0, grad1: 0, mem2: 0, swap: 0, readg: 0, who: 0, states: 0, asking: 0, scored: 0, weighed: 0, mixedin: 0, words: 0, like: 0, guess: 0, corpus: 0, gram: 0, explode: 0, field: 0, slide: 0, layers: 0, need: 0, read: 0, focus: 0, grad: 0, gradl: 0,
+    names: 0, broke: 0, mend: 0, rule: 0, unit: 0, words1: 0, mem1: 0, grad1: 0, mem2: 0, swap: 0, readg: 0, who: 0, states: 0, asking: 0, scored: 0, weighed: 0, mixedin: 0, words: 0, like: 0, guess: 0, corpus: 0, gram: 0, explode: 0, field: 0, slide: 0, layers: 0, need: 0, read: 0, focus: 0, grad: 0, gradl: 0,
     task: 0, gapk: 0, chart: 0, rnnbar: 0, lstmbar: 0, attbar: 0, rail: 0, cell: 0, gates: 0, enc: 0, one: 0, dec: 0, neck: 0, att: 0, nochain: 0, seq: 0, all: 0, stairs: 0,
   },
   firstShot: AT0,
@@ -207,6 +207,7 @@ export const historyLesson: Lesson = {
     // --- A memory of one number --------------------------------------------------------------------------------
     const N1 = STORY.length, plain = recurrent(STORY.map((w) => w.x)), factor = carried(plain), kept = held(N1, plain[0]);
     const pageWords = words(N1), page = new Cells(root, N1, { text: true }), arrives = new Cells(root, N1, { text: true }), arrows = new Cells(root, N1 * 2, { plain: true });
+    const unit = tag('with a weight of 1: the memory is 0.26 after 20 words', 0.95, theme.ink);
     const rule = tag('new memory  =  tanh( 0.6 × old  +  new word )', 1.05, theme.ink);
     const sum = new Tag(root, ' ', 1.05), far = tag('after 20 words: about 3 in 100,000', 0.95, theme.bad), shareName = quiet('how much of a change still arrives', 0.8);
     const holdWords = words(N1), holdCells = new Cells(root, N1, { text: true }), ghost = new Cells(root, N1, { text: true });
@@ -263,6 +264,7 @@ export const historyLesson: Lesson = {
       if (inCalc && at1) sum.set([{ text: `tanh( ${two(0.6)} × ${two(at1 > 1 ? plain[at1 - 2] : 0)}  +  ${STORY[at1 - 1].x} )  =  ${two(plain[at1 - 1])}`, font: fonts.mono }]);
       sum.place(p.set(CALC_X, -4, 0), inCalc && at1 ? 1 - gradOn : 0, camera);
       far.place(p.set(CALC_X, -4, 0), inCalc * smooth(ch.grad1 - 6), camera);
+      unit.place(p.set(CALC_X, -5.5, 0), inCalc * smooth(ch.unit) * gradOn, camera);
       rule.place(p.set(CALC_X, -4, 0), inCalc && !at1 ? smooth(ch.rule) : 0, camera);
       shareName.place(p.set(mx(0) - 1.2, 5.85, 0), inCalc * gradOn, camera, 'left');
 
