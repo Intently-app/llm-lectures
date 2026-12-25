@@ -225,6 +225,11 @@ def overview():
         "attention": [r(a[0].tolist(), 3) for a in out.attentions], "neurons": r(acts[0][:, :40].tolist(), 2),
         "next": [{"token": tok.decode([int(a)]), "p": r(b)} for a, b in zip(i, p)],
     }
+    # Lecture 0: "bank" starts as one vector and ends up as two. Cosine similarity after blocks 0, 1 and 4.
+    with torch.no_grad():
+        a, b = (model(tok(s, return_tensors="pt").input_ids, output_hidden_states=True).hidden_states for s in ("He sat on the river bank", "He put money in the bank"))
+        start = torch.cosine_similarity(wte[one(" bank")[0]], wte[one(" bank")[0]], dim=0)
+    data["bank"] = r([start, *(torch.cosine_similarity(a[n][0, -1], b[n][0, -1], dim=0) for n in (1, 4))], 3)
     save("overview", data)
     print("  next:", [(t["token"], t["p"]) for t in data["next"]])
     print("  scores:", data["scores"], "| neurons above 0:", round((acts[0] > 0).float().mean().item(), 3), "largest", round(acts[0].max().item(), 2), "| of the first 40:", round((acts[0][:, :40] > 0).float().mean().item(), 3))

@@ -163,6 +163,10 @@ describe('overview data', () => {
   it('turns the real scores into the row that is shown', () => {
     softmax(d.scores).forEach((v, i) => expect(v).toBeCloseTo(heads[d.head][5][i], 2));
   });
+  it('supports what lecture 0 says about "bank"', () => {
+    expect(d.bank[0]).toBe(1);
+    expect(d.bank[2]).toBeLessThan(0.9); // "after a few blocks the two are different"
+  });
   it('covers every lecture that exists', () => {
     const planned = Object.values(PARTS).map((p) => p.n).sort((a, b) => a - b);
     expect(lessons.map((l) => l.n)).toEqual(lessons.map((_, i) => i));
