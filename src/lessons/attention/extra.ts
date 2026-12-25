@@ -6,7 +6,7 @@ import { theme, tokenHues } from '../../engine/theme.ts';
 import { smooth } from '../../engine/timeline.ts';
 import { AGREE, ASKS, barred, BIG, BOOKS, bookShares, dots, FIRST, follow, lastOutput, recipe, SHUFFLED, SMALL, spreadOf, zeroed } from '../../math/attentionExtra.ts';
 import { softmax } from '../../math/linalg.ts';
-import { T, tokens } from '../../math/toy.ts';
+import { T, tokens, X } from '../../math/toy.ts';
 import { Cells, IDENTITY } from '../../objects/Cells.ts';
 import { staircase } from '../../parts/shapes.ts';
 
@@ -14,7 +14,7 @@ const LIB = 200, RECIPE = 320, AGREEX = 440, SPREAD = 560, INF = 680, FOLLOW = 8
 
 export const channels = {
   books: 0, ask: 0, match: 0, share: 0, blend: 0, lines: 0, total: 0, agree: 0, hist: 0, wide: 0, fixed: 0, soften: 0, sharpen: 0,
-  zero: 0, bar: 0, fq: 0, fs: 0, fa: 0, fz: 0, sent: 0, shuffled: 0, same: 0, asks: 0, packs: 0,
+  zero: 0, bar: 0, fvec: 0, fq: 0, fs: 0, fa: 0, fz: 0, sent: 0, shuffled: 0, same: 0, asks: 0, packs: 0,
 };
 
 const move = (ch: string, to: number, at = 0, dur = 1.2, linear = false) => ({ ch, to, at, dur, ...(linear ? { ease: 'linear' as const } : {}) });
@@ -28,31 +28,31 @@ export const steps = {
     step(2, 'blend', 'Not one book, a mix', '', LIB, [move('share', 1, 4, 3), move('blend', 1, 15, 2)],
       'A real librarian would hand you one book. Attention does something softer. It turns the match of every book into a share of your attention, and the shares add up to 100 percent: about 68 for robots, 25 for machines, and a few percent each for the rest. Then it takes that much of the pages of every book, and mixes them. Question, label and pages are exactly what we will call query, key and value.'),
   ],
-  recipe: step(1, 'recipe', 'One number is a small recipe', 'attn.projOne', RECIPE, [move('lines', 4, 3, 10, true), move('total', 1, 15, 1.5)],
+  recipe: step(1, 'recipe', 'One number is a small recipe', 'attn.projOne', RECIPE, [move('lines', 4, 3, 16, true), move('total', 1, 22, 1.5)],
     'Before we do all of them, slow down on one number. The word it has four features in our toy example: how much it is a thing, an action, a word that refers back, and a function word. The first column of the query weights says how much each feature counts. Multiply line by line and add. Refers back gives by far the most: 1.2 times 1.9. So this number of the query comes mostly from the fact that it refers back to something.'),
-  agree: step(2, 'agree', 'A dot product measures agreement', 'attn.dot', AGREEX, [move('agree', 3, 3, 12, true)],
+  agree: step(2, 'agree', 'A dot product measures agreement', 'attn.dot', AGREEX, [move('agree', 3, 3, 18, true)],
     'Why compare with a dot product? Try it with two numbers. The query is 2 and 0. A key that points the same way, 2 and 0, gives 4: they agree. A key at a right angle, 0 and 2, gives zero: they have nothing to do with each other. A key that points the opposite way, minus 2 and 0, gives minus 4: they disagree. One cheap sum, and it tells us how well a question and a label match.'),
   spread: [
     step(1, 'spread', 'More dimensions, wider scores', 'attn.scale', SPREAD, [move('hist', 1, 3, 4, true), move('wide', 1, 13, 4, true), move('fixed', 1, 26, 3)],
       'Now why divide at all? Here are two thousand dot products of random lists of four numbers. Most scores fall close to zero, with a spread of about 2. Now take lists of 64 numbers. Nothing else changed, but the sum has sixteen times as many terms, and the spread grows to about 8, the square root of 64. Divide by that square root, and the spread is back to about 1, whatever the size.'),
     step(2, 'saturate', 'Big scores, winner takes all', 'attn.soft', SPREAD + 40, [move('soften', 1, 4, 2), move('sharpen', 1, 13, 2)],
-      'And why does a wide spread matter? Give softmax the scores 1, 2 and 3. It shares them as 9, 24 and 67 percent: the best one wins, but the others still count. Now multiply the same scores by 8. Softmax gives 99.97 percent to one and almost nothing to the rest. A model in that state hardly changes when the losers change, so it learns very slowly.'),
+      'And why does a wide spread matter? Give softmax, the step that turns scores into shares, the scores 1, 2 and 3. It shares them as 9, 24 and 67 percent: the best one wins, but the others still count. Now multiply the same scores by 8. Softmax gives 99.97 percent to one and almost nothing to the rest. A model in that state hardly changes when the losers change, so it learns very slowly. That is the reason to keep scores small.'),
   ],
   inf: step(1, 'inf', 'Why minus infinity, not zero', 'attn.mask', INF, [move('zero', 1, 8, 2), move('bar', 1, 19, 2)],
     'Why hide the future with minus infinity, and not simply with zero? A score of zero is not nothing. It is an ordinary score, and softmax gives it a share. Look at the first word. With zeros in the hidden places it would give 71 percent of its attention to words it must not see. With minus infinity the exponential is exactly zero, and the whole share stays where it is allowed.'),
   follow: [
-    step(1, 'follow-ask', 'Follow “it”: ask', 'attn.projOne', FOLLOW, [move('fq', 1, 3, 2)],
-      'Now let us follow one word all the way, with every number in one place. The word is it. First it asks. Its vector goes through the query weights and becomes three numbers: 2.34, 0.46 and minus 0.29. This is its question. The first number is large, and in this toy that first direction means roughly: I am looking for a thing.'),
+    step(1, 'follow-ask', 'Follow “it”: ask', 'attn.projOne', FOLLOW, [move('fvec', 1, 3, 1.5), move('fq', 1, 11, 2)],
+      'Now let us follow one word all the way, with the numbers in one place. The word is it. First it asks. Its vector goes through the query weights and becomes three numbers: 2.34, 0.46 and minus 0.29. This is its question. The first number is large, and in this toy that first direction means roughly: I am looking for a thing.'),
     step(2, 'follow-compare', 'Follow “it”: compare', 'attn.scale', FOLLOW, [move('fs', 5, 2, 9, true)],
       'Second, it compares. The question meets the key of every word it may see, itself included, and each score is divided by the square root of 3. Robot scores highest, 2.77. Stopped and it itself are near 1.2. The and because are below zero: their keys point away from the question.'),
     step(1, 'follow-share', 'Follow “it”: share', 'attn.soft', FOLLOW, [move('fa', 1, 3, 3)],
       'Third, it shares. Softmax turns the five scores into five shares that add up to one. Robot gets 0.66. Stopped and it get 0.14 each. The and because get 0.03 each. Even the words that scored below zero keep a small share: nothing that is visible is ever fully ignored.'),
     step(2, 'follow-mix', 'Follow “it”: mix', 'attn.mix', FOLLOW, [move('fz', 1, 3, 3)],
-      'Fourth, it mixes. Take each word’s value in the share it won, and add them up. The result is 1.34, 0.40 and minus 0.22. That is what the word it carries on to the next layer: mostly the value of robot. Ask, compare, share, mix. Every word does these four steps at the same time, and that is all of attention.'),
+      'Fourth, it mixes. Take each word’s value in the share it won, and add them up. The result is 1.34, 0.40 and minus 0.22. That is what the word it adds to its own vector: mostly the value of robot. Ask, compare, share, mix. Every word does these four steps at the same time, and that is all of attention.'),
   ],
   limits: [
     step(1, 'order', 'Attention has no sense of order', '', ORDER, [move('sent', 1, 1, 1.5), move('shuffled', 1, 10, 3), move('same', 1, 20, 2)],
-      'Now two things attention cannot do on its own. First, order. Here is our sentence, and here it is with the earlier words shuffled: because stopped the robot it. The last word asks the same question, finds the same keys and values, and gets exactly the same answer. Nothing we built can tell the two apart. That is why lecture three adds position to every vector.'),
+      'Now two things attention cannot do on its own. First, order. Here is our sentence, and here it is with the earlier words shuffled: because stopped the robot it. The last word asks the same question, finds the same keys and values, and gets exactly the same answer. For this last word, nothing we built can tell the two apart. The mask limits which words are seen, but says nothing about their order. That is why lecture three adds position to every vector.'),
     step(2, 'kinds', 'One question at a time', '', ORDER + 40, [move('asks', 2, 2, 6, true), move('packs', 12, 14, 9, true)],
       'Second, each word has only one query here, so it can ask only one question. It may want to know what it refers to, and also what happened to that thing. One mix of values cannot keep two answers apart. So real models run several attentions side by side, each with its own three tables of weights. GPT-2 small runs twelve in every layer. Those are the heads, in lecture six.'),
   ],
@@ -78,7 +78,7 @@ export function createExtra(root: THREE.Object3D, camera: THREE.Camera): (ch: Ch
   const bar = (cells: Cells, i: number, x: number, y: number, h: number, w: number, color: THREE.Color, on: number) => {
     if (on < 0.002 || h * on < 0.02) cells.hide(i); else cells.put(i, p.set(x, y + (h * on) / 2, 0), IDENTITY, w, h * on, w, color, 0, 0.9);
   };
-  const pct = (v: number) => (v > 0 && v < 0.001 ? `${(v * 100).toFixed(2)}%` : v > 0.999 ? `${(v * 100).toFixed(2)}%` : `${Math.round(v * 100)}%`);
+  const pct = (v: number) => (v > 0 && v < 0.001 ? `${(v * 100).toFixed(2)}%` : v > 0.999 && v < 0.99999 ? `${(v * 100).toFixed(2)}%` : `${Math.round(v * 100)}%`);
 
   // --- The library -----------------------------------------------------------------------------------------
   const spines = words(4), pages = new Cells(root, 4, {}), libShare = new Cells(root, 4, { plain: true }), mixed = new Cells(root, 4, { plain: true });
@@ -104,7 +104,8 @@ export function createExtra(root: THREE.Object3D, camera: THREE.Camera): (ch: Ch
   const infNames = ['hidden with 0', 'hidden with −∞'].map((t, i) => tag(t, 0.95, i ? theme.z : theme.bad));
   const infPct = shares.map((s) => s.map((v) => tag(pct(v), 0.75, theme.s)));
   // --- “it”, end to end --------------------------------------------------------------------------------------
-  const fCells = new Cells(root, 3 + T * 2 + 3, { text: true }), fWords = words(T);
+  const vecName = tag('its vector', 0.85, theme.x);
+  const fCells = new Cells(root, 3 + T * 2 + 3 + 4, { text: true }), fWords = words(T);
   const fNames = ['ask: its query', 'compare: score ÷ √3', 'share: softmax', 'mix: what it takes away'].map((t, i) => tag(t, 0.85, [theme.q, theme.s, theme.s, theme.z][i]));
   // --- Order ---------------------------------------------------------------------------------------------------
   const first = words(T), second = words(T), outA = new Cells(root, 3, { text: true }), outB = new Cells(root, 3, { text: true });
@@ -127,15 +128,15 @@ export function createExtra(root: THREE.Object3D, camera: THREE.Camera): (ch: Ch
       bar(libShare, i, bx(i), 0, bookShares[i] * 6, 2, hue.s, wt);
       at(percents[i], bx(i), bookShares[i] * 6 * smooth(ch.share) + 0.55, wt);
       at(matches[i], bx(i), -0.9, lib * smooth(ch.match - i) * (1 - smooth(ch.share * 3)));
-      bar(mixed, i, LIB + 13, -4 + bookShares.slice(0, i).reduce((s, v) => s + v, 0) * 7, bookShares[i] * 7, 2.6, c.copy(hue.z).multiplyScalar(0.45 + 0.55 * (i % 2 ? 0.4 : 1)), lib * smooth(ch.blend));
+      bar(mixed, i, LIB + 12, -4 + bookShares.slice(0, i).reduce((s, v) => s + v, 0) * 7, bookShares[i] * 7, 2.6, c.copy(hue.z).multiplyScalar(0.45 + 0.55 * (i % 2 ? 0.4 : 1)), lib * smooth(ch.blend));
     }
     spines.commit(); pages.commit(); libShare.commit(); mixed.commit();
-    block(question, 0, 'robots?', LIB, 6.2, 6, hue.q, lib * smooth(ch.ask), 0, true);
+    block(question, 0, 'robots?', LIB, 5.6, 6, hue.q, lib * smooth(ch.ask), 0, true);
     question.commit();
-    at(askName, LIB - 4, 6.2, lib * smooth(ch.ask), 'right');
+    at(askName, LIB - 4, 5.6, lib * smooth(ch.ask), 'right');
     at(labelName, bx(0) - 3, -2.2, lib * smooth(ch.books), 'right');
     at(pageName, bx(0) - 3, -3.9, lib * smooth(ch.books), 'right');
-    at(mixName, LIB + 13, 4, lib * smooth(ch.blend));
+    at(mixName, LIB + 11.5, 4, lib * smooth(ch.blend));
 
     // --- The recipe ---
     const rc = near(RECIPE);
@@ -172,12 +173,12 @@ export function createExtra(root: THREE.Object3D, camera: THREE.Camera): (ch: Ch
     // --- Spread ---
     const sp = near(SPREAD), bw = 0.5, sx = (i: number) => SPREAD - 4 + (i - (BINS - 1) / 2) * bw;
     [ch.hist, ch.wide, ch.fixed].forEach((on, row) => {
-      const y = [2.6, -1.4, -5.4][row];
-      for (let i = 0; i < BINS; i++) bar(spreadBars, row * BINS + i, sx(i), y, hists[row][i] * 14, 0.42, [hue.s, hue.bad, hue.z][row], sp * smooth(on * 1.6 - (i / BINS) * 0.6));
+      const y = [2.8, -1, -4.6][row];
+      for (let i = 0; i < BINS; i++) bar(spreadBars, row * BINS + i, sx(i), y, hists[row][i] * 7, 0.42, [hue.s, hue.bad, hue.z][row], sp * smooth(on * 1.6 - (i / BINS) * 0.6));
       at(spreadTags[row], SPREAD + 6, y + 1.2, sp * smooth(on), 'left');
     });
     spreadBars.commit();
-    at(zeroTag, SPREAD - 4, -6.1, sp * smooth(ch.hist));
+    at(zeroTag, SPREAD - 4, -5.3, sp * smooth(ch.hist));
     const sat = near(SPREAD + 40);
     sets.forEach((s, k) => {
       const x = SPREAD + 40 + (k ? 7 : -7), on = sat * smooth(k ? ch.sharpen : ch.soften);
@@ -191,7 +192,7 @@ export function createExtra(root: THREE.Object3D, camera: THREE.Camera): (ch: Ch
     [ch.zero, ch.bar].forEach((v, k) => {
       const y = k ? -2.6 : 3, on = inf * smooth(v);
       for (let j = 0; j < T; j++) {
-        value(infCells, k * T + j, rows[k][j] === -Infinity ? 0 : rows[k][j], ix(j), y, hue.s, on, 1.5, fmt(rows[k][j]));
+        value(infCells, k * T + j, rows[k][j] === -Infinity ? 0 : rows[k][j], ix(j), y, rows[k][j] === -Infinity ? hue.bad : hue.s, on, 1.5, fmt(rows[k][j]));
         bar(infBars, k * T + j, ix(j), y + 0.9, shares[k][j] * 2.2, 1.4, j && !k ? hue.bad : hue.s, on);
         at(infPct[k][j], ix(j), y + 1.35 + shares[k][j] * 2.2 * smooth(v), on);
       }
@@ -210,6 +211,10 @@ export function createExtra(root: THREE.Object3D, camera: THREE.Camera): (ch: Ch
     }
     follow.out.forEach((v, k) => value(fCells, 3 + T * 2 + k, v, fx(k), -4.6, hue.z, fo * smooth(ch.fz), 1.34));
     [4.6, 0.3, -2, -4.6].forEach((y, i) => at(fNames[i], fx(0) - 2.2, y, fo * smooth([ch.fq, ch.fs, ch.fa, ch.fz][i]), 'right'));
+    // Its vector, shown until the other words arrive.
+    const vec = fo * smooth(ch.fvec) * (1 - smooth(ch.fs * 3));
+    X[tokens.length - 1].forEach((v, k) => value(fCells, 3 + T * 2 + 3 + k, v, fx(k), 1.2, hue.x, vec, 1.2));
+    at(vecName, fx(0) - 2.2, 1.2, vec, 'right');
     fCells.commit(); fWords.commit();
 
     // --- Order ---
