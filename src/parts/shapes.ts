@@ -78,3 +78,20 @@ export const barrel = () => flatShaded(turned([[-0.5, 0], [-0.5, 0.3], [-0.22, 0
 
 /** LSTM gate (lecture 1): an hourglass valve, open more or less. */
 export const valve = () => flatShaded(turned([[-0.5, 0], [-0.5, 0.5], [0, 0.09], [0.5, 0.5], [0.5, 0]], 4).rotateZ(Math.PI / 2));
+
+/** Attention with no mask (lecture 11): every token looks at every token, so the whole square is there, as a grid of windows. */
+export const lattice = () => mergeGeometries([
+  ...[-0.45, -0.15, 0.15, 0.45].flatMap((v) => [
+    new THREE.BoxGeometry(0.1, 1, 0.3).translate(v, 0, 0).toNonIndexed(),
+    new THREE.BoxGeometry(1, 0.1, 0.3).translate(0, v, 0).toNonIndexed(),
+  ]),
+])!;
+
+/** Cross-attention (lecture 11): two sides, the decoder's and the encoder's, braced across to each other. */
+export const bridge = () => {
+  const slant = Math.atan2(0.8, 0.76), length = Math.hypot(0.8, 0.76);
+  return mergeGeometries([
+    ...[-0.43, 0.43].map((x) => new THREE.BoxGeometry(0.14, 1, 0.34).translate(x, 0, 0).toNonIndexed()),
+    ...[slant, -slant].map((a) => new THREE.BoxGeometry(length, 0.12, 0.24).rotateZ(a).toNonIndexed()),
+  ])!;
+};

@@ -133,7 +133,7 @@ const STEPS: Array<[string, string, string, ReturnType<typeof view>, Step['moves
   ['cost', 'What attention costs', 'old.pairs', ATP, [move('stairs', 1, 3, 3)],
     'It is not free. Every word is compared with itself and every earlier word, so for a thousand words there are about half a million pairs, and the work grows with the square of the length. And with no chain, the model does not know the word order unless we tell it. We will deal with both.'],
   ['recap', 'Why the transformer looks like this', 'old.ask', AT0, [move('guess', 0, 0, 0.5), move('guess', 1, 10, 2)],
-    'So, the road here. Counting could not handle anything new. Windows had a fixed reach. Recurrent networks forgot, and had to work one step at a time, and gates only stretched that. Attention reads any word directly and runs in parallel. Next, we open the transformer, starting where text goes in: tokens.'],
+    'So, the road here. Counting could not handle anything new. Windows had a fixed reach. Recurrent networks forgot, and had to work one step at a time, and gates only stretched that. Attention reads any word directly and runs in parallel. Next, we open the transformer, starting where text goes in: tokens. One note before we go on: that first transformer had two halves, and the model we open in this series, GPT-2, keeps only one. The last lecture shows both.'],
 ];
 
 export const historyLesson: Lesson = {
