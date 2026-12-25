@@ -1,3 +1,4 @@
+import * as extra from '../src/math/attentionExtra.ts';
 import { corpus, merge, train } from '../src/math/bpe.ts';
 import { period, rotate, selfScore, thetas } from '../src/math/rope.ts';
 import { cacheBytes, naivePasses, LLAMA3_8B, GPT2 } from '../src/math/cache.ts';
@@ -119,5 +120,29 @@ describe('KV cache', () => {
   it('counts the parameters of Llama 3 8B from its published sizes', () => {
     const d = 4096, layer = 2 * d * d + 2 * d * 1024 + 3 * d * 14336 + 2 * d;
     expect(2 * 128256 * d + 32 * layer + d).toBe(LLAMA3_8B.params);
+  });
+});
+
+describe('the extra examples of the attention lecture', () => {
+  const pct = (v: number[]) => v.map((x) => Math.round(x * 100));
+  it('shares the library books as said', () => expect(pct(extra.bookShares)).toEqual([68, 3, 25, 3]));
+  it('makes one query number', () => expect(extra.recipe.reduce((s, r) => s + r.part, 0)).toBeCloseTo(2.34, 2));
+  it('scores agreement', () => expect(extra.AGREE.map((g) => g.score)).toEqual([4, 0, -4]));
+  it('spreads with the dimension as the square root', () => {
+    expect(extra.spreadOf(extra.dots(4))).toBeCloseTo(2, 0);
+    expect(Math.abs(extra.spreadOf(extra.dots(64)) - 8)).toBeLessThan(0.4);
+  });
+  it('lets a zero keep a share and minus infinity none', () => {
+    expect(Math.round((1 - extra.zeroed[0]) * 100)).toBe(71);
+    expect(extra.barred.slice(1)).toEqual([0, 0, 0, 0]);
+  });
+  it('follows "it" with the numbers said', () => {
+    expect(extra.follow.q.map((v) => +v.toFixed(2))).toEqual([2.34, 0.46, -0.29]);
+    expect(extra.follow.scores.map((v) => +v.toFixed(2))).toEqual([-0.42, 2.77, 1.2, -0.29, 1.19]);
+    expect(extra.follow.shares.map((v) => +v.toFixed(2))).toEqual([0.03, 0.66, 0.14, 0.03, 0.14]);
+    expect(extra.follow.out.map((v) => +v.toFixed(2))).toEqual([1.34, 0.4, -0.22]);
+  });
+  it('gives the last word the same output whatever the order before it', () => {
+    extra.lastOutput(extra.SHUFFLED).forEach((v, i) => expect(v).toBeCloseTo(extra.follow.out[i], 9));
   });
 });
