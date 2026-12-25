@@ -28,6 +28,7 @@ describe('roadmap rules', () => {
     ['a lecture that is not on the roadmap', made([]), repo({}, [], [{ n: 1, id: 'x' }]), 'not on the roadmap'],
     ['a lecture used by two entries', made([lecture('1.0', { lesson: 'x' }), lecture('1.1', { lesson: 'x' })]), repo(), 'shares the lecture'],
     ['a verified that is not a date', made([lecture('1.0', { verified: 'soon' })]), repo(), 'not a date'],
+    ['a day that does not exist', made([lecture('1.0', { verified: '2026-02-31' })]), repo(), 'not a date'],
     ['finished with no lecture', made([done]), repo(full, ['run.py']), 'no lecture'],
     ['finished with no script', made([done]), repo({ 'labs/2.1/README.md': full['labs/2.1/README.md'] }, ['run.py'], [{ n: 12, id: 'x' }]), 'no script'],
     ['finished with no lab', made([done]), repo({ 'scripts/12-x.md': '' }, [], [{ n: 12, id: 'x' }]), 'no lab'],
@@ -35,6 +36,12 @@ describe('roadmap rules', () => {
     ['a lab with no code', made([done]), repo(full, [], [{ n: 12, id: 'x' }]), 'no Python'],
   ])('notices %s', (_, roadmap, held, words) => expect(problems(roadmap, held).join('\n')).toContain(words));
 
+  it('lets series 5 be reached without training a model', () => {
+    const all = load(root).lectures, needed = new Set<string>();
+    const walk = (id: string): void => { for (const n of all.find((l) => l.id === id)!.needs) if (!needed.has(n)) { needed.add(n); walk(n); } };
+    walk('5.6');
+    expect([...needed].filter((id) => /^[34]\./.test(id))).toEqual([]);
+  });
   it('lists a lecture not verified for 90 days', () => {
     expect(stale(made([done]), new Date('2026-03-01'))).toEqual([]);
     expect(stale(made([done]), new Date('2026-06-01'))).toEqual([done]);

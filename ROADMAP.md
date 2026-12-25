@@ -76,8 +76,8 @@ Afterwards you can run a private assistant on your own machine. 0 of 6 finished.
 | 5.2 | Embeddings and retrieval (RAG) | answer questions from your own documents | 5.1, 1.3 | Vector storage; Retrieval augmented generation; Advanced retrieval; Evaluating retrieval | planned |
 | 5.3 | Agents and MCP | build a loop in which the model uses tools | 5.1 | Agents; Model Context Protocol; Conversation memory; Orchestration frameworks | planned |
 | 5.4 | Serving your model | serve a model behind an API to more than one request | 2.4, 2.5 | Inference; Speculative decoding; Serving and deployment; LLM APIs | planned |
-| 5.5 | Prompt injection and safety | attack your own app and limit the damage | 5.2, 5.3, 4.3 | Prompt hacking and injection; Poisoned data and backdoors | planned |
-| 5.6 | Your private assistant | put it together, evaluate it and watch it run | 5.2, 5.3, 5.4, 5.5, 4.6 | Defences and monitoring | planned |
+| 5.5 | Prompt injection and safety | attack your own app and limit the damage | 5.2, 5.3 | Prompt hacking and injection; Poisoned data and backdoors | planned |
+| 5.6 | Your private assistant | put it together, evaluate it and watch it run | 5.2, 5.3, 5.4, 5.5, 2.6 | Defences and monitoring | planned |
 
 ## New ideas
 

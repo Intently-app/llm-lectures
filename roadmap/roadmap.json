@@ -43,7 +43,7 @@
     {"id": "5.2", "title": "Embeddings and retrieval (RAG)", "can": "answer questions from your own documents", "needs": ["5.1", "1.3"], "status": "planned", "lab": "labs/5.2"},
     {"id": "5.3", "title": "Agents and MCP", "can": "build a loop in which the model uses tools", "needs": ["5.1"], "status": "planned", "lab": "labs/5.3"},
     {"id": "5.4", "title": "Serving your model", "can": "serve a model behind an API to more than one request", "needs": ["2.4", "2.5"], "status": "planned", "lab": "labs/5.4"},
-    {"id": "5.5", "title": "Prompt injection and safety", "can": "attack your own app and limit the damage", "needs": ["5.2", "5.3", "4.3"], "status": "planned", "lab": "labs/5.5"},
-    {"id": "5.6", "title": "Your private assistant", "can": "put it together, evaluate it and watch it run", "needs": ["5.2", "5.3", "5.4", "5.5", "4.6"], "status": "planned", "lab": "labs/5.6"}
+    {"id": "5.5", "title": "Prompt injection and safety", "can": "attack your own app and limit the damage", "needs": ["5.2", "5.3"], "status": "planned", "lab": "labs/5.5"},
+    {"id": "5.6", "title": "Your private assistant", "can": "put it together, evaluate it and watch it run", "needs": ["5.2", "5.3", "5.4", "5.5", "2.6"], "status": "planned", "lab": "labs/5.6"}
   ]
 }
