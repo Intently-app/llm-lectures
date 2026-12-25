@@ -414,8 +414,18 @@ describe('what lecture 12 says about the real model', () => {
     expect(['code', 'maths', 'story'].map((k) => Math.round(d.load[k][2] * 100))).toEqual([84, 66, 5]);
   });
 
-  it('repeats the best expert for 25% of neighbours, where load alone would give 9%', () => {
-    expect(Math.round(d.repeats[block] * 100)).toBe(25);
-    expect(Math.round(d.repeatsByLoad[block] * 100)).toBe(9);
+  it('picks out the expert that differs most between the texts, which in maths also reads plain words', () => {
+    const spread = d.load.all.map((_: number, e: number) => {
+      const v = ['story', 'code', 'maths'].map((k) => d.load[k][e]);
+      return Math.max(...v) - Math.min(...v);
+    });
+    expect(spread.indexOf(Math.max(...spread))).toBe(2);
+    expect(d.mathsTokens).toEqual(expect.arrayContaining([' sum', ' of', ' the']));
+  });
+
+  it('has only the first token put more than a quarter on one expert', () => {
+    const top = d.picks.map((row: number[][]) => Math.max(...row.map((q) => q[1])));
+    expect(top[0]).toBeGreaterThan(0.25);
+    expect(Math.max(...top.slice(1))).toBeLessThanOrEqual(0.25);
   });
 });

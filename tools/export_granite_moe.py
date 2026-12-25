@@ -58,23 +58,9 @@ def loads(parts, l):
     return [round(float((index == e).any(-1).float().mean()), 4) for e in range(E)]
 
 
-def repeats(l):
-    """Of neighbouring tokens, the share with the same best expert."""
-    same = total = 0
-    for _, p in sample.values():
-        first = p[l][0][:, 0]
-        same += int((first[1:] == first[:-1]).sum())
-        total += len(first) - 1
-    return same / total
-
-
-def by_load(l):
-    """What repeats(l) would be if each token chose without regard to its neighbour, with the same experts as busy."""
-    first = torch.cat([p[l][0][:, 0] for _, p in sample.values()])
-    return float(((torch.bincount(first, minlength=E).float() / len(first)) ** 2).sum())
-
-
 PATH = 4  # the token whose experts are drawn in every block: "river"
+CONTRAST = 2  # the expert whose use differs most between the three texts, as the lecture says
+words, p = sample["maths"]
 banks = [i for i, t in enumerate(tokens) if t.strip() == "bank"]
 assert len(banks) == 2
 shared = [len(set(picks[l][0][banks[0]].tolist()) & set(picks[l][0][banks[1]].tolist())) for l in range(L)]
@@ -90,13 +76,11 @@ data = {
     "pathToken": PATH, "path": [sorted(int(e) for e in picks[l][0][PATH]) for l in range(L)],
     "load": {k: loads([v], SHOWN) for k, v in sample.items()} | {"all": loads(list(sample.values()), SHOWN)},
     "sampleTokens": sum(len(t) for t, _ in sample.values()),
-    "repeats": [round(repeats(l), 4) for l in range(L)],
-    "repeatsByLoad": [round(by_load(l), 4) for l in range(L)],
+    # The tokens of the maths text that were sent to that expert.
+    "mathsTokens": [w for w, row in zip(words, p[SHOWN][0].tolist()) if CONTRAST in row],
 }
 OUT.write_text(json.dumps(data, separators=(",", ":")))
 print({k: data[k] for k in ("params", "expertParams", "activeParams", "sampleTokens", "banks")})
 print(tokens)
 print("banks share, per block:", shared)
 print("load, shown block:", data["load"])
-print("same best expert as the neighbour, per block:", data["repeats"])
-print("expected from load alone:", data["repeatsByLoad"])

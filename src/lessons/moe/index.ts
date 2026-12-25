@@ -17,7 +17,9 @@ import { loadData } from '../data.ts';
 export interface MoeData {
   layers: number; experts: number; used: number; params: number; expertParams: number; activeParams: number;
   tokens: string[]; shown: number; picks: Array<Array<[number, number]>>; banks: number[]; shared: number[];
-  load: Record<'story' | 'code' | 'maths' | 'all', number[]>; sampleTokens: number; repeats: number[]; repeatsByLoad: number[];
+  load: Record<'story' | 'code' | 'maths' | 'all', number[]>; sampleTokens: number;
+  /** The tokens of the maths text that were sent to the expert picked out in the by-kind step. */
+  mathsTokens: string[];
   /** The experts that one token of the sentence was sent to, in every block. */
   pathToken: number; path: number[][];
 }
@@ -43,7 +45,7 @@ export const moeLesson: Lesson = {
   id: 'moe',
   title: 'Mixture of experts',
   summary: 'Many MLPs, a router that picks a few for each token, and why total and active parameters differ.',
-  channels: { heavy: 0, cut: 0, ask: 0, top: 0, run: 0, mix: 0, many: 0, count: 0, mixt: 0, mem: 0, bal: 0, real: 0, sent: 0, bank: 0, load: 0, kind: 0, rep: 0, fine: 0, end: 0 },
+  channels: { heavy: 0, cut: 0, ask: 0, top: 0, run: 0, mix: 0, many: 0, count: 0, mixt: 0, mem: 0, bal: 0, real: 0, sent: 0, bank: 0, load: 0, kind: 0, fine: 0, end: 0 },
   firstShot: view(GROW, 0),
   steps: [
     step(1, 'heavy', 'The heavy part', '', view(GROW, -6), [move('heavy', 1, 2, 3), move('heavy', 2, 11, 3)],
@@ -67,19 +69,19 @@ export const moeLesson: Lesson = {
     step(2, 'memory', 'Memory follows the total', '', view(MIXT, 5), [move('mem', 1, 3, 2), move('mem', 2, 10, 2)],
       'This matters when you run a model yourself. Any token may need any expert, so all of them have to be in memory. At two bytes a weight, 47 billion weights are 94 gigabytes, while 13 billion would be 26. So memory follows the total size, and the work per token follows the active size. Cheap to compute, but not cheap to hold.'),
     step(1, 'balance', 'Keeping the experts busy', 'moe.balance', view(BAL, -6), [move('bal', 1, 3, 2), move('bal', 2, 13, 2)],
-      'There is a catch in training. If one expert gets a little better early on, the router sends it more tokens, so it learns more, and soon it gets everything while the others learn nothing. So a penalty is added to the loss. It is large when a few experts take all the tokens, here 4, and close to 1 when the tokens are spread, as with our three.'),
+      'There is a catch in training. If one expert gets a little better early on, the router sends it more tokens, so it learns more, until a few experts get nearly everything and the rest are hardly trained. So a penalty is added to the loss. It is large when a few experts take all the tokens, here 4, and close to 1 when the tokens are spread, as with our three.'),
     step(2, 'real', 'A real one, measured', '', view(REAL, 6), [move('real', 1, 3, 6, true), move('real', 2, 13, 2)],
       'Now a real model that fits on a laptop: a Granite model from IBM. It has 24 blocks, 32 experts in each, and uses 8 of them for a token. The lit squares are the eight that one word, river, was sent to in each block. In total it holds 1.33 billion parameters, but a token passes through only 429 million. The experts are 91 percent of everything the model holds.'),
     step(1, 'sentence', 'One sentence, one block', '', view(SENT, -5), [move('sent', 1, 3, 9, true)],
-      'Here is block 12 reading one sentence. Each row is a token, each column an expert, and eight squares light up in every row. Brighter means a larger share. Some tokens lean on one expert: the first word, She, gives it 80 percent. Most spread their share over the eight.'),
+      'Here is block 12 reading one sentence. Each row is a token, each column an expert, and eight squares light up in every row. Brighter means a larger share. The first word, She, gives one expert 80 percent. The others spread their share out, and none gives any expert more than a quarter.'),
     step(2, 'bank', 'The same word, twice', '', view(SENT, 5), [move('bank', 1, 3, 2), move('bank', 2, 12, 2)],
       'The sentence says bank twice, once by the river and once for money. The token is the same, but attention has mixed in the words before it, so the router sees two different vectors. Still, in this block, seven of the eight experts are the same. In other blocks it is as few as four.'),
     step(1, 'load', 'Who gets used', '', view(LOAD, -6), [move('load', 1, 3, 4, true), move('load', 2, 13, 2)],
       'How busy is each expert? We gave the model three short texts, a story, some code and some maths, 320 tokens together. If the work were even, each expert would see 25 percent of the tokens. In this block it is far from even. The busiest one is used for 51 percent of them, the quietest for less than 1.'),
-    step(2, 'topics', 'Experts in what?', '', view(TOPIC, 6), [move('kind', 1, 2, 2), move('kind', 2, 7, 2), move('kind', 3, 12, 2), move('rep', 1, 19, 2)],
-      'Split the same count by the kind of text. Look at expert three. It is used for 84 percent of the code tokens and 66 percent of the maths, but only 5 percent of the story. So the kind of text changes who is busy. That does not make it a code expert: in the maths it also reads plain words. Neighbours matter too. 25 percent of tokens get the same best expert as the token before, where load alone would give 9. These are small samples, from one block.'),
+    step(2, 'topics', 'Experts in what?', '', view(TOPIC, 6), [move('kind', 1, 2, 2), move('kind', 2, 7, 2), move('kind', 3, 12, 2)],
+      'Split the same count by the kind of text. Of the 32, look at expert three, the one that differs most between them. It is used for 84 percent of the code tokens and 66 percent of the maths, but only 5 percent of the story. So the kind of text changes who is busy. That does not make it a code expert: in the maths it also reads plain words. And these are three small samples, in one block.'),
     step(1, 'fine', 'Smaller experts, and shared ones', '', view(FINE, -5), [move('fine', 1, 3, 3), move('fine', 2, 10, 3)],
-      'Newer designs adjust the recipe. DeepSeekMoE cuts each expert into smaller ones and picks more of them, for about the same work, which allows many more combinations. It also keeps a few shared experts that every token uses, to hold the common knowledge, so that the others do not all have to learn it again.'),
+      'Newer designs adjust the recipe. DeepSeekMoE cuts each expert into smaller ones and picks more of them, for about the same work, which allows many more combinations. It can also set some aside as shared experts that every token uses, and pick that many fewer from the rest, so the work stays the same. The shared ones hold the common knowledge, so the others do not all have to learn it again.'),
     step(2, 'end', 'What to remember', '', view(END, 0), [move('end', 3, 2, 8, true)],
       'To sum up. A router picks a few experts for every token, and their answers are mixed. The model holds far more weights than one token uses. Memory follows the total, compute follows the active part. That is why many large open models are built this way, and why you should check both numbers before you try to run one.'),
   ],
@@ -140,11 +142,11 @@ export const moeLesson: Lesson = {
     const routeRows = rowName(N), runRows = rowName(N), manyCols = rowName(N);
     const runNames = [tag('token', theme.x), tag('each answer', theme.mute), tag('share', theme.s), tag('mixed', theme.z)];
     const manyNames = toys.map((_, i) => quiet(`token ${i + 1}`, 0.9));
-    const countNames = [tag(`held: all ${N} experts`, theme.ink, 1), tag(`used by one token: ${K}`, theme.z, 1)];
-    const mixNames = [tag(`total: ${MIXTRAL.total} billion`, theme.w, 1.1), tag(`active: ${MIXTRAL.active} billion`, theme.z, 1.1), quiet('Mixtral 8x7B: 8 experts, 2 per token', 0.95)];
-    const memNames = [tag(`in memory: ${MIXTRAL.total * 2} GB`, theme.w, 1), tag(`worked through: ${MIXTRAL.active * 2} GB of weights`, theme.z, 1), quiet('at 2 bytes a weight, weights only', 0.85)];
-    const balNames = [tag(`all to one: ${fmt(balance(LOPSIDED), 1)}`, theme.bad, 1), tag(`spread: ${fmt(balance(toys.map((t) => t.scores)), 1)}`, theme.z, 1), quiet('penalty, before its small factor α', 0.85)];
-    const realNames = [tag(`${data.layers} blocks, ${data.experts} experts in each, ${data.used} used`, theme.mute, 0.9), tag(`total: ${count(data.params)}`, theme.w, 1.1), tag(`active: ${count(data.activeParams)}`, theme.z, 1.1), quiet('Granite 3.0 1B-A400M, Apache-2.0', 0.8), quiet(`lit: the experts for “${data.tokens[data.pathToken].trim()}”`, 0.85)];
+    const countNames = [tag(`held: all ${N} experts`, theme.ink, 1), tag(`used by one token: ${K}`, theme.ink, 1)];
+    const mixNames = [tag(`total: ${MIXTRAL.total} billion`, theme.w, 1.1), tag(`active: ${MIXTRAL.active} billion`, theme.ink, 1.1), quiet('Mixtral 8x7B: 8 experts, 2 per token', 0.95)];
+    const memNames = [tag(`in memory: ${MIXTRAL.total * 2} GB`, theme.w, 1), tag(`worked through: ${MIXTRAL.active * 2} GB of weights`, theme.ink, 1), quiet('at 2 bytes a weight, weights only', 0.85)];
+    const balNames = [tag(`all to one: ${fmt(balance(LOPSIDED), 1)}`, theme.bad, 1), tag(`spread: ${fmt(balance(toys.map((t) => t.scores)), 1)}`, theme.s, 1), quiet('penalty, before its small factor α', 0.85)];
+    const realNames = [tag(`${data.layers} blocks, ${data.experts} experts in each, ${data.used} used`, theme.mute, 0.9), tag(`total: ${count(data.params)}`, theme.w, 1.1), tag(`active: ${count(data.activeParams)}`, theme.ink, 1.1), quiet('Granite 3.0 1B-A400M, Apache-2.0', 0.8), quiet(`lit: the experts for “${data.tokens[data.pathToken].trim()}”`, 0.85)];
     const sentNames = [quiet(`${data.experts} experts →`, 0.85), quiet(`block ${data.shown + 1} of ${data.layers}: brighter = larger share`, 0.85)];
     const bankNote = tag(`“bank” twice: ${data.shared[data.shown]} of ${data.used} experts in common`, theme.ink, 1);
     const fair = data.used / data.experts;
@@ -152,10 +154,9 @@ export const moeLesson: Lesson = {
     const percent = (v: number) => `${Math.round(v * 100)}%`;
     const kindNames = KINDS.map((k) => tag(`${k}: ${percent(data.load[k][CONTRAST])}`, theme.ink, 1));
     const kindNote = quiet(`block ${data.shown + 1}: share of each text’s tokens that use each expert`, 0.9);
-    const contrastName = tag(`expert ${CONTRAST + 1}`, theme.z, 0.9);
-    const repNames = [tag(`same best expert as the token before: ${percent(data.repeats[data.shown])}`, theme.z, 1), quiet(`from load alone: ${percent(data.repeatsByLoad[data.shown])}`, 0.9)];
-    const fineNames = [tag('before: 4 experts, 2 used', theme.w, 1), tag('8 half-size experts, 4 used', theme.w, 1), tag('+ a shared one, always used', theme.z, 1)];
-    const endNames = [tag('a router picks a few experts per token', theme.ink, 1.05), tag('memory follows the total', theme.w, 1.05), tag('compute follows the active part', theme.z, 1.05)];
+    const contrastName = tag(`expert ${CONTRAST + 1}`, theme.ink, 0.9);
+    const fineNames = [tag('before: 4 experts, 2 used', theme.w, 1), tag('8 half-size experts, 4 used', theme.w, 1), tag('1 shared + 3 of 7', theme.ink, 1)];
+    const endNames = [tag('a router picks a few experts per token', theme.ink, 1.05), tag('memory follows the total', theme.w, 1.05), tag('compute follows the active part', theme.ink, 1.05)];
 
     return (ch) => {
       used = 0;
@@ -256,7 +257,7 @@ export const moeLesson: Lesson = {
         for (let i = 0; i < N; i++) nets.put(x(i), 1.2, 3.4 * (near(COUNT) ? smooth(ch.count * 2 - i * 0.15) : 0), toys[0].chosen.includes(i) ? 0 : 0.75 * smooth(two * 2));
         line(x(0) - 2, 4, x(N - 1) + 2, 4, hue.ink, one * 2 - 0.6, 0.12);
         say(countNames[0], COUNT + 1.5, 5.2, smooth(one * 2 - 0.8));
-        toys[0].chosen.forEach((i) => line(x(i) - 1.6, -1.6, x(i) + 1.6, -1.6, hue.z, two * 2, 0.2));
+        toys[0].chosen.forEach((i) => line(x(i) - 1.6, -1.6, x(i) + 1.6, -1.6, hue.ink, two * 2, 0.2));
         say(countNames[1], COUNT + 1.5, -3.4, smooth(two * 2 - 0.5));
       }
 
@@ -268,7 +269,7 @@ export const moeLesson: Lesson = {
         say(mixNames[2], MIXT + 2, 6, one);
         const tw = W * smooth(two * 1.5), aw = W * (MIXTRAL.active / MIXTRAL.total) * smooth(two * 1.5 - 0.4);
         values.put('', MIXT - 9 + tw / 2, 1, tw, 1.4, hue.w, smooth(two * 3));
-        values.put('', MIXT - 9 + aw / 2, -2.4, aw, 1.4, hue.z, smooth(two * 3 - 0.8));
+        values.put('', MIXT - 9 + aw / 2, -2.4, aw, 1.4, hue.ink, smooth(two * 3 - 0.8));
         const swap = smooth(mem * 2 - 0.3);
         say(mixNames[0], MIXT - 9, 2.6, smooth(two * 2) * (1 - swap), 'left'); say(mixNames[1], MIXT - 9, -0.8, smooth(two * 2 - 0.8) * (1 - smooth(mem2 * 2)), 'left');
         say(memNames[0], MIXT - 9, 2.6, swap, 'left'); say(memNames[1], MIXT - 9, -0.8, smooth(mem2 * 2), 'left');
@@ -283,7 +284,7 @@ export const moeLesson: Lesson = {
           const x0 = BAL + (k ? 4 : -8), s = k ? two : one;
           g.forEach((v, j) => {
             const h = 0.15 + v * 1.9 * smooth(s * 2 - j * 0.15);
-            values.put('', x0 + j * 2.1, -2 + h / 2, 1.7, h, k ? hue.z : hue.bad, smooth(s * 3));
+            values.put('', x0 + j * 2.1, -2 + h / 2, 1.7, h, k ? hue.s : hue.bad, smooth(s * 3));
             nets.put(x0 + j * 2.1, -3.2, 1.6 * smooth(s * 3));
           });
           say(balNames[k], x0 + 3.1, 5.2, smooth(s * 2 - 0.5));
@@ -297,7 +298,7 @@ export const moeLesson: Lesson = {
         const x = (j: number) => REAL - 8.5 + j * P, y = (i: number) => 4.4 - i * 0.4;
         for (let i = 0; i < data.layers; i++) {
           const g = stagger(one, i, data.layers, 0.8);
-          for (let j = 0; j < data.experts; j++) values.put('', x(j), y(i), 0.56, 0.36, hue.w, g, data.path[i].includes(j) ? 0 : 0.82 * smooth(one * 2 - 0.6));
+          for (let j = 0; j < data.experts; j++) values.put('', x(j), y(i), 0.56, 0.36, hue.w, g, data.path[i].includes(j) ? 0 : 0.9 * smooth(one * 2 - 0.6));
         }
         const mid = x(15.5);
         say(realNames[0], mid, 5.5, smooth(one * 3));
@@ -313,7 +314,7 @@ export const moeLesson: Lesson = {
         const look = on(SENT, ch.bank), other = part(SENT, ch.bank, 1);
         data.tokens.forEach((w, i) => {
           const bank = data.banks.includes(i), dim = bank ? 0 : look * 0.75, g = stagger(show, i, n, 0.8);
-          words.put(w.trim(), x(0) - 2.1, y(i), 3.3, H * 0.9, bank && look > 0.5 ? hue.z : hue.mute, smooth(show * 4), dim);
+          words.put(w.trim(), x(0) - 2.1, y(i), 3.3, H * 0.9, bank && look > 0.5 ? hue.ink : hue.mute, smooth(show * 4), dim, bank && look > 0.5);
           const picked = new Map(data.picks[i]);
           for (let j = 0; j < data.experts; j++) {
             const gate = picked.get(j);
@@ -351,14 +352,12 @@ export const moeLesson: Lesson = {
           const s = clamp01(show - k);
           data.load[kind].forEach((v, j) => {
             const g = stagger(s, j, data.experts, 0.7), tall = 0.06 + v * 2.7 * g;
-            values.put('', x(j), base(k) + tall / 2, 0.55, tall, j === CONTRAST ? hue.z : hue.w, smooth(g * 3), j === CONTRAST ? 0 : 0.55);
+            values.put('', x(j), base(k) + tall / 2, 0.55, tall, j === CONTRAST ? hue.ink : hue.w, smooth(g * 3), j === CONTRAST ? 0 : 0.55);
           });
           say(kindNames[k], x(0) - 0.8, base(k) + 0.8, smooth(s * 2), 'right');
         });
         say(contrastName, x(CONTRAST), 5.9, smooth(show * 2 - 0.6));
         say(kindNote, TOPIC + 2, -5.1, smooth(show * 2));
-        const rep = on(TOPIC, ch.rep);
-        say(repNames[0], TOPIC + 2, -6.3, rep); say(repNames[1], TOPIC + 2, -7.3, smooth(rep * 2 - 0.6));
       }
 
       // --- Finer and shared experts ----------------------------------------------------------------------------------
@@ -366,8 +365,9 @@ export const moeLesson: Lesson = {
         const one = on(FINE, ch.fine), two = part(FINE, ch.fine, 1);
         for (let i = 0; i < 4; i++) nets.put(FINE - 4 + i * 4, 4, 3 * (near(FINE) ? smooth(ch.fine * 3 - i * 0.2) : 0), i === 1 || i === 3 ? 0 : 0.75);
         for (let i = 0; i < 8; i++) nets.put(FINE - 5 + i * 2, -0.6, 1.7 * smooth(two * 3 - i * 0.1), [1, 2, 5, 7].includes(i) ? 0 : 0.75);
-        nets.put(FINE + 1, -4.8, 2.6 * smooth(two * 2 - 0.9));
-        say(fineNames[0], FINE - 7, 4, smooth(one * 2), 'right'); say(fineNames[1], FINE - 7, -0.6, smooth(two * 2), 'right'); say(fineNames[2], FINE - 1, -4.8, smooth(two * 2 - 1), 'right');
+        // The same eight small experts: the first is now shared, and one fewer of the other seven is picked.
+        for (let i = 0; i < 8; i++) nets.put(FINE - 5 + i * 2 + (i ? 1 : 0), -4.8, 1.7 * smooth(two * 2 - 0.9), [0, 2, 5, 7].includes(i) ? 0 : 0.75);
+        say(fineNames[0], FINE - 7, 4, smooth(one * 2), 'right'); say(fineNames[1], FINE - 7, -0.6, smooth(two * 2), 'right'); say(fineNames[2], FINE - 7, -4.8, smooth(two * 2 - 1), 'right');
       }
 
       // --- Summary ----------------------------------------------------------------------------------------------------
