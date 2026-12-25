@@ -25,8 +25,11 @@ const mean = (heads: number[][][]) => heads[0].map((row, i) => row.map((_, j) =>
 export const crossMean = (d: TranslateData) => mean(d.cross[CROSS_LAYER]);
 /** Encoder self-attention averaged over every layer and head. */
 export const encoderMean = (d: TranslateData) => mean(d.encoder.flat());
-/** Share of all encoder attention that goes to a later word. */
-export const laterShare = (m: number[][]) => m.reduce((s, row, i) => s + row.slice(i + 1).reduce((a, b) => a + b, 0), 0) / m.length;
+/** Of the attention the words give to words (the full stop and the end mark left out), the share that goes to later ones. */
+export const laterShare = (m: number[][], words: number) => {
+  const sum = (v: number[]) => v.reduce((a, b) => a + b, 0), rows = m.slice(0, words).map((r) => r.slice(0, words));
+  return sum(rows.map((r, i) => sum(r.slice(i + 1)) / sum(r))) / words;
+};
 
 const MAP = 0, TRANS = 120, NOMASK = 240, ROW = 360, EREAL = 480, MEMORY = 600, TWO = 720, CROSS = 840, REAL = 960, CREAL = 1080, WRITE = 1200, BERT = 1320, MASKING = 1440, FAMILIES = 1560;
 
@@ -53,13 +56,13 @@ export const encoderLesson: Lesson = {
       'Here is that design. The encoder is a stack of six blocks, and so is the decoder, each with eight attention heads and vectors of 512 numbers. The encoder reads the source sentence and hands its result across. Every block of the decoder looks at that result. The blocks are built from parts you know, and two new ones.'),
     step(2, 'nomask', 'The encoder: no mask', 'enc.self', view(NOMASK, -6), [move('grids', 1, 3, 3), move('grids', 2, 12, 3)],
       'The first new part is attention with no mask. In a decoder, on the left here, each word sees itself and earlier words, the staircase. An encoder is not predicting anything, so nothing has to be hidden. On the right every word looks at every word, a full square. Red can now use book, which comes after it. That is the only change: the queries, keys, values and softmax are the ones from lecture four.'),
-    step(1, 'row', 'One row, two ways', 'enc.self', view(ROW, 6), [move('row', 1, 2, 2), move('row', 2, 8, 2), move('flip', 1, 17, 2.5)],
+    step(1, 'row', 'One row, two ways', 'enc.row', view(ROW, 6), [move('row', 1, 2, 2), move('row', 2, 8, 2), move('flip', 1, 23, 2.5)],
       'Check it on the word red, with vectors of two numbers that we chose, used directly as query, key and value. Its scores against the, red and book are 0, 1 and 1. Without a mask, softmax turns them into 0.20, 0.40 and 0.40: red takes as much from book as from itself. Now put the decoder mask back. Book is hidden, and the shares become 0.33, 0.67 and nothing.'),
     step(2, 'ereal', 'On a real translator', 'enc.self', view(EREAL, -5), [move('ereal', 1, 3, 6, true)],
-      'This is a real model, a small English to French translator close to the 2017 design. The square shows its encoder on one sentence, averaged over all its layers and heads. It is filled on both sides of the diagonal. In fact 54 percent of all the attention here goes to words that come later, which a decoder could never do.'),
+      'This is a real model, a small English to French translator close to the 2017 design. The square shows its encoder on one sentence, averaged over all its layers and heads. It is filled on both sides of the diagonal. The bright last column is the end mark, which draws a lot of attention. Count only the seven words, and 38 percent of the attention between them still goes to words that come later, which a decoder could never do.'),
     step(1, 'memory', 'Read once, keep the result', 'enc.memory', view(MEMORY, 6), [move('mem', 1, 3, 2), move('mem', 2, 11, 2)],
-      'After its six blocks, the encoder leaves one vector for every source word, each of which has seen the whole sentence. From these vectors the decoder gets keys and values: what each source word offers, and what it passes on. In our toy they are two numbers each. They are computed once, however long the translation turns out to be.'),
-    step(2, 'two', 'The decoder asks twice', 'enc.cross', view(TWO, -6), [move('two', 1, 2, 2), move('two', 2, 13, 2)],
+      'After its six blocks, the encoder leaves one vector for every source word, each of which has seen the whole sentence. From these vectors the decoder gets keys and values: what each source word offers, and what it passes on. In our toy they are two numbers each, chosen by hand, as are the queries that follow. They are computed once, however long the translation turns out to be.'),
+    step(2, 'two', 'The decoder asks twice', 'enc.cross', view(TWO, -6), [move('two', 1, 2, 2), move('two', 2, 9, 2)],
       'Each decoder block now has two attentions. First, the one you know: masked, looking back over the French written so far. Then the second new part, cross-attention. Its queries come from the decoder, but its keys and values come from the encoder. So the question is asked in French, and the answer is looked up in English. Then the MLP, as before.'),
     step(1, 'ask', 'Cross-attention: writing “livre”', 'enc.cross', view(CROSS, 5), [move('ask', 1, 2, 2), move('ask', 2, 9, 4, true), move('share', 1, 19, 2.5)],
       'By hand. The decoder has written le and is about to write the next word. Its query is 0, 2. Take the dot product with the key of each English word: the gets 1, red gets 0, book gets 4. Divide by the square root of two and apply softmax. Book takes 85 percent of the attention, the 10 and red 5.'),
@@ -80,9 +83,9 @@ export const encoderLesson: Lesson = {
     step(1, 'families', 'Three designs', '', view(FAMILIES, 4), [move('fam', 3, 3, 9, true)],
       'So there are three designs from the same parts. Encoder only, like BERT: reads everything, gives back one vector per word, good for understanding. Decoder only, like GPT: reads only backwards, writes text, the design of this series. Encoder and decoder, like the original and T5: reads one text completely, then writes another.'),
     step(2, 'which', 'Which one when?', '', view(FAMILIES, -4), [move('pick', 2, 4, 2), move('pick', 3, 17, 2)],
-      'Most chat models today are decoder only. They translate too: the English is simply earlier text, so every French word can look back at all of it. An encoder can do one thing they cannot: let each source word see the words after it. The T5 paper compared them at equal size, and found that an encoder-decoder, sharing weights between its halves, did better on its tasks than a decoder alone. So the choice is still a real one.'),
+      'Most chat models today are decoder only. They translate too: the English is simply earlier text, so every French word can look back at all of it. An encoder can do one thing a masked decoder cannot: let each source word see the words after it. The T5 paper compared them at equal size, and found that an encoder-decoder, sharing weights between its halves, did better on its tasks than a plain decoder language model. So the choice is still a real one.'),
     step(1, 'end', 'The whole picture', '', view(MAP, 0), [move('nums', 0, 0, 0.5), move('mine', 0, 0, 0.5), move('link', 0, 0, 0.5), move('link', 1, 3, 3), move('lit', 1, 10, 1.5), move('lit', 2, 14, 1.5), move('lit', 3, 18, 1.5)],
-      'Here is the whole picture. An encoder, attention with no mask. A decoder, attention with a mask. And cross-attention as the bridge between them. GPT keeps the right tower, BERT the left, and translators like this one keep both. Underneath, it is still the operation we built by hand: ask, compare, share, mix. Thank you for watching the series.'),
+      'Here is the whole picture. An encoder, attention with no mask. A decoder, attention with a mask. And cross-attention as the bridge between them. GPT keeps the right tower without the bridge, BERT the left, and translators like this one keep both. Underneath, it is still the operation we built by hand: ask, compare, share, mix. Thank you for watching the series.'),
   ],
 
   async create({ root, camera }) {
@@ -123,7 +126,7 @@ export const encoderLesson: Lesson = {
     const kinds: IconKind[] = [...Array.from({ length: BLOCKS }, (): IconKind[] => ['full', 'mlp']).flat(), ...Array.from({ length: BLOCKS }, (): IconKind[] => ['attention', 'cross', 'mlp']).flat()];
     const icons = new Icons(root, kinds);
     const towerNames = [tag('encoder: reads', theme.s, 1.15), tag('decoder: writes', theme.s, 1.15)];
-    const mineName = tag('what we built: GPT-2', theme.z, 1.05), more = [quiet('6 blocks'), quiet('6 blocks')];
+    const mineName = tag('what we built: GPT-2', theme.z, 1.05), more = [quiet('6 blocks, 3 drawn'), quiet('6 blocks, 3 drawn')];
     const paper = quiet('8 heads per attention  ·  512 numbers per vector', 0.95);
     const legend = [tag('no mask', theme.s, 0.85), tag('masked', theme.s, 0.85), tag('cross', theme.s, 0.85), tag('MLP', theme.w, 0.85)];
     const legendIcons = new Icons(root, ['full', 'attention', 'cross', 'mlp']);
@@ -139,7 +142,7 @@ export const encoderLesson: Lesson = {
     const en = quiet('English', 0.9), fr = quiet('French', 0.9);
     const gridNames = [tag('decoder: staircase', theme.s), tag('encoder: full square', theme.s)];
     const rowNames = [tag('scores for “red”', theme.mute), tag('shares, no mask', theme.s), tag('shares, decoder mask', theme.s)];
-    const later = tag(`${fmt(laterShare(encoderMean(data)) * 100, 0)}% of the attention goes to later words`, theme.ink, 0.95);
+    const later = tag(`${fmt(laterShare(encoderMean(data), data.source.length - 2) * 100, 0)}% of the attention between words goes to later ones`, theme.ink, 0.95);
     const memNames = [tag('key', theme.k), tag('value', theme.v), tag('one vector per word, after 6 blocks', theme.mute, 0.8)];
     const twoNames = [tag('1. masked: the French so far', theme.s, 0.95), tag('2. cross: the English', theme.s, 0.95)];
     const qkv = [tag('Q', theme.q), tag('K, V', theme.k), tag('Q, K, V', theme.ink)];
@@ -162,7 +165,7 @@ export const encoderLesson: Lesson = {
       {
         const atMap = near(MAP), EX = MAP - 6.5, DX = MAP + 7, mine = smooth(ch.mine), by = (i: number) => -3.6 + i * 2.9;
         // At the end each tower is lit in turn: GPT keeps the right one, BERT the left.
-        const dimEnc = smooth(ch.lit) * (1 - smooth(ch.lit - 1)), dimDec = smooth(ch.lit - 1) * (1 - smooth(ch.lit - 2));
+        const dimEnc = smooth(ch.lit) * (1 - smooth(ch.lit - 1)), dimDec = smooth(ch.lit - 1) * (1 - smooth(ch.lit - 2)), alone = Math.max(dimEnc, dimDec);
         let k = 0;
         for (let i = 0; i < BLOCKS; i++) {
           const s = atMap ? stagger(ch.map, i, BLOCKS * 2, 0.5) : 0;
@@ -170,14 +173,14 @@ export const encoderLesson: Lesson = {
         }
         for (let i = 0; i < BLOCKS; i++) {
           const s = atMap ? stagger(ch.map, BLOCKS + i, BLOCKS * 2, 0.5) : 0;
-          [-2.6, 0, 2.6].forEach((dx, j) => icons.put(k++, { x: DX + dx, y: by(i), size: 2.1 * s, gain: 0.95 - Math.max(j === 1 ? 0.65 * mine : 0, 0.6 * dimDec) }));
+          [-2.6, 0, 2.6].forEach((dx, j) => icons.put(k++, { x: DX + dx, y: by(i), size: 2.1 * s, gain: 0.95 - Math.max(j === 1 ? 0.65 * Math.max(mine, alone) : 0, 0.6 * dimDec) }));
         }
         const shown = atMap ? smooth(ch.map * 2) : 0;
         say(towerNames[0], EX, 4.8, shown); say(towerNames[1], DX, 4.8, shown);
         say(more[0], EX, -5.6, atMap ? smooth(ch.map * 3 - 2) : 0); say(more[1], DX, -5.6, atMap ? smooth(ch.map * 3 - 2) : 0);
         say(mineName, DX, 6.2, on(MAP, ch.mine));
         // The encoder's result goes across to the cross-attention of every decoder block.
-        const link = atMap ? ch.link * (1 - ch.mine) : 0;
+        const link = atMap ? ch.link * (1 - ch.mine) * (1 - alone) : 0;
         line(EX + 2.6, by(2), EX + 4.4, by(2), hue.k, link * 3, 0.12);
         line(EX + 4.4, by(2), EX + 4.4, by(0) - 1.4, hue.k, link * 3 - 0.6, 0.12);
         for (let i = 0; i < BLOCKS; i++) {
@@ -303,10 +306,10 @@ export const encoderLesson: Lesson = {
 
       // --- The real sentence pair --------------------------------------------------------------------------------------------------
       {
-        const src = data.source.slice(0, -1), tgt = data.output.slice(0, -1), show = near(REAL) ? ch.real : 0, P = 3.5;
+        const src = data.source.slice(0, -1), tgt = data.output.slice(0, -1), show = near(REAL) ? ch.real : 0, P = 3.3;
         const sx = (i: number) => REAL + (i - (src.length - 1) / 2) * P, tx = (i: number) => REAL + (i - (tgt.length - 1) / 2) * P;
         src.forEach((w, i) => words.put(w, sx(i), 2.4, 3.2, 1.5, hue.x, smooth(show * 2 - i / src.length), 0, 0.85, true));
-        tgt.forEach((w, i) => words.put(w, tx(i), -2.2, 3.2, 1.5, hue.z, smooth(show * 2 - 0.8 - i / tgt.length * 0.6), 0, 0.85, true));
+        tgt.forEach((w, i) => words.put(w, tx(i), -2.2, 3.2, 1.5, hue.z, smooth(show * 2.4 - 0.8 - i / tgt.length * 0.6), 0, 0.85, true));
         say(en, sx(0), 4.2, smooth(show * 3)); say(fr, tx(0), -4, smooth(show * 3 - 1.5));
         say(realNote, REAL, -6, smooth(show * 3));
       }
@@ -319,7 +322,7 @@ export const encoderLesson: Lesson = {
         data.output.forEach((w, i) => words.put(w, x(0) - 2.8, y(i), 3.4, 0.92, hue.z, smooth(show * 3 - i / data.output.length), 0, 0.8, true));
         m.forEach((row, i) => row.forEach((v, j) => {
           const swap = (data.output[i] === 'livre' && data.source[j] === 'book') || (data.output[i] === 'rouge' && data.source[j] === 'red');
-          values.put(swap && pick > 0.5 ? fmt(v) : '', x(j), y(i), 1.22, 0.94, valueColor(hue.s, v, 0.8, c, false), smooth(show * 2 - i / m.length - j / 20), swap ? 0 : pick * 0.55, swap ? 0.9 + 0.3 * pick : 0.9, v > 0.45);
+          values.put(swap && pick > 0.5 ? fmt(v) : '', x(j), y(i), 1.22, 0.94, valueColor(hue.s, v, 0.8, c, false), smooth(show * 2.4 - i / m.length - j / 20), swap ? 0 : pick * 0.55, 0.9, v > 0.45);
         }));
         say(layerNote, CREAL + 4, -6, smooth(show * 3));
       }

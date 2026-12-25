@@ -203,7 +203,8 @@ describe('the encoder lecture', () => {
     expect([d.layers, d.heads, d.width, Math.round(d.params / 1e6)]).toEqual([6, 8, 512, 75]);
     const m = crossMean(d), looks = (w: string) => d.source[m[d.output.indexOf(w)].indexOf(Math.max(...m[d.output.indexOf(w)]))];
     expect(['petit', 'robot', 'livre', 'rouge'].map(looks)).toEqual(['small', 'robot', 'book', 'red']);
-    expect(Math.round(laterShare(encoderMean(d)) * 100)).toBe(54);
+    expect(Math.round(laterShare(encoderMean(d), 7) * 100)).toBe(38);
+    expect(d.source.slice(7)).toEqual(['.', '</s>']);
     for (const s of d.steps) expect(s[0].p).toBeGreaterThan(s[1].p);
   });
 });

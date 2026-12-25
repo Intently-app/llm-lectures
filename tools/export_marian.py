@@ -59,5 +59,6 @@ for l, a in enumerate(out.cross_attentions):
     m = a[0].mean(0)
     print(f"layer {l + 1} cross, mean of heads:", [(data["output"][i], source[int(r.argmax())], round(float(r.max()), 2)) for i, r in enumerate(m)])
 e = torch.stack(out.encoder_attentions)[:, 0]
-print("encoder weight on later words, share:", round(float(e.triu(1).sum() / e.sum()), 2))
+w = e.mean((0, 1))[:len(source) - 2, :len(source) - 2]  # the words only: no full stop, no end mark
+print("encoder attention between words that goes to later ones:", round(float((w.triu(1).sum(1) / w.sum(1)).mean()), 2))
 for s in steps: print([(t["token"], t["p"]) for t in s[:3]])
