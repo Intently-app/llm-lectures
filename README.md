@@ -128,3 +128,13 @@ Lecture 1's numbers come from tiny models trained by `uv run tools/train_history
 ## Publish
 
 `npm run build` writes a static site to `dist/`. Each lecture loads only when opened.
+
+## Licence
+
+The code is under the [Apache License 2.0](LICENSE).
+
+The lecture narration (the files in `scripts/` and the `notes` text in `src/lessons/`) and videos made from the
+lectures are not covered by it: all rights reserved.
+
+The models and data used by `tools/` have their own licences.
+
