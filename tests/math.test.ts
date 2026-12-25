@@ -1,3 +1,4 @@
+import * as cheap from '../src/math/efficient.ts';
 import * as extra from '../src/math/attentionExtra.ts';
 import { corpus, merge, train } from '../src/math/bpe.ts';
 import { period, rotate, selfScore, thetas } from '../src/math/rope.ts';
@@ -144,5 +145,29 @@ describe('the extra examples of the attention lecture', () => {
   });
   it('gives the last word the same output whatever the order before it', () => {
     extra.lastOutput(extra.SHUFFLED).forEach((v, i) => expect(v).toBeCloseTo(extra.follow.out[i], 9));
+  });
+});
+
+describe('the examples of the cheaper-attention lecture', () => {
+  const two = (v: number[]) => v.map((x) => +x.toFixed(2));
+  it('counts the work and the cache as said', () => {
+    expect(Math.round(cheap.scoresFor(1000) / 1e5)).toBe(5);
+    expect(cheap.scoresFor(cheap.LONG)).toBeGreaterThan(8e9);
+    expect(Math.round(cheap.scoresFor(128_000) / cheap.scoresFor(1000) / 1000)).toBe(16);
+    expect([32, 8, 1].map((n) => cheap.perToken(n, 128))).toEqual([8192, 2048, 256]);
+    expect([cheap.TOY_FULL, cheap.TOY_LATENT, cheap.LONG / cheap.SELECTED]).toEqual([16, 3, 64]);
+  });
+  it('gets the same score from the latent as from the key', () => {
+    expect(two(cheap.latent)).toEqual([1.3, 1.1]);
+    expect(two(cheap.folded)).toEqual([-0.5, 1.5]);
+    expect(cheap.scoreViaKey).toBeCloseTo(cheap.scoreViaLatent, 9);
+    expect(cheap.scoreViaKey).toBeCloseTo(1, 9);
+  });
+  it('picks the tokens that are named', () => {
+    expect(two(cheap.indexScores)).toEqual([0.15, 2.2, 1.3, 0.2, 0.8]);
+    const s = cheap.sparse(2);
+    expect(s.chosen).toEqual([1, 2]);
+    expect(two(s.shares)).toEqual([0, 0.83, 0.17, 0, 0]);
+    expect(+cheap.full.shares[4].toFixed(2)).toBe(0.14);
   });
 });

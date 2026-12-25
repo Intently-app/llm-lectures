@@ -6,16 +6,17 @@ browser, and the numbers about GPT-2 are exported from the real model.
 
 | # | Lecture | Steps |
 |---|---|---|
-| 0 | **Inside a language model**: one flight through a whole GPT-2, and the plan for the series | 22 |
+| 0 | **Inside a language model**: one flight through a whole GPT-2, and the plan for the series | 23 |
 | 1 | **Before the transformer**: counting n-grams, convolution windows, recurrent networks, LSTM, the translation bottleneck, attention | 45 |
 | 2 | **From text to tokens**: bytes, merges, how merges are learned, the vocabulary, what tokens cost | 24 |
 | 3 | **Embeddings and position**: the token table, neighbours, why order needs help, GPT-2's learned positions, RoPE | 23 |
-| 4 | **Attention, from the inside**: Q, K, V, one dot product, all scores, √dₖ, causal mask, softmax, weighted mix | 25 |
+| 4 | **Attention, from the inside**: Q, K, V, one dot product, all scores, √dₖ, causal mask, softmax, weighted mix | 38 |
 | 5 | **Inside softmax**: why exponentials, normalising, shift invariance, temperature, masking, vanishing gradient | 24 |
 | 6 | **Many heads, in the real GPT-2**: 768 → 12 × 64, all 144 heads, previous-token and induction heads | 23 |
 | 7 | **The MLP and the residual stream**: 24 additions to one vector, 768 → 3,072 → 768, GELU, the logit lens, parameters | 25 |
 | 8 | **Choosing the next word**: the long tail, greedy loops, temperature, top-k, top-p, the random draw | 26 |
 | 9 | **Why generation is fast: the KV cache**: repeated work, why keys and values can be kept, memory, shared heads | 27 |
+| 10 | **Cheaper attention**: grouped-query attention, multi-head latent attention (MLA), DeepSeek sparse attention (DSA) | 20 |
 
 The order is the way a token travels through the model. Ideas and open work are in the
 [issues](https://github.com/Intently-app/llm-lectures/issues).

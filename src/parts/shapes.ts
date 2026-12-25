@@ -49,6 +49,15 @@ export const drawer = () => {
   return mergeGeometries([paint(body.index ? body.toNonIndexed() : body, 0.8), paint(new THREE.BoxGeometry(0.42, 0.13, 0.1).toNonIndexed().translate(0, 0.04, 0.45), 1.7)])!;
 };
 
+/** Latent (lecture 10): a short six-sided pellet, what a token's key and value are squeezed into. */
+export const pellet = () => flatShaded(turned([[-0.5, 0], [-0.5, 0.3], [-0.3, 0.5], [0.3, 0.5], [0.5, 0.3], [0.5, 0]], 6));
+
+/** Indexer (lecture 10): a comb that runs over the earlier tokens and catches a few. */
+export const comb = () => mergeGeometries([
+  new THREE.BoxGeometry(1, 0.24, 0.3).translate(0, 0.38, 0).toNonIndexed(),
+  ...[-0.43, -0.15, 0.13, 0.41].map((x) => new THREE.BoxGeometry(0.11, 0.76, 0.3).translate(x, -0.12, 0).toNonIndexed()),
+])!;
+
 /** Recurrent cell (lecture 1): an upright barrel, the same one used again for every token. */
 export const barrel = () => flatShaded(turned([[-0.5, 0], [-0.5, 0.3], [-0.22, 0.5], [0.22, 0.5], [0.5, 0.3], [0.5, 0]], 20).rotateZ(Math.PI / 2));
 

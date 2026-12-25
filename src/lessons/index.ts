@@ -24,6 +24,8 @@ export const lessons: Entry[] = [
     'We are at the far right, at the end of the model. All twelve blocks have done their work. What is left is one choice: which word comes next?') },
   { n: 9, id: 'cache', title: 'Why generation is fast: the KV cache', load: async () => startOnMap((await import('./cache/index.ts')).cacheLesson, 'cache',
     'The last part is easy to miss: the racks under the attention cards, with a blue and a pink drawer for each token. The model works without them, but far more slowly. Let us see why.') },
+  { n: 10, id: 'frontier', title: 'Cheaper attention', load: async () => startOnMap((await import('./frontier/index.ts')).cheaperLesson, 'cache',
+    'We have been through every part of the model. One last lecture, about the two places where attention costs the most: the staircase, where the scores are computed, and the racks below it, where keys and values are kept.') },
 ];
 
 /** For whoever builds lectures: opens by address (?lesson=parts), not listed in the menu. */

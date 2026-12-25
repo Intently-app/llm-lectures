@@ -17,7 +17,7 @@ export const overview: Lesson = {
   id: 'overview',
   title: 'Inside a language model',
   summary: 'One flight through a whole GPT-2, from text to the next word, and the plan for the series.',
-  channels: { shares: 0, road: 0, legend: 0, hiMlp: 0, hiEmb: 0, hiAtt: 0, hiSoft: 0, hiRack: 0, words: 0, ask: 0, stack: 0, build: 0, ids: 0, emb: 0, pos: 0, tour: 0, net: 0, close: 0, soft: 0, fan: 0, mlp: 0, open: 0, flow: 0, next: 0, loop: 0, cached: 0, map: 0 },
+  channels: { goals: 0, shares: 0, road: 0, legend: 0, hiMlp: 0, hiEmb: 0, hiAtt: 0, hiSoft: 0, hiRack: 0, words: 0, ask: 0, stack: 0, build: 0, ids: 0, emb: 0, pos: 0, tour: 0, net: 0, close: 0, soft: 0, fan: 0, mlp: 0, open: 0, flow: 0, next: 0, loop: 0, cached: 0, map: 0 },
   firstShot: { x: AT.words + 1.6, y: 0, z: 0, r: 48, az: -10, el: 7 },
   steps: [
     {
@@ -158,8 +158,14 @@ export const overview: Lesson = {
       moves: [{ ch: 'legend', to: 0, at: 0, dur: 0.5 }, { ch: 'hiAtt', to: 1, at: 2, dur: 1 }, { ch: 'hiAtt', to: 0, at: 8, dur: 0.8 }, { ch: 'hiSoft', to: 1, at: 8.4, dur: 1 }, { ch: 'hiSoft', to: 0, at: 12, dur: 0.8 }, { ch: 'hiMlp', to: 1, at: 12.4, dur: 1 }, { ch: 'hiMlp', to: 0, at: 16, dur: 0.8 }, { ch: 'hiRack', to: 1, at: 16.4, dur: 1 }, { ch: 'hiRack', to: 0, at: 21, dur: 1 }],
     },
     {
+      id: 'goals', drift: 5, title: 'What you will be able to do',
+      notes: 'By the end you should be able to follow one word through the whole model, work out attention by hand on a small example, say where the parameters and the memory go, and explain why newer models change some parts. You need to know what a vector and a matrix product are. Everything else we build on the way, and you can watch one lecture at a time.',
+      shot: { ...WHOLE, az: -4, el: 9, r: WHOLE.r * 1.08 }, shotDur: 3,
+      moves: [{ ch: 'legend', to: 0, at: 0, dur: 0.5 }, { ch: 'goals', to: 4, at: 2, dur: 16, ease: 'linear' }],
+    },
+    {
       id: 'map', drift: -14, title: 'The plan',
-      notes: 'This is our map. Eight parts, a lecture for each, after one on what came before the transformer. Remember the shapes: the staircase, the funnel, the diamond, the rack. They look the same in every lecture, and each of those eight starts on this map, so you always know where you are. You need to know what a vector and a matrix product are; everything else we build on the way. Let us start with what came before.',
+      notes: 'This is our map. Eight parts, a lecture for each, after one on what came before the transformer, and before a last one on making attention cheaper. Remember the shapes: the staircase, the funnel, the diamond, the rack. They look the same in every lecture, and each of those eight starts on this map, so you always know where you are. Let us start with what came before.',
       moves: [{ ch: 'flow', to: 0, at: 8.8, dur: 0.1 }, { ch: 'flow', to: 1, at: 9, dur: 18, ease: 'linear' }, { ch: 'map', to: 1, at: 0.3, dur: 4, ease: 'linear' }],
       hold: 4,
     },
@@ -177,6 +183,7 @@ export const overview: Lesson = {
     const tag = (text: string, color: string, h: number) => new Tag(root, [{ text, color }], h);
     const road = ['counting words', 'sliding windows', 'one word at a time', 'the transformer'].map((t, i) => tag(t, i === 3 ? theme.z : theme.mute, 1.3));
     const legend = ([['query', theme.q], ['key', theme.k], ['value', theme.v], ['attention', theme.s], ['position', theme.p], ['learned weight', theme.w], ['result', theme.z]] as const).map(([t, c]) => tag(`■ ${t}`, c, 3.3));
+    const goals = ['follow one word through the model', 'work out attention by hand', 'say where parameters and memory go', 'explain what newer models change'].map((t) => tag(t, theme.z, 3.4));
     const shareNames = [tag('MLP 46%', theme.w, 3.8), tag('token table 31%', theme.w, 3.8), tag('attention 23%', theme.s, 3.8)];
 
     return (ch) => {
@@ -207,6 +214,7 @@ export const overview: Lesson = {
       const atWords = Math.abs(ch['cam.x'] - AT.words) < 12 ? 1 : 0;
       road.forEach((t, i) => t.place(p.set(AT.words + 1.6, -6.2 - i * 1.5, 0), atWords * smooth(ch.road - i), camera));
       legend.forEach((t, i) => t.place(p.set([-49, -32, -16, 0.5, 18, 38, 57][i], -19, 0), smooth(ch.legend - i), camera));
+      goals.forEach((t, i) => t.place(p.set(i % 2 ? 30 : -30, -18 - Math.floor(i / 2) * 6, 0), smooth(ch.goals - i) * (1 - smooth(ch.map * 2)), camera));
       // The share of each part is named while it is lit, in the lecture that counts the numbers.
       [ch.hiMlp, ch.hiEmb, ch.hiAtt].forEach((v, i) => shareNames[i].place(p.set([AT.mlp, -40, AT.attention][i], -16, 0), smooth(v) * ch.shares, camera));
       const alone = smooth(net * 3 - 2) * (1 - smooth(fan * 5));
