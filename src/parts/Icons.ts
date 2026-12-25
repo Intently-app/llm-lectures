@@ -1,15 +1,15 @@
 import * as THREE from 'three';
 import { theme } from '../engine/theme.ts';
 import { Cells, IDENTITY } from '../objects/Cells.ts';
-import { drawer, funnel, narrow, plusRing, staircase, washer, widen } from './shapes.ts';
+import { comb, drawer, funnel, narrow, pellet, plusRing, staircase, washer, widen } from './shapes.ts';
 
 /** How often each solid is needed for one icon. */
 const NEEDS = {
-  norm: { washer: 1 }, qkv: { block: 3 }, softmax: { funnel: 1 }, attention: { staircase: 4 }, add: { plus: 1 }, mlp: { widen: 1, narrow: 1 }, cache: { drawer: 4 },
+  norm: { washer: 1 }, qkv: { block: 3 }, softmax: { funnel: 1 }, attention: { staircase: 4 }, add: { plus: 1 }, mlp: { widen: 1, narrow: 1 }, cache: { drawer: 4 }, latent: { pellet: 1 }, indexer: { comb: 1 },
 } as const;
 export type IconKind = keyof typeof NEEDS;
-type Solid = 'washer' | 'block' | 'funnel' | 'staircase' | 'plus' | 'widen' | 'narrow' | 'drawer';
-const MAKE: Record<Solid, (() => THREE.BufferGeometry) | undefined> = { washer, block: undefined, funnel, staircase: () => staircase(6), plus: plusRing, widen, narrow, drawer };
+type Solid = 'washer' | 'block' | 'funnel' | 'staircase' | 'plus' | 'widen' | 'narrow' | 'drawer' | 'pellet' | 'comb';
+const MAKE: Record<Solid, (() => THREE.BufferGeometry) | undefined> = { washer, block: undefined, funnel, staircase: () => staircase(6), plus: plusRing, widen, narrow, drawer, pellet, comb };
 
 export interface IconState { x: number; y: number; z?: number; /** Height; every icon fits a square of this size. */ size: number; dim?: number; gain?: number; /** One colour for the whole icon instead of its own. */ color?: THREE.Color }
 
@@ -49,6 +49,8 @@ export class Icons {
       case 'add': this.draw(i, 'plus', 0, 0, 0, 0, 0.8, 0.8, 0.8, h.ink); break;
       case 'mlp': this.draw(i, 'widen', 0, -0.25, 0, 0, 0.5, 0.7, 0.7, h.w); this.draw(i, 'narrow', 0, 0.25, 0, 0, 0.5, 0.7, 0.7, h.w); break;
       case 'cache': for (let n = 0; n < 4; n++) this.draw(i, 'drawer', n, n % 2 ? 0.25 : -0.25, n < 2 ? 0.23 : -0.23, 0, 0.47, 0.43, 0.5, n < 2 ? h.k : h.v); break;
+      case 'latent': this.draw(i, 'pellet', 0, 0, 0, 0, 0.75, 0.9, 0.9, h.w); break;
+      case 'indexer': this.draw(i, 'comb', 0, 0, 0, 0, 0.95, 0.9, 0.9, h.s); break;
     }
   }
   hide(i: number) { this.put(i, { x: 0, y: 0, size: 0 }); }

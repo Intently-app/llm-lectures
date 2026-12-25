@@ -27,7 +27,7 @@
 // Reads the scripts from main, so it always shows the latest. At 100% each step passes the reading line
 // (30% down the screen) in the same time as in the exported video.
 const SCRIPTS = 'https://raw.githubusercontent.com/Intently-app/llm-lectures/main/scripts/';
-const FILES = ['00-overview','01-history','02-tokens','03-embeddings','04-attention','05-softmax','06-heads','07-mlp','08-sampling','09-cache'];
+const FILES = ['00-overview','01-history','02-tokens','03-embeddings','04-attention','05-softmax','06-heads','07-mlp','08-sampling','09-cache','10-frontier'];
 const $ = (id) => document.getElementById(id);
 let steps = [], t = 0, last = 0, playing = false, loads = 0, speed = +localStorage.speed || 1;
 

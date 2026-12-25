@@ -178,7 +178,7 @@ export const cacheLesson: Lesson = {
     },
     {
       id: 'recap', title: 'What we keep, and why', formula: 'kv.saved', drift: -5,
-      notes: 'To sum up. A token never sees the future, so its keys and values never change. Keep them, and each new word costs one pass in place of the whole text. The price is memory, and there are ways to trim it. That was the last piece: you have now seen the whole path from text to the next word. Thank you for watching.',
+      notes: 'To sum up. A token never sees the future, so its keys and values never change. Keep them, and each new word costs one pass in place of the whole text. The price is memory, and there are ways to trim it. That was the last piece: you have now seen the whole path from text to the next word. One last lecture looks at newer ways to lower both the memory and the work. Thank you for watching.',
       shot: { x: -1.2, y: 0, z: 0, r: 41, az: -10, el: 8 }, shotDur: 3,
       moves: [{ ch: 'pre', to: 0, at: 0, dur: 0.5 }, { ch: 'saved', to: 0, at: 0, dur: 0.5 }, { ch: 'saved', to: 1, at: 9, dur: 4, ease: 'linear' }],
     },
