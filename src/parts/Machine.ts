@@ -4,7 +4,7 @@ import { fonts, theme, type Hue } from '../engine/theme.ts';
 import { clamp01, lerp, smooth, stagger, type Shot } from '../engine/timeline.ts';
 import { Cells, IDENTITY, valueColor } from '../objects/Cells.ts';
 import { AttentionNet, type NetState } from './AttentionNet.ts';
-import { drawer, funnel, narrow, plusRing, staircase, washer, widen } from './shapes.ts';
+import { drawer, funnel, net as network, plusRing, staircase, washer } from './shapes.ts';
 
 /** Written by tools/export_series.py overview: one short sentence through the real GPT-2. */
 export interface MachineData {
@@ -112,13 +112,13 @@ export class Machine {
     const norms = new Cells(root, T * 2, { shape: washer() }), adds = new Cells(root, T * 2, { shape: plusRing() });
     const chips = new Cells(root, T * 3), funnels = new Cells(root, T, { shape: funnel() });
     const cards = new Cells(root, 12, { shape: staircase(T) }), net = new AttentionNet(root, 1, T);
-    const wides = new Cells(root, T, { shape: widen() }), narrows = new Cells(root, T, { shape: narrow() });
+    const mlps = new Cells(root, T, { shape: network(3.2 / 1.16) });
     const rack = new Cells(root, 8, { plain: true }), drawers = new Cells(root, (T + 1) * 2, { shape: drawer() });
     const tourTags = TOUR.map((t) => new Tag(root, t.runs, 1.25));
 
     // --- Eleven small copies ---------------------------------------------------------------------------------------
     const smallCards = new Cells(root, COPIES * 4, { shape: staircase(T) }), smallNet = new AttentionNet(root, COPIES, T);
-    const smallWides = new Cells(root, COPIES * T, { shape: widen() }), smallNarrows = new Cells(root, COPIES * T, { shape: narrow() });
+    const smallMlps = new Cells(root, COPIES * T, { shape: network(0.92 / 0.74) });
     const smallDrawers = new Cells(root, COPIES * 2, { shape: drawer() });
 
     // --- The next word, and the way back to the text ------------------------------------------------------------------
@@ -211,10 +211,9 @@ export class Machine {
         const f = built(AT.softmax);
         funnels.put(i, p.set(AT.softmax, y, z), IDENTITY, 1.9 * f, 1.3 * f, 1.3 * f, hue.s, fade('softmax'), 0.8 + 0.6 * near(AT.softmax, 1.4));
         const m = built(AT.mlp), glow = 0.85 + 0.6 * near(AT.mlp, 1.8);
-        wides.put(i, p.set(AT.mlp - 0.8, y, z), IDENTITY, 1.6 * m, 1.16 * m, 1.16 * m, hue.w, fade('mlp'), glow);
-        narrows.put(i, p.set(AT.mlp + 0.8, y, z), IDENTITY, 1.6 * m, 1.16 * m, 1.16 * m, hue.w, fade('mlp'), glow);
+        mlps.put(i, p.set(AT.mlp, y, z), IDENTITY, 3.2 * m, 1.16 * m, 1.16 * m, hue.w, fade('mlp'), glow);
       }
-      norms.commit(); adds.commit(); chips.commit(); funnels.commit(); wides.commit(); narrows.commit();
+      norms.commit(); adds.commit(); chips.commit(); funnels.commit(); mlps.commit();
 
       const at = this.headNet, stand = built(AT.attention), both = Math.max(light('attention'), light('heads'));
       for (let h = 0; h < 12; h++) {
@@ -245,8 +244,7 @@ export class Machine {
         smallNet.put(k, data.attention[k + 1][data.head], { x, y: 0, z: 0.72, dx: w / T, dy: LANE * SMALL, show: on, weave: 0.5, dim: () => fade('attention'), gain: 1 + lift });
         for (let i = 0; i < T; i++) {
           const y = narrowY(i), n = k * T + i, m = x + 1.45;
-          smallWides.put(n, p.set(m - 0.23, y, 0.3), IDENTITY, 0.46 * on, 0.74 * on, 0.74 * on, hue.w, fade('mlp'), 0.85 + lift);
-          smallNarrows.put(n, p.set(m + 0.23, y, 0.3), IDENTITY, 0.46 * on, 0.74 * on, 0.74 * on, hue.w, fade('mlp'), 0.85 + lift);
+          smallMlps.put(n, p.set(m, y, 0.3), IDENTITY, 0.92 * on, 0.74 * on, 0.74 * on, hue.w, fade('mlp'), 0.95 + lift);
         }
         for (let kv = 0; kv < 2; kv++) {
           const c0 = smooth((s.cached * 1.5 - 0.4 - k * 0.05) * 4);
@@ -254,7 +252,7 @@ export class Machine {
           else smallDrawers.put(k * 2 + kv, p.set(x + (kv ? 0.42 : -0.42), -4, 0.4), IDENTITY, 0.78 * c0, 0.9 * c0, 0.8 * c0, kv ? hue.v : hue.k, fade('cache'));
         }
       }
-      smallCards.commit(); smallNet.commit(); smallWides.commit(); smallNarrows.commit(); smallDrawers.commit();
+      smallCards.commit(); smallNet.commit(); smallMlps.commit(); smallDrawers.commit();
 
       // --- A pulse on every line --------------------------------------------------------------------------------------------------------
       for (let i = 0; i < T; i++) {

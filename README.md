@@ -13,7 +13,7 @@ browser, and the numbers about GPT-2 are exported from the real model.
 | 4 | **Attention, from the inside**: Q, K, V, one dot product, all scores, √dₖ, causal mask, softmax, weighted mix | 38 |
 | 5 | **Inside softmax**: why exponentials, normalising, shift invariance, temperature, masking, vanishing gradient | 24 |
 | 6 | **Many heads, in the real GPT-2**: 768 → 12 × 64, all 144 heads, previous-token and induction heads | 23 |
-| 7 | **The MLP and the residual stream**: 24 additions to one vector, 768 → 3,072 → 768, GELU, the logit lens, parameters | 25 |
+| 7 | **The MLP and the residual stream**: 24 additions to one vector, 768 → 3,072 → 768, GELU, the logit lens, parameters | 31 |
 | 8 | **Choosing the next word**: the long tail, greedy loops, temperature, top-k, top-p, the random draw | 26 |
 | 9 | **Why generation is fast: the KV cache**: repeated work, why keys and values can be kept, memory, shared heads | 27 |
 | 10 | **Cheaper attention**: grouped-query attention, multi-head latent attention (MLA), DeepSeek sparse attention (DSA) | 20 |
@@ -90,7 +90,7 @@ Each part has one shape, the same in every lecture, so viewers know it before yo
 |---|---|---|
 | Attention | staircase of beads on wires, twelve cards deep | `AttentionNet` |
 | Softmax | funnel | `SoftmaxView`, or the `funnel` solid |
-| MLP | narrow, wide, narrow diamond, one per token | `MlpView`, or `widen` and `narrow` |
+| MLP | a small network: few dots, many, few, joined by lines; one per token | `MlpView`, or `net` |
 | Add | ring with a plus | `plusRing` |
 | Norm | washer on the line | `washer` |
 | KV cache | rack of blue and pink drawers | `drawer` |

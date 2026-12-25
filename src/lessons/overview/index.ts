@@ -47,7 +47,7 @@ export const overview: Lesson = {
     },
     {
       id: 'numbers', drift: 14, title: 'Where the numbers are', 
-      notes: 'Where are those 124 million numbers? Almost half sit in the violet diamonds, the MLPs. About three in ten are in the table that turns each token into a vector. Less than a quarter are in attention, the part everyone talks about. None of them was written by a person. All of them were learned from text.',
+      notes: 'Where are those 124 million numbers? Almost half sit in the violet networks, the MLPs. About three in ten are in the table that turns each token into a vector. Less than a quarter are in attention, the part everyone talks about. None of them was written by a person. All of them were learned from text.',
       shot: { ...WHOLE, az: -6, el: 8 }, shotDur: 3,
       moves: [{ ch: 'shares', to: 1, at: 0, dur: 0.3 }, { ch: 'hiMlp', to: 1, at: 2.4, dur: 0.8 }, { ch: 'hiMlp', to: 0, at: 5.8, dur: 0.5 }, { ch: 'hiEmb', to: 1, at: 6.3, dur: 0.8 }, { ch: 'hiEmb', to: 0, at: 12, dur: 0.6 }, { ch: 'hiAtt', to: 1, at: 12.8, dur: 0.8 }, { ch: 'hiAtt', to: 0, at: 21, dur: 1 }],
     },
@@ -73,7 +73,7 @@ export const overview: Lesson = {
     },
     {
       id: 'block', drift: 14, title: 'One block of the transformer',
-      notes: 'Now the transformer itself. It is built from blocks, and we have opened the first one. The lines run straight through it. Twice, a branch leaves them, does some work, and its result is added back at the rings. First branch: a small step called norm keeps the numbers in range, then queries, keys and values, the softmax funnels and the attention staircase. Second branch: norm again, and the MLP, one violet diamond for each token.',
+      notes: 'Now the transformer itself. It is built from blocks, and we have opened the first one. The lines run straight through it. Twice, a branch leaves them, does some work, and its result is added back at the rings. First branch: a small step called norm keeps the numbers in range, then queries, keys and values, the softmax funnels and the attention staircase. Second branch: norm again, and the MLP, one violet network for each token.',
       shot: { x: -16.4, y: 0.6, z: 0, r: 50, az: -14, el: 9 }, shotDur: 2.8,
       moves: [{ ch: 'tour', to: 1, at: 2.4, dur: 13, ease: 'linear' }],
       hold: 1.5,
@@ -107,14 +107,14 @@ export const overview: Lesson = {
     },
     {
       id: 'mlp', drift: -14, title: 'Lecture 7: each token thinks alone',
-      notes: 'The second half of the block is the MLP. Here no token sees another: one diamond per line. It widens the vector from 768 to 3,072 numbers, called neurons, and narrows it again. We open it: these are the first 40 neurons for each token, and only a few light up. Almost half of all parameters are in this part.',
+      notes: 'The second half of the block is the MLP. Here no token sees another: one small network per line. It widens the vector from 768 to 3,072 numbers, called neurons, and narrows it again. We open it: these are the first 40 neurons for each token, and only a few light up. Almost half of all parameters are in this part.',
       shot: { x: MLP_X - 1.4, y: 0, z: Z, r: 38, az: -16, el: 5 }, shotDur: 2.4,
       moves: [{ ch: 'fan', to: 0, dur: 1.4 }, { ch: 'mlp', to: 1, at: 1, dur: 1.8 }, { ch: 'open', to: 1, at: 2.8, dur: 3 }],
       hold: 2,
     },
     {
       id: 'depth', drift: 14, title: 'The same block, twelve times',
-      notes: 'Behind the open block stand eleven more: the same staircase, the same diamonds, but different learned numbers. Each one adds a little to the vectors that pass through. The lines themselves are called the residual stream, and they are also part of lecture 7.',
+      notes: 'Behind the open block stand eleven more: the same staircase, the same networks, but different learned numbers. Each one adds a little to the vectors that pass through. The lines themselves are called the residual stream, and they are also part of lecture 7.',
       shot: { x: 1.6, y: 0, z: 0, r: 76, az: -20, el: 11 }, shotDur: 2.8,
       moves: [{ ch: 'flow', to: 0, at: 0, dur: 0.1 }, { ch: 'open', to: 0, dur: 1 }, { ch: 'mlp', to: 0, at: 0.6, dur: 1.2 }, { ch: 'flow', to: 1, at: 2.4, dur: 6, ease: 'linear' }],
       hold: 1.5,
@@ -153,7 +153,7 @@ export const overview: Lesson = {
     },
     {
       id: 'shapes', drift: 14, title: 'What the shapes mean', 
-      notes: 'Shapes mean the same too. The stepped card is attention: each word can see itself and the words before it. The funnel is softmax, many scores in, shares out. The violet diamond is the MLP, wide in the middle. The drawers are the cache, where keys and values are kept. You will meet each of them up close.',
+      notes: 'Shapes mean the same too. The stepped card is attention: each word can see itself and the words before it. The funnel is softmax, many scores in, shares out. The violet network is the MLP, wide in the middle. The drawers are the cache, where keys and values are kept. You will meet each of them up close.',
       shot: { ...WHOLE, az: -16, el: 10 }, shotDur: 3,
       moves: [{ ch: 'legend', to: 0, at: 0, dur: 0.5 }, { ch: 'hiAtt', to: 1, at: 2, dur: 1 }, { ch: 'hiAtt', to: 0, at: 8, dur: 0.8 }, { ch: 'hiSoft', to: 1, at: 8.4, dur: 1 }, { ch: 'hiSoft', to: 0, at: 12, dur: 0.8 }, { ch: 'hiMlp', to: 1, at: 12.4, dur: 1 }, { ch: 'hiMlp', to: 0, at: 16, dur: 0.8 }, { ch: 'hiRack', to: 1, at: 16.4, dur: 1 }, { ch: 'hiRack', to: 0, at: 21, dur: 1 }],
     },
@@ -165,7 +165,7 @@ export const overview: Lesson = {
     },
     {
       id: 'map', drift: -14, title: 'The plan',
-      notes: 'This is our map. Eight parts, a lecture for each, after one on what came before the transformer, and before a last one on making attention cheaper. Remember the shapes: the staircase, the funnel, the diamond, the rack. They look the same in every lecture, and each of those eight starts on this map, so you always know where you are. Let us start with what came before.',
+      notes: 'This is our map. Eight parts, a lecture for each, after one on what came before the transformer, and before a last one on making attention cheaper. Remember the shapes: the staircase, the funnel, the network, the rack. They look the same in every lecture, and each of those eight starts on this map, so you always know where you are. Let us start with what came before.',
       moves: [{ ch: 'flow', to: 0, at: 8.8, dur: 0.1 }, { ch: 'flow', to: 1, at: 9, dur: 18, ease: 'linear' }, { ch: 'map', to: 1, at: 0.3, dur: 4, ease: 'linear' }],
       hold: 4,
     },

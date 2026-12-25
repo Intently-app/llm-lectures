@@ -1,3 +1,4 @@
+import * as toy from '../src/math/mlpToy.ts';
 import * as cheap from '../src/math/efficient.ts';
 import * as extra from '../src/math/attentionExtra.ts';
 import { corpus, merge, train } from '../src/math/bpe.ts';
@@ -169,5 +170,15 @@ describe('the examples of the cheaper-attention lecture', () => {
     expect(s.chosen).toEqual([1, 2]);
     expect(two(s.shares)).toEqual([0, 0.83, 0.17, 0, 0]);
     expect(+cheap.full.shares[4].toFixed(2)).toBe(0.14);
+  });
+});
+
+describe('the small MLP of lecture 7', () => {
+  it('reads, gates and writes what the narration says', () => {
+    expect(toy.pre).toEqual([2, -3, 1.5, -2.5, -2, -4]);
+    expect(toy.act[0]).toBeCloseTo(1.95, 2);
+    expect(toy.act.filter((a) => a > 0.5)).toHaveLength(2);
+    expect(toy.WRITE[0].map((w) => Math.round(w * toy.act[0] * 100) / 100)).toEqual([0.98, 1.95, 0]);
+    toy.out.forEach((y, j) => expect(Math.abs(y - toy.act[0] * toy.WRITE[0][j] - toy.act[2] * toy.WRITE[2][j])).toBeLessThan(0.1));
   });
 });

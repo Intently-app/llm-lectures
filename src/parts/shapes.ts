@@ -19,10 +19,25 @@ export const funnel = () => flatEnds(turned([[-0.5, 0.41], [-0.5, 0.5], [-0.4, 0
 /** Lathe normals are smooth across sharp corners; recomputing them per face keeps the rim crisp but the wall round enough. */
 const flatEnds = (g: THREE.BufferGeometry) => flatShaded(g);
 
-/** MLP, first half: 768 numbers become 3,072. Four flat sides, so it never looks like the round funnel. */
-export const widen = () => flatShaded(turned([[-0.5, 0], [-0.5, 0.1 * Math.SQRT2], [0.36, 0.5 * Math.SQRT2], [0.5, 0.5 * Math.SQRT2], [0.5, 0]], 4).rotateX(Math.PI / 4));
-/** MLP, second half: back to 768. */
-export const narrow = () => flatShaded(turned([[-0.5, 0], [-0.5, 0.5 * Math.SQRT2], [-0.36, 0.5 * Math.SQRT2], [0.5, 0.1 * Math.SQRT2], [0.5, 0]], 4).rotateX(Math.PI / 4));
+/**
+ * MLP: a small network, few numbers in, many neurons, few out. `aspect` is width over height at the size it will be
+ * drawn, so the dots come out round.
+ */
+export const net = (aspect: number) => {
+  const R = 0.12, columns = [[0.2, -0.2], [0.38, 0.127, -0.127, -0.38], [0.2, -0.2]], x = [-0.5 + R / aspect, 0, 0.5 - R / aspect];
+  const parts: THREE.BufferGeometry[] = [];
+  columns.forEach((ys, i) => ys.forEach((y) => {
+    parts.push(new THREE.SphereGeometry(R, 12, 8).scale(1 / aspect, 1, 1).translate(x[i], y, 0).toNonIndexed());
+    for (const to of columns[i + 1] ?? []) {
+      const dx = (x[i + 1] - x[i]) * aspect, dy = to - y;
+      parts.push(new THREE.BoxGeometry(Math.hypot(dx, dy), 0.035, 0.05).rotateZ(Math.atan2(dy, dx)).scale(1 / aspect, 1, 1).translate((x[i] + x[i + 1]) / 2, (y + to) / 2, 0).toNonIndexed());
+    }
+  }));
+  return mergeGeometries(parts)!;
+};
+
+/** A dot facing the viewer, with room on its face for a number: one neuron, or one number going in or out. */
+export const disc = () => new THREE.CylinderGeometry(0.5, 0.5, 1, 32).rotateX(Math.PI / 2);
 
 /** Attention: each token may look at itself and at earlier ones, so its card is a staircase. Row 0 is on top. */
 export const staircase = (T: number) => {
