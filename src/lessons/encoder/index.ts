@@ -85,7 +85,7 @@ export const encoderLesson: Lesson = {
     step(2, 'which', 'Which one when?', '', view(FAMILIES, -4), [move('pick', 2, 4, 2), move('pick', 3, 17, 2)],
       'Most chat models today are decoder only. They translate too: the English is simply earlier text, so every French word can look back at all of it. An encoder can do one thing a masked decoder cannot: let each source word see the words after it. The T5 paper compared them at equal size, and found that an encoder-decoder, sharing weights between its halves, did better on its tasks than a plain decoder language model. So the choice is still a real one.'),
     step(1, 'end', 'The whole picture', '', view(MAP, 0), [move('nums', 0, 0, 0.5), move('mine', 0, 0, 0.5), move('link', 0, 0, 0.5), move('link', 1, 3, 3), move('lit', 1, 10, 1.5), move('lit', 2, 14, 1.5), move('lit', 3, 18, 1.5)],
-      'Here is the whole picture. An encoder, attention with no mask. A decoder, attention with a mask. And cross-attention as the bridge between them. GPT keeps the right tower without the bridge, BERT the left, and translators like this one keep both. Underneath, it is still the operation we built by hand: ask, compare, share, mix. Thank you for watching the series.'),
+      'Here is the whole picture. An encoder, attention with no mask. A decoder, attention with a mask. And cross-attention as the bridge between them. GPT keeps the right tower without the bridge, BERT the left, and translators like this one keep both. Underneath, it is still the operation we built by hand: ask, compare, share, mix. There is one more piece many models use today: a mixture of experts.'),
   ],
 
   async create({ root, camera }) {

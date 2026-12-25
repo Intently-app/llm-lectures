@@ -374,3 +374,58 @@ describe('the worked examples of lecture 1', () => {
     expect(l.mix.map(two)).toEqual([0.33, 1.79]);
   });
 });
+
+describe('what lecture 12 says about the real model', () => {
+  const d = JSON.parse(readFileSync('public/data/moe.json', 'utf8'));
+  const block = d.shown as number;
+
+  it('has 24 blocks of 32 experts with 8 used, 1.33 billion weights and 429 million for one token', () => {
+    expect([d.layers, d.experts, d.used, block + 1]).toEqual([24, 32, 8, 12]);
+    expect((d.params / 1e9).toFixed(2)).toBe('1.33');
+    expect(Math.round(d.activeParams / 1e6)).toBe(429);
+    expect(Math.round((d.expertParams / d.params) * 100)).toBe(91);
+  });
+
+  it('sends every token of the sentence to 8 experts whose shares add up to one', () => {
+    expect(d.picks.length).toBe(d.tokens.length);
+    for (const row of d.picks) {
+      expect(new Set(row.map((q: number[]) => q[0])).size).toBe(8);
+      expect(row.reduce((s: number, q: number[]) => s + q[1], 0)).toBeCloseTo(1, 2);
+    }
+    expect(d.tokens[0]).toBe('She');
+    expect(Math.round(d.picks[0][0][1] * 100)).toBe(80);
+    expect(d.path.length).toBe(24);
+    expect(d.tokens[d.pathToken].trim()).toBe('river');
+  });
+
+  it('gives the two banks 7 experts in common, and as few as 4 in another block', () => {
+    expect(d.banks.map((i: number) => d.tokens[i].trim())).toEqual(['bank', 'bank']);
+    expect(d.shared[block]).toBe(7);
+    expect(Math.min(...d.shared)).toBe(4);
+  });
+
+  it('is uneven: from under 1% to 51% of 320 tokens, where even would be 25%', () => {
+    expect(d.sampleTokens).toBe(320);
+    expect(Math.round(Math.max(...d.load.all) * 100)).toBe(51);
+    expect(Math.min(...d.load.all)).toBeLessThan(0.01);
+  });
+
+  it('uses expert 3 for 84% of code, 66% of maths and 5% of the story', () => {
+    expect(['code', 'maths', 'story'].map((k) => Math.round(d.load[k][2] * 100))).toEqual([84, 66, 5]);
+  });
+
+  it('picks out the expert that differs most between the texts, which in maths also reads plain words', () => {
+    const spread = d.load.all.map((_: number, e: number) => {
+      const v = ['story', 'code', 'maths'].map((k) => d.load[k][e]);
+      return Math.max(...v) - Math.min(...v);
+    });
+    expect(spread.indexOf(Math.max(...spread))).toBe(2);
+    expect(d.mathsTokens).toEqual(expect.arrayContaining([' sum', ' of', ' the']));
+  });
+
+  it('has only the first token put more than a quarter on one expert', () => {
+    const top = d.picks.map((row: number[][]) => Math.max(...row.map((q) => q[1])));
+    expect(top[0]).toBeGreaterThan(0.25);
+    expect(Math.max(...top.slice(1))).toBeLessThanOrEqual(0.25);
+  });
+});

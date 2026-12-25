@@ -19,7 +19,7 @@
     {"id": "1.9", "title": "Why generation is fast: the KV cache", "can": "say what is kept between tokens and what it weighs", "needs": ["1.4"], "status": "checked", "lesson": "cache", "verified": "2026-12-25"},
     {"id": "1.10", "title": "Cheaper attention", "can": "compare GQA, MLA and sparse attention", "needs": ["1.9", "1.6"], "status": "checked", "lesson": "frontier", "verified": "2026-12-25"},
     {"id": "1.11", "title": "Encoder and decoder", "can": "tell the three transformer families apart", "needs": ["1.4"], "status": "checked", "lesson": "encoder", "verified": "2026-12-25"},
-    {"id": "1.12", "title": "Mixture of experts", "can": "say why total and active parameters differ", "needs": ["1.7"], "status": "planned"},
+    {"id": "1.12", "title": "Mixture of experts", "can": "say why total and active parameters differ", "needs": ["1.7"], "status": "checked", "lesson": "moe", "verified": "2026-12-25", "issue": 58},
     {"id": "2.1", "title": "Your machine and your first model", "can": "run an open model and measure its tokens per second", "needs": ["1.8"], "status": "planned", "lab": "labs/2.1", "issue": 55},
     {"id": "2.2", "title": "What is in a model file", "can": "open a model and find its weights, tokenizer and chat template", "needs": ["2.1", "1.2"], "status": "planned", "lab": "labs/2.2"},
     {"id": "2.3", "title": "Will it fit, and how fast", "can": "work out memory and speed before downloading, then check by measuring", "needs": ["2.2", "1.9", "1.12"], "status": "planned", "lab": "labs/2.3"},
