@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "render": "node tools/render.ts",
-    "script": "vitest run tests/script.test.ts -u"
+    "script": "vitest run tests/script.test.ts -u",
+    "roadmap": "node tools/roadmap.ts"
   },
   "dependencies": {
     "@fontsource-variable/instrument-sans": "^5.3.1",
