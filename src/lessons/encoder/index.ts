@@ -43,7 +43,7 @@ export const encoderLesson: Lesson = {
   title: 'Encoder and decoder',
   summary: 'The other half of the transformer: an encoder with no mask, cross-attention, and the three families of models.',
   channels: {
-    map: 0, mine: 0, link: 0, nums: 0, pair: 0, grids: 0, row: 0, flip: 0, ereal: 0, mem: 0, two: 0, ask: 0, share: 0, mix: 0, next: 0,
+    map: 0, mine: 0, link: 0, nums: 0, pair: 0, grids: 0, row: 0, flip: 0, ereal: 0, endmark: 0, wordsOnly: 0, mem: 0, two: 0, ask: 0, share: 0, mix: 0, next: 0,
     lit: 0, real: 0, creal: 0, write: 0, bert: 0, masked: 0, fam: 0, pick: 0,
   },
   firstShot: view(MAP, 0),
@@ -58,7 +58,7 @@ export const encoderLesson: Lesson = {
       'The first new part is attention with no mask. In a decoder, on the left here, each word sees itself and earlier words, the staircase. An encoder is not predicting anything, so nothing has to be hidden. On the right every word looks at every word, a full square. Red can now use book, which comes after it. That is the only change: the queries, keys, values and softmax are the ones from lecture four.'),
     step(1, 'row', 'One row, two ways', 'enc.row', view(ROW, 6), [move('row', 1, 2, 2), move('row', 2, 8, 2), move('flip', 1, 23, 2.5)],
       'Check it on the word red, with vectors of two numbers that we chose, used directly as query, key and value. Its scores against the, red and book are 0, 1 and 1. Without a mask, softmax turns them into 0.20, 0.40 and 0.40: red takes as much from book as from itself. Now put the decoder mask back. Book is hidden, and the shares become 0.33, 0.67 and nothing.'),
-    step(2, 'ereal', 'On a real translator', 'enc.self', view(EREAL, -5), [move('ereal', 1, 3, 6, true)],
+    step(2, 'ereal', 'On a real translator', 'enc.self', view(EREAL, -5), [move('ereal', 1, 3, 6, true), move('endmark', 1, 16, 1.5), move('wordsOnly', 1, 22.5, 2)],
       'This is a real model, a small English to French translator close to the 2017 design. The square shows its encoder on one sentence, averaged over all its layers and heads. It is filled on both sides of the diagonal. The bright last column is the end mark, which draws a lot of attention. Count only the seven words, and 38 percent of the attention between them still goes to words that come later, which a decoder could never do.'),
     step(1, 'memory', 'Read once, keep the result', 'enc.memory', view(MEMORY, 6), [move('mem', 1, 3, 2), move('mem', 2, 11, 2)],
       'After its six blocks, the encoder leaves one vector for every source word, each of which has seen the whole sentence. From these vectors the decoder gets keys and values: what each source word offers, and what it passes on. In our toy they are two numbers each, chosen by hand, as are the queries that follow. They are computed once, however long the translation turns out to be.'),
@@ -143,6 +143,7 @@ export const encoderLesson: Lesson = {
     const gridNames = [tag('decoder: staircase', theme.s), tag('encoder: full square', theme.s)];
     const rowNames = [tag('scores for “red”', theme.mute), tag('shares, no mask', theme.s), tag('shares, decoder mask', theme.s)];
     const later = tag(`${fmt(laterShare(encoderMean(data), data.source.length - 2) * 100, 0)}% of the attention between words goes to later ones`, theme.ink, 0.95);
+    const endName = tag('end mark', theme.ink, 0.85);
     const memNames = [tag('key', theme.k), tag('value', theme.v), tag('one vector per word, after 6 blocks', theme.mute, 0.8)];
     const twoNames = [tag('1. masked: the French so far', theme.s, 0.95), tag('2. cross: the English', theme.s, 0.95)];
     const qkv = [tag('Q', theme.q), tag('K, V', theme.k), tag('Q, K, V', theme.ink)];
@@ -248,8 +249,12 @@ export const encoderLesson: Lesson = {
           words.put(w, x(0) - 2.4, y(i), 3.1, 0.9, hue.mute, smooth(show * 3), 0, 0.8);
           words.put(w, x(i), y(0) + 1.3, 0.96, 0.8, hue.mute, smooth(show * 3), 0, 0.8);
         });
-        m.forEach((row, i) => row.forEach((v, j) => values.put('', x(j), y(i), 0.94, 0.94, valueColor(hue.s, v, top * 0.6, c, false), smooth(show * 2 - (i + j) / (2 * n)))));
-        say(later, EREAL + 2, -5.8, smooth(show * 3 - 2));
+        // The end mark's column is pointed at; then everything that is not a word steps back, and the figure for the words comes in.
+        const mark = near(EREAL) ? smooth(ch.endmark) * (1 - smooth(ch.wordsOnly)) : 0, only = near(EREAL) ? smooth(ch.wordsOnly) : 0, words7 = data.source.length - 2;
+        m.forEach((row, i) => row.forEach((v, j) => values.put('', x(j), y(i), 0.94, 0.94, valueColor(hue.s, v, top * 0.6, c, false), smooth(show * 2.4 - (i + j) / (2 * n)), i >= words7 || j >= words7 ? only * 0.8 : 0)));
+        line(x(n - 1) + 1.6, y(0) + 1.3, x(n - 1) + 0.7, y(0) + 0.5, hue.ink, mark, 0.12);
+        say(endName, x(n - 1) + 1.8, y(0) + 1.5, mark, 'left');
+        say(later, EREAL + 2, -5.8, only);
       }
 
       // --- What the encoder leaves behind -----------------------------------------------------------------------------------
