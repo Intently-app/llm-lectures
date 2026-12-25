@@ -153,9 +153,9 @@ describe('the examples of the cheaper-attention lecture', () => {
   it('counts the work and the cache as said', () => {
     expect(Math.round(cheap.scoresFor(1000) / 1e5)).toBe(5);
     expect(cheap.scoresFor(cheap.LONG)).toBeGreaterThan(8e9);
-    expect(Math.round(cheap.scoresFor(128_000) / cheap.scoresFor(1000) / 1000)).toBe(16);
+    expect(Math.round(cheap.scoresFor(cheap.LONG) / cheap.scoresFor(1024) / 1000)).toBe(16);
     expect([32, 8, 1].map((n) => cheap.perToken(n, 128))).toEqual([8192, 2048, 256]);
-    expect([cheap.TOY_FULL, cheap.TOY_LATENT, cheap.LONG / cheap.SELECTED]).toEqual([16, 3, 64]);
+    expect([cheap.TOY_FULL, cheap.TOY_LATENT, cheap.LONG / cheap.SELECTED]).toEqual([16, 4, 64]);
   });
   it('gets the same score from the latent as from the key', () => {
     expect(two(cheap.latent)).toEqual([1.3, 1.1]);

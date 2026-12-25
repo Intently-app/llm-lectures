@@ -36,7 +36,7 @@ export const cheaperLesson: Lesson = {
     step(1, 'bills', 'Two bills to pay', 'far.bills', BILLS, [move('grow', 6, 2, 10, true)],
       'Attention has been the hero of this series. It is also the expensive part. There are two bills. One is work: every token is compared with every earlier token, so the scores grow with the square of the length. The other is memory: the keys and values of every token are kept, so the cache grows with the length. Today, three ideas that lower these bills.'),
     step(2, 'work', 'The work bill', 'far.bills', BILLS, [move('bill', 1, 3, 3)],
-      'Put numbers on the work. A text of one thousand tokens needs about half a million scores, in every head of every layer. A text of 128 thousand tokens needs more than eight billion. The text grew 128 times, and the work grew about sixteen thousand times. Long documents and long chats live here.'),
+      'Put numbers on the work. A text of 1,024 tokens needs about half a million scores, in every head of every layer. A text of 128 thousand tokens needs more than eight billion. The text grew 128 times, and the work grew about sixteen thousand times. Long documents and long chats live here.'),
     step(1, 'memory', 'The memory bill', 'far.cache', MEM, [move('mem', 3, 3, 9, true)],
       'Now the memory, from the last lecture. A token leaves one key and one value behind, for every layer and every key head. In Llama 3 8B, with a head of its own keys and values for all 32 query heads, 8,192 tokens would need 4 gigabytes. That is for one conversation.'),
     step(2, 'ideas', 'Three ideas', '', IDEAS, [move('ideas', 3, 3, 12, true)],
@@ -46,7 +46,7 @@ export const cheaperLesson: Lesson = {
     step(2, 'gqanum', 'What sharing saves', 'far.cache', GQA + 40, [move('nums', 3, 3, 9, true)],
       'In numbers, for one token in one layer of Llama 3 8B, with heads of 128 numbers. One key and value per query head, for all 32: 8,192 numbers. Shared by groups of four, 8 pairs: 2,048 numbers. One pair for all: 256. For 8,192 tokens that is 4 gigabytes, 1 gigabyte, and 128 megabytes. The questions are still 32 in every case.'),
     step(1, 'gqatrade', 'What sharing costs', '', TRADE, [move('curve', 1, 3, 4)],
-      'What do you give up? With one shared set, all heads must look for their answers among the same keys, and quality can drop. The GQA paper found that with groups, a model reaches quality close to full multi-head attention at nearly the speed of multi-query. That is why many open models use it.'),
+      'What do you give up? With one shared set, all heads must look for their answers among the same keys, and quality can drop. The GQA paper found that with groups, a model reaches quality close to full multi-head attention at nearly the speed of multi-query. Many open models use it.'),
     step(2, 'book', 'Compress: keep short notes', '', NOTES, [move('book', 1, 2, 2), move('note', 1, 11, 2)],
       'The second idea goes further. Think of a student who cannot keep every textbook on the desk. They write one short card for each chapter, and when a question comes, they rebuild what they need from the card. Multi-head latent attention, introduced with DeepSeek-V2, does this to every token: it keeps a short vector, called a latent, and not all the keys and values.'),
     step(1, 'squeeze', 'Squeeze each token into a latent', 'far.down', SQUEEZE, [move('down', 1, 3, 4)],
@@ -56,17 +56,17 @@ export const cheaperLesson: Lesson = {
     step(1, 'fold', 'The keys are never built', 'far.fold', FOLD, [move('fold', 1, 4, 2), move('fold', 2, 14, 2)],
       'Here is the neat part. Take the second head and the query 1, 2. Build its key, then take the dot product: 1. Or first fold the head’s matrix into the query, which gives minus 0.5 and 1.5, and take the dot product with the latent directly: also 1. It is the same sum in a different order. So during generation the model never has to rebuild the keys at all.'),
     step(2, 'position', 'Position is kept apart', 'far.fold', POS, [move('pos', 1, 3, 2), move('pos', 2, 13, 2)],
-      'One catch. Lecture three showed that RoPE turns each key by an angle that depends on its position. That turn sits between the matrix and the latent, and it blocks the shortcut. So MLA splits each key in two: a part that comes from the latent and carries content, and a small separate part that is rotated and carries position. Only this small part is cached next to the latent.'),
+      'One catch. Lecture three showed that RoPE turns each key by an angle that depends on its position. That turn sits between the query and the matrix, so the matrix can no longer be folded into the query once for all positions. So MLA splits each key in two: a part that comes from the latent and carries content, and a small separate part that is rotated and carries position. Only this small part is cached next to the latent.'),
     step(1, 'count', 'What compression saves', '', COUNT, [move('sizes', 1, 3, 3), move('sizes', 2, 14, 2)],
-      'Count the cache per token. In our toy, four heads need 16 numbers, and MLA keeps 3: the latent and one for position. In the DeepSeek-V2 paper, the latent and the position part together are four and a half times one head, for each layer. That is as much as grouped-query attention with only two and a quarter groups, and the paper reports better quality than full multi-head attention.'),
+      'Count the cache per token. In our toy, four heads need 16 numbers, and MLA keeps 4: the latent and two for position. In the DeepSeek-V2 paper, the latent and the position part together are four and a half times one head, for each layer. That is as much as grouped-query attention with only two and a quarter groups, and the paper reports better quality than full multi-head attention.'),
     step(2, 'skim', 'Skip: read only what matters', '', SKIM, [move('skim', 1, 4, 3)],
       'The third idea is about work. When you look something up in a long report, you do not read every page with full care. You skim the index, mark a few pages, and read only those closely. DeepSeek sparse attention, in DeepSeek-V3.2, works like this: a small, cheap scorer skims every earlier token, and the real attention reads only the best ones.'),
     step(1, 'indexer', 'The indexer skims', 'far.index', INDEX, [move('score', 5, 3, 9, true)],
-      'The scorer is called the lightning indexer. It has its own very small queries and keys, here just two numbers each. For every earlier token it takes a dot product, drops it to zero if it is negative, and adds up over a few indexer heads; our toy has one. Robot scores 2.2, stopped 1.3, it 0.8, and the two function words almost nothing.'),
-    step(2, 'topk', 'Attend to the best ones only', 'far.top', PICK, [move('pick', 1, 3, 2), move('out', 1, 17, 2)],
-      'Keep the best two: robot and stopped. Full attention runs on those alone, so robot now takes 0.83 and stopped 0.17. Compare the output with full attention: close, but not the same. The word it itself had 0.14 and was left out. That is the trade: anything the indexer misses is gone, however much attention would have given it.'),
+      'The scorer is called the lightning indexer. It has its own queries and keys; in our toy just two numbers each, numbers we chose by hand. For every earlier token it takes a dot product, drops it to zero if it is negative, and adds up over its heads; our toy has one. Robot scores 2.2, stopped 1.3, it 0.8, and the two function words almost nothing.'),
+    step(2, 'topk', 'Attend to the best ones only', 'far.top', PICK, [move('pick', 1, 3, 2), move('out', 1, 9, 2)],
+      'Keep the best two: robot and stopped. Full attention runs on those alone, so robot now takes 0.83 and stopped 0.17. Compare the output with full attention: it moves, the second number from 0.40 to 0.60. The word it itself had 0.14 and was left out. That is the trade: anything the indexer misses is gone, however much attention would have given it.'),
     step(1, 'atscale', 'At full length', 'far.work', SCALE, [move('long', 1, 3, 4)],
-      'With two of five tokens, little is saved. At full length it is different. DeepSeek trained the indexer on texts of 128 thousand tokens and kept 2,048 of them. The newest token then needs 2,048 full scores and not 131,072, which is 64 times fewer. The indexer still looks at everything, but with very small vectors. Note that this saves work, not memory: every token’s cache is still kept.'),
+      'With two of five tokens, little is saved. At full length it is different. DeepSeek trained the indexer on texts of 128 thousand tokens and kept 2,048 of them. The newest token then needs 2,048 full scores and not 131,072, which is 64 times fewer. The indexer still looks at everything, but with fewer heads and low-precision numbers, so far less computation. Note that this saves work, not memory: every token’s cache is still kept.'),
     step(2, 'table', 'Side by side', '', TABLE, [move('rows', 5, 3, 16, true)],
       'Side by side. Multi-head attention keeps everything and reads everything. Multi-query keeps one set, and may lose quality. Grouped-query keeps a few sets, a good middle. Latent attention keeps a short latent and rebuilds. Sparse attention keeps the cache but reads only a few tokens. They answer different bills, so they can be combined: DeepSeek’s sparse attention runs on top of its latent attention.'),
     step(1, 'end', 'Which bill are you paying?', '', IDEAS, [move('ideas', 0, 0, 0.1), move('ideas', 3, 1, 5, true)],
@@ -84,11 +84,11 @@ export const cheaperLesson: Lesson = {
       cells.put(i, p.set(x, y, 0), IDENTITY, w * on, 1.25 * on, 0.5 * on, color, dim, 0.8);
       cells.label(i, text, p, IDENTITY, 0.27, smooth(on * 2 - 1), 3.1, dark);
     };
-    const value = (cells: Cells, i: number, v: number, x: number, y: number, color: THREE.Color, on: number, max = 1, w = 2.4) => {
+    const value = (cells: Cells, i: number, v: number, x: number, y: number, color: THREE.Color, on: number, max = 1, w = 2.4, h = 1.5, size = 2.5) => {
       if (on < 0.002) { cells.hide(i); return; }
       const m = Math.min(1, Math.abs(v) / max);
-      cells.put(i, p.set(x, y, 0), IDENTITY, w * on, 1.5 * on, 0.8 * on, c.copy(color).multiplyScalar(0.3 + 0.7 * m), 0, 0.9);
-      cells.label(i, fmt(v), p, IDENTITY, 0.42, smooth(on * 2 - 1), 2.5, m > 0.55);
+      cells.put(i, p.set(x, y, 0), IDENTITY, w * on, h * on, 0.8 * on, c.copy(color).multiplyScalar(0.3 + 0.7 * m), 0, 0.9);
+      cells.label(i, fmt(v), p, IDENTITY, 0.42, smooth(on * 2 - 1), size, m > 0.55);
     };
     const solid = (cells: Cells, i: number, x: number, y: number, s: number, color: THREE.Color, on: number, dim = 0, sx = s, sz = s) => {
       if (on < 0.002) cells.hide(i); else cells.put(i, p.set(x, y, 0), IDENTITY, sx * on, s * on, sz * on, color, dim, 0.85);
@@ -100,8 +100,8 @@ export const cheaperLesson: Lesson = {
     // --- Bills ---
     const growBars = new Cells(root, 12, { plain: true }), sizes = [1, 2, 3, 4, 5, 6];
     const lenTags = sizes.map((s) => tag(`${s}×`, 0.75, theme.mute)), scoreName = tag('scores to compute: length²', 0.95, theme.s), cacheName = tag('cache to keep: length', 0.95, theme.k);
-    const billTags = [1000, LONG].map((L) => tag(`${count(L)} tokens: ${count(scoresFor(L))} scores per head`, 0.95));
-    const memStairs = new Cells(root, 3, { shape: drawer() }), memTags = ['1 token: 1 key + 1 value per layer and head', `${count(LLAMA3_8B.tokens)} tokens, 32 key heads`, `= ${cacheOf(32)}`].map((t, i) => tag(t, 1, i === 2 ? theme.bad : theme.ink));
+    const billTags = [1024, LONG].map((L) => tag(`${count(L)} tokens: ${count(scoresFor(L))} scores per head`, 0.95));
+    const memStairs = new Cells(root, 6, { shape: drawer() }), memTags = ['1 token: 1 key + 1 value per layer and head', `${count(LLAMA3_8B.tokens)} tokens, 32 key heads`, `= ${cacheOf(32)}`].map((t, i) => tag(t, 1, i === 2 ? theme.bad : theme.ink));
     // --- The three ideas ---
     const ideaIcons = [new Cells(root, 6, { shape: drawer() }), new Cells(root, 1, { shape: pellet() }), new Cells(root, 1, { shape: comb() })];
     const ideaTags = [['share', 'GQA', 'saves memory'], ['compress', 'MLA', 'saves memory'], ['skip', 'DSA', 'saves work']].map((t) => [tag(t[0], 1.4), tag(t[1], 1.1, theme.z), tag(t[2], 0.85, theme.mute)]);
@@ -117,7 +117,7 @@ export const cheaperLesson: Lesson = {
     // --- MLA ---
     const hCells = new Cells(root, 4, { text: true }), dCells = new Cells(root, 8, { text: true }), cCells = new Cells(root, 2, { text: true });
     const downNames = [tag('token vector h (4)', 0.9), tag('learned matrix 4 → 2', 0.9, theme.w), tag('latent c (2)', 0.9, theme.z)];
-    const lat = new Cells(root, 2, { text: true }), kCells = new Cells(root, 8, { text: true }), ups = new Cells(root, 4, { shape: pellet() }), upWires = new Cells(root, 4, { plain: true });
+    const lat = new Cells(root, 2, { text: true }), kCells = new Cells(root, 8, { text: true }), ups = new Cells(root, 16, { text: true }), upWires = new Cells(root, 4, { plain: true });
     const headNames = UP_K.map((_, i) => tag(`head ${i + 1}: its key`, 0.85, theme.k)), latName = tag('one latent', 0.9, theme.z);
     const foldCells = new Cells(root, 12, { text: true });
     const foldNames = [tag('build the key, then compare', 1, theme.k), tag('or fold the matrix into the query', 1, theme.q), tag(`query · key = ${fmt(scoreViaKey)}`, 1), tag(`folded query · latent = ${fmt(scoreViaLatent)}`, 1)];
@@ -140,16 +140,16 @@ export const cheaperLesson: Lesson = {
       const bl = near(BILLS);
       sizes.forEach((s, i) => {
         const on = bl * smooth(ch.grow - i), x = BILLS - 12 + i * 4.6, h1 = s * s * 0.24, h2 = s * 0.55;
-        solid(growBars, i * 2, x - 0.8, -5 + h1 / 2, h1, hue.s, on, 0, 1.4, 1.4);
-        solid(growBars, i * 2 + 1, x + 0.8, -5 + h2 / 2, h2, hue.k, on, 0, 1.4, 1.4);
-        at(lenTags[i], x, -5.8, on);
+        solid(growBars, i * 2, x - 0.8, -4.4 + h1 / 2, h1, hue.s, on, 0, 1.4, 1.4);
+        solid(growBars, i * 2 + 1, x + 0.8, -4.4 + h2 / 2, h2, hue.k, on, 0, 1.4, 1.4);
+        at(lenTags[i], x, -5.1, on);
       });
       growBars.commit();
       at(scoreName, BILLS - 9, 5.4, bl * smooth(ch.grow) * (1 - smooth(ch.bill)));
       at(cacheName, BILLS - 9, 4, bl * smooth(ch.grow) * (1 - smooth(ch.bill)));
       billTags.forEach((t, i) => at(t, BILLS - 5, 5.6 - i * 1.8, bl * smooth(ch.bill * 2 - i)));
       const mm = near(MEM);
-      [0, 1, 2].forEach((i) => solid(memStairs, i, MEM - 9 + i * 9, -0.6, [1.4, 3.4, 5.6][i], i % 2 ? hue.v : hue.k, mm * smooth(ch.mem - i)));
+      [1, 2.2, 3.4].forEach((s, i) => [hue.k, hue.v].forEach((col, h) => solid(memStairs, i * 2 + h, MEM - 9 + i * 9, -0.6 + (h ? -0.55 : 0.55) * s, s, col, mm * smooth(ch.mem - i))));
       memStairs.commit();
       [[MEM - 4, -5], [MEM + 4, 4.4], [MEM + 9, -5]].forEach(([x, y], i) => at(memTags[i], x, y, mm * smooth(ch.mem - i)));
 
@@ -184,7 +184,7 @@ export const cheaperLesson: Lesson = {
       numBars.commit();
       const tr = near(TRADE);
       // Heights only order the three as the paper describes them; the tag says so.
-      [[1, 0.35], [0.93, 0.9], [0.7, 1]].forEach(([q, s], i) => {
+      [[1, 0.35], [0.98, 0.9], [0.9, 1]].forEach(([q, s], i) => {
         const on = tr * smooth(ch.curve * 3 - i), x = TRADE + (i - 1) * 9;
         solid(tradeBars, i * 2, x - 1.2, -3 + q * 3.5, q * 7, hue.z, on, 0, 1.8, 1.8);
         solid(tradeBars, i * 2 + 1, x + 1.2, -3 + s * 3.5, s * 7, hue.s, on, 0, 1.8, 1.8);
@@ -215,8 +215,8 @@ export const cheaperLesson: Lesson = {
       at(latName, REBUILD - 9.6, 2, rb);
       keys.forEach((k, i) => {
         const y = 4.2 - i * 2.8, on = rb * smooth(ch.up - i);
-        solid(ups, i, REBUILD - 0.5, y, 1.8, hue.w, on);
-        line(upWires, i, REBUILD - 6.6, 0, REBUILD - 1.6, y, on);
+        UP_K[i].forEach((row, r) => row.forEach((v, j) => value(ups, i * 4 + r * 2 + j, v, REBUILD - 1.5 + j * 1.75, y + 0.6 - r * 1.2, hue.w, on, 1, 1.6, 1.1, 1.9)));
+        line(upWires, i, REBUILD - 6.6, 0, REBUILD - 2.5, y, on);
         k.forEach((v, j) => value(kCells, i * 2 + j, v, REBUILD + 4 + j * 2.7, y, hue.k, on, 1.75));
         at(headNames[i], REBUILD + 9, y, on, 'left');
       });
@@ -243,7 +243,7 @@ export const cheaperLesson: Lesson = {
       // --- Sizes ---
       const sz = near(COUNT), a1 = smooth(ch.sizes), a2 = smooth(ch.sizes - 1);
       for (let i = 0; i < TOY_FULL; i++) solid(sizeCells, i, COUNT - 11 + (i % 8) * 1.7, 3.2 - Math.floor(i / 8) * 1.7, 1.4, i % 4 < 2 ? hue.k : hue.v, sz * smooth(ch.sizes * 2 - i / TOY_FULL));
-      for (let i = 0; i < TOY_LATENT; i++) solid(sizeCells, TOY_FULL + i, COUNT + 6 + i * 1.7, 2.4, 1.4, i < 2 ? hue.z : c.set(theme.p), sz * a1);
+      for (let i = 0; i < TOY_LATENT; i++) solid(sizeCells, TOY_FULL + i, COUNT + 5.4 + i * 1.7, 2.4, 1.4, i < latent.length ? hue.z : c.set(theme.p), sz * a1);
       sizeCells.commit();
       at(sizeNames[0], COUNT - 5, -0.6, sz * a1); at(sizeNames[1], COUNT + 7.7, -0.6, sz * a1); at(sizeNames[2], COUNT, -4.4, sz * a2);
 
@@ -256,7 +256,7 @@ export const cheaperLesson: Lesson = {
       report.commit();
       solid(marker, 0, SKIM - 11 + smooth(ch.skim) * 22, 5.4, 2, hue.s, sk * smooth(ch.skim * 4), 0, 2, 1); marker.commit();
       at(skimName, SKIM, -5.6, sk * read);
-      const ind = near(INDEX), wx = (j: number) => INDEX - 9 + j * 4.5;
+      const ind = near(INDEX), wx = (j: number) => INDEX - 7 + j * 4.2;
       for (let j = 0; j < 5; j++) {
         block(inWords, j, tokens[j], wx(j), -3.6, 3.6, c.set(tokenHues[j]), ind, 0, j === 0 || j === 4);
         value(idx, j, indexScores[j], wx(j), -1.2, hue.s, ind * smooth(ch.score - j), 2.2);

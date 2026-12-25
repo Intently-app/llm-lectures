@@ -24,8 +24,8 @@ export const QUERY = [1, 2];
 export const scoreViaKey = QUERY.reduce((s, q, i) => s + q * keys[1][i], 0);
 export const folded = transpose(matmul(UP_K[1], transpose([QUERY])))[0];
 export const scoreViaLatent = folded.reduce((s, v, i) => s + v * latent[i], 0);
-/** The toy counts per token: 4 heads with a key and a value of 2 numbers, against a latent of 2 and a position key of 1. */
-export const TOY_FULL = perToken(4, 2), TOY_LATENT = latent.length + 1;
+/** The toy counts per token: 4 heads with a key and a value of 2 numbers, against a latent of 2 and a position key of 2 (RoPE turns pairs). */
+export const TOY_FULL = perToken(4, 2), TOY_LATENT = latent.length + 2;
 /** DeepSeek-V2, table 1: (d_c + d_h^R) with d_c = 4·d_h and d_h^R = d_h/2, in units of the head size. */
 export const MLA_IN_HEADS = 4 + 0.5;
 
