@@ -28,7 +28,7 @@ export const cheaperLesson: Lesson = {
   title: 'Cheaper attention',
   summary: 'GQA shares keys and values, MLA caches a small latent, DSA reads only the tokens that matter.',
   channels: {
-    grow: 0, bill: 0, mem: 0, ideas: 0, heads: 0, groups: 0, nums: 0, curve: 0, book: 0, note: 0, down: 0, up: 0, fold: 0, pos: 0, sizes: 0,
+    grow: 0, bill: 0, mem: 0, ideas: 0, heads: 0, groups: 0, nums: 0, curve: 0, book: 0, note: 0, down: 0, up: 0, fold: 0, whole: 0, pos: 0, sizes: 0,
     skim: 0, score: 0, pick: 0, out: 0, long: 0, rows: 0,
   },
   firstShot: view(BILLS, 0),
@@ -55,11 +55,11 @@ export const cheaperLesson: Lesson = {
       'When a head needs its key, it multiplies the latent by its own small matrix. Four heads, four matrices, four different keys, all from the same two numbers. Values are rebuilt the same way with other matrices. So the heads do not share one key, as in multi-query. They share the raw material, and each makes its own.'),
     step(1, 'fold', 'The keys are never built', 'far.fold', FOLD, [move('fold', 1, 4, 2), move('fold', 2, 14, 2)],
       'Here is the neat part. Take the second head and the query 1, 2. Build its key, then take the dot product: 1. Or first fold the head’s matrix into the query, which gives minus 0.5 and 1.5, and take the dot product with the latent directly: also 1. It is the same sum in a different order. So during generation the model never has to rebuild the keys at all.'),
-    step(2, 'position', 'Position is kept apart', 'far.fold', POS, [move('pos', 1, 3, 2), move('pos', 2, 13, 2)],
+    step(2, 'position', 'Position is kept apart', 'far.fold', POS, [move('whole', 1, 2, 2), move('pos', 1, 18, 2), move('pos', 2, 29, 2)],
       'One catch. Lecture three showed that RoPE turns each key by an angle that depends on its position. That turn sits between the query and the matrix, so the matrix can no longer be folded into the query once for all positions. So MLA splits each key in two: a part that comes from the latent and carries content, and a small separate part that is rotated and carries position. Only this small part is cached next to the latent.'),
     step(1, 'count', 'What compression saves', '', COUNT, [move('sizes', 1, 3, 3), move('sizes', 2, 14, 2)],
       'Count the cache per token. In our toy, four heads need 16 numbers, and MLA keeps 4: the latent and two for position. In the DeepSeek-V2 paper, the latent and the position part together are four and a half times one head, for each layer. That is as much as grouped-query attention with only two and a quarter groups, and the paper reports better quality than full multi-head attention.'),
-    step(2, 'skim', 'Skip: read only what matters', '', SKIM, [move('skim', 1, 4, 3)],
+    step(2, 'skim', 'Skip: read only what matters', '', SKIM, [move('skim', 1, 1, 6)],
       'The third idea is about work. When you look something up in a long report, you do not read every page with full care. You skim the index, mark a few pages, and read only those closely. DeepSeek sparse attention, in DeepSeek-V3.2, works like this: a small, cheap scorer skims every earlier token, and the real attention reads only the best ones.'),
     step(1, 'indexer', 'The indexer skims', 'far.index', INDEX, [move('score', 5, 3, 9, true)],
       'The scorer is called the lightning indexer. It has its own queries and keys; in our toy just two numbers each, numbers we chose by hand. For every earlier token it takes a dot product, drops it to zero if it is negative, and adds up over its heads; our toy has one. Robot scores 2.2, stopped 1.3, it 0.8, and the two function words almost nothing.'),
@@ -121,7 +121,7 @@ export const cheaperLesson: Lesson = {
     const headNames = UP_K.map((_, i) => tag(`head ${i + 1}: its key`, 0.85, theme.k)), latName = tag('one latent', 0.9, theme.z);
     const foldCells = new Cells(root, 12, { text: true });
     const foldNames = [tag('build the key, then compare', 1, theme.k), tag('or fold the matrix into the query', 1, theme.q), tag(`query · key = ${fmt(scoreViaKey)}`, 1), tag(`folded query · latent = ${fmt(scoreViaLatent)}`, 1)];
-    const posCells = new Cells(root, 4, { shape: drawer() }), posNames = [tag('content part: comes from the latent', 1, theme.z), tag('position part: rotated by RoPE', 1, theme.p), tag('cached per token: latent + small position key', 1.05)];
+    const posCells = new Cells(root, 5, { shape: drawer() }), wholeName = tag('one key, turned by its position', 1, theme.k), posNames = [tag('content part: comes from the latent', 1, theme.z), tag('position part: rotated by RoPE', 1, theme.p), tag('cached per token: latent + small position key', 1.05)];
     const sizeCells = new Cells(root, TOY_FULL + TOY_LATENT, { plain: true });
     const sizeNames = [tag(`4 heads: ${TOY_FULL} numbers`, 1), tag(`MLA: ${TOY_LATENT} numbers`, 1, theme.z), tag(`paper, per layer: ${MLA_IN_HEADS} × one head  =  grouped-query with ${MLA_IN_HEADS / 2} groups`, 0.95, theme.mute)];
     // --- DSA ---
@@ -237,6 +237,10 @@ export const cheaperLesson: Lesson = {
       const ps = near(POS), split = smooth(ch.pos), kept = smooth(ch.pos - 1);
       solid(posCells, 0, POS - 8, 0.6, 3.6, hue.z, ps * split, 0, 6); solid(posCells, 1, POS + 0.5, 0.6, 3.6, c.set(theme.p), ps * split, 0, 2.2);
       solid(posCells, 2, POS + 9, 0.6, 2.2, hue.z, ps * kept); solid(posCells, 3, POS + 11.6, 0.6, 2.2, c.set(theme.p), ps * kept, 0, 1);
+      // First the key in one piece, the thing RoPE turns.
+      const uncut = ps * smooth(ch.whole) * (1 - smooth(ch.pos * 2));
+      solid(posCells, 4, POS - 1, 0.6, 3.6, hue.k, uncut, 0, 9);
+      at(wholeName, POS - 1, 4, uncut);
       posCells.commit();
       at(posNames[0], POS - 8, 4, ps * split); at(posNames[1], POS + 2, -2.6, ps * split); at(posNames[2], POS + 1, -5.4, ps * kept);
 
