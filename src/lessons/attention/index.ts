@@ -104,7 +104,7 @@ export const attention: Lesson = {
     extra.agree,
     {
       id: 'angle', drift: -7, title: 'A score is an angle and two lengths', formula: 'attn.angle',
-      notes: 'Both are lists of three numbers, so we can draw them as arrows. The amber arrow is the query of it. The blue one is the key of robot. Their dot product is the length of one, times the length of the other, times the cosine of the angle between them. Here the angle is only 23 degrees, so the two nearly agree, and the score is high.',
+      notes: 'The query of it and the key of robot are lists of three numbers, so we can draw them as arrows. The amber arrow is the query of it. The blue one is the key of robot. Their dot product is the length of one, times the length of the other, times the cosine of the angle between them. Here the angle is only 23 degrees, so the two nearly agree, and the score is high.',
       shot: { x: GEO_X + 1.5, y: 1.2, z: 0, r: 30, az: -16, el: 18 }, shotDur: 3,
       moves: [{ ch: 'geo', to: 1, at: 2, dur: 2 }, { ch: 'keys', to: 1, at: 6, dur: 3, ease: 'linear' }],
     },
@@ -130,7 +130,7 @@ export const attention: Lesson = {
     {
       id: 'mask', drift: -7, title: 'Hide the future', formula: 'attn.mask',
       notes: 'One rule comes from the job itself. The model is trained to predict the next token, so a token may only look at itself and at earlier ones. Otherwise it could simply copy the answer. We write minus infinity into every place above the diagonal, before the softmax, so that the weights that remain still add up to 1.',
-      moves: [{ ch: 'mask', to: 1, at: 0.4, dur: 1.8, ease: 'linear' }],
+      moves: [{ ch: 'mask', to: 1, at: 14, dur: 2.4, ease: 'linear' }],
     },
     extra.inf,
     {
