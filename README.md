@@ -74,6 +74,12 @@ jerky.
 In an exported video, each step lasts at least as long as its notes take to say at 140 words a minute, so you only need
 to lay your voice over it. Lecture 1 is about 18 minutes long this way, and the others about 10.
 
+### Reading the script on a phone
+
+<https://intently-app.github.io/llm-lectures/> is a small teleprompter (`public/prompter.html`). Pick a lecture and tap
+to start; at 100% each step scrolls past in the same time as in the video. It reads the scripts from `main`. The page
+is served from the `gh-pages` branch: after changing it, copy it there as `index.html`.
+
 ### Parts of the model
 
 Each part has one shape, the same in every lecture, so viewers know it before you name it. `npm run dev` and
