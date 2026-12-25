@@ -19,7 +19,7 @@ export const lessons: Entry[] = [
   { n: 6, id: 'heads', title: 'Many heads, in the real GPT-2', load: async () => startOnMap((await import('./heads/index.ts')).heads, 'heads',
     'This is our map, and today we stay at the staircase. The front card is the first of twelve, one behind the other. Each is called a head. Let us take the pack apart with the real GPT-2.') },
   { n: 7, id: 'mlp', title: 'The MLP and the residual stream', load: async () => startOnMap((await import('./mlp/index.ts')).mlpLesson, 'mlp',
-    'We leave attention and move on to the second half of the block: the violet diamonds, one on each line. And we finally look at the lines themselves, which run through the whole model.') },
+    'We leave attention and move on to the second half of the block: the small violet networks, one on each line. And we finally look at the lines themselves, which run through the whole model.') },
   { n: 8, id: 'sampling', title: 'Choosing the next word', load: async () => startOnMap((await import('./sampling/index.ts')).samplingLesson, 'next',
     'We are at the far right, at the end of the model. All twelve blocks have done their work. What is left is one choice: which word comes next?') },
   { n: 9, id: 'cache', title: 'Why generation is fast: the KV cache', load: async () => startOnMap((await import('./cache/index.ts')).cacheLesson, 'cache',

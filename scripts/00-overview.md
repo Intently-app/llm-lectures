@@ -30,7 +30,7 @@ Before we open anything, follow the path once. Text comes in on the left and is 
 
 _1:39 to 2:03_
 
-Where are those 124 million numbers? Almost half sit in the violet diamonds, the MLPs. About three in ten are in the table that turns each token into a vector. Less than a quarter are in attention, the part everyone talks about. None of them was written by a person. All of them were learned from text.
+Where are those 124 million numbers? Almost half sit in the violet networks, the MLPs. About three in ten are in the table that turns each token into a vector. Less than a quarter are in attention, the part everyone talks about. None of them was written by a person. All of them were learned from text.
 
 ## 6. Lecture 2: text becomes numbers
 
@@ -54,7 +54,7 @@ One thing to notice before the blocks. The transformer looks at all words at onc
 
 _3:13 to 3:45_
 
-Now the transformer itself. It is built from blocks, and we have opened the first one. The lines run straight through it. Twice, a branch leaves them, does some work, and its result is added back at the rings. First branch: a small step called norm keeps the numbers in range, then queries, keys and values, the softmax funnels and the attention staircase. Second branch: norm again, and the MLP, one violet diamond for each token.
+Now the transformer itself. It is built from blocks, and we have opened the first one. The lines run straight through it. Twice, a branch leaves them, does some work, and its result is added back at the rings. First branch: a small step called norm keeps the numbers in range, then queries, keys and values, the softmax funnels and the attention staircase. Second branch: norm again, and the MLP, one violet network for each token.
 
 ## 10. Lecture 4: tokens look at each other
 
@@ -84,13 +84,13 @@ One staircase is not enough. Every block has a pack of twelve, called heads, and
 
 _5:53 to 6:19_
 
-The second half of the block is the MLP. Here no token sees another: one diamond per line. It widens the vector from 768 to 3,072 numbers, called neurons, and narrows it again. We open it: these are the first 40 neurons for each token, and only a few light up. Almost half of all parameters are in this part.
+The second half of the block is the MLP. Here no token sees another: one small network per line. It widens the vector from 768 to 3,072 numbers, called neurons, and narrows it again. We open it: these are the first 40 neurons for each token, and only a few light up. Almost half of all parameters are in this part.
 
 ## 15. The same block, twelve times
 
 _6:19 to 6:38_
 
-Behind the open block stand eleven more: the same staircase, the same diamonds, but different learned numbers. Each one adds a little to the vectors that pass through. The lines themselves are called the residual stream, and they are also part of lecture 7.
+Behind the open block stand eleven more: the same staircase, the same networks, but different learned numbers. Each one adds a little to the vectors that pass through. The lines themselves are called the residual stream, and they are also part of lecture 7.
 
 ## 16. How the numbers were found
 
@@ -106,19 +106,19 @@ A chat assistant is this same kind of machine, much larger, with a second round 
 
 ## 18. Lecture 8: choose the next word
 
-_7:28 to 7:56_
+_7:28 to 7:57_
 
 At the end we meet two shapes again. The last vector is compared with every row of the violet table, and the softmax funnel turns the 50,257 scores into shares. These are the real top six: ladder, stairs, wooden, building. Notice how close they are. The model does not know the answer, it has a spread of answers, and choosing one is a topic of its own.
 
 ## 19. Lecture 9: again, but faster
 
-_7:56 to 8:30_
+_7:57 to 8:31_
 
 The chosen word goes to the end of the text, and the machine starts again. One word, one run. Doing all the work again each time would be very slow. So below each attention stands a rack, the KV cache: every token leaves its key and its value in a drawer, blue and pink, and they are never computed again. It is why a chat model can answer you quickly, and one reason why it needs so much memory.
 
 ## 20. What the colours mean
 
-_8:30 to 8:59_
+_8:31 to 8:59_
 
 Colours mean the same thing in every lecture. Amber is a query, a question. Blue is a key and pink is a value, the offer and the content. Mint is attention, how much one word looks at another. Cyan is position, violet is a learned weight, and lime is a result. When a colour appears in a formula, it is the same thing as the block.
 
@@ -126,7 +126,7 @@ Colours mean the same thing in every lecture. Amber is a query, a question. Blue
 
 _8:59 to 9:24_
 
-Shapes mean the same too. The stepped card is attention: each word can see itself and the words before it. The funnel is softmax, many scores in, shares out. The violet diamond is the MLP, wide in the middle. The drawers are the cache, where keys and values are kept. You will meet each of them up close.
+Shapes mean the same too. The stepped card is attention: each word can see itself and the words before it. The funnel is softmax, many scores in, shares out. The violet network is the MLP, wide in the middle. The drawers are the cache, where keys and values are kept. You will meet each of them up close.
 
 ## 22. What you will be able to do
 
@@ -138,4 +138,4 @@ By the end you should be able to follow one word through the whole model, work o
 
 _9:53 to 10:24_
 
-This is our map. Eight parts, a lecture for each, after one on what came before the transformer, and before a last one on making attention cheaper. Remember the shapes: the staircase, the funnel, the diamond, the rack. They look the same in every lecture, and each of those eight starts on this map, so you always know where you are. Let us start with what came before.
+This is our map. Eight parts, a lecture for each, after one on what came before the transformer, and before a last one on making attention cheaper. Remember the shapes: the staircase, the funnel, the network, the rack. They look the same in every lecture, and each of those eight starts on this map, so you always know where you are. Let us start with what came before.

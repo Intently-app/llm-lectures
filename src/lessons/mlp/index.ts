@@ -8,7 +8,8 @@ import { Cells, IDENTITY, valueColor, valueLift } from '../../objects/Cells.ts';
 import { AttentionNet } from '../../parts/AttentionNet.ts';
 import { Icons, type IconKind } from '../../parts/Icons.ts';
 import type { MachineData } from '../../parts/Machine.ts';
-import { narrow, staircase, widen } from '../../parts/shapes.ts';
+import { disc, net as network, staircase } from '../../parts/shapes.ts';
+import { act as toyAct, out as toyOut, pre as toyPre, READ, WRITE, X as toyX } from '../../math/mlpToy.ts';
 import { loadData } from '../data.ts';
 
 /** Written by tools/export_series.py from the real model, for the last token of the sentence ("old"). */
@@ -20,7 +21,7 @@ interface MlpData {
 }
 
 // Each part of the lecture has its own place in the scene.
-const GROW_X = 490, NORM_X = 570, TOP_X = 650, LANES_X = 85, MLP_X = 170, GELU_X = 250, LENS_X = 330, PARAM_X = 410;
+const GROW_X = 490, NORM_X = 570, TOP_X = 650, LANES_X = 85, MLP_X = 170, TOY_X = 730, GELU_X = 250, LENS_X = 330, PARAM_X = 410;
 const LAYERS = 12, STEP = 2.4;
 const LANES = ['The', 'small', 'robot', 'climbed', 'the', 'old'];
 const CURVE = { sx: 3.1, sy: 2.6, from: -4.6, to: 3.1 };
@@ -29,12 +30,12 @@ export const mlpLesson: Lesson = {
   id: 'mlp',
   title: 'The MLP and the residual stream',
   summary: 'One vector that every block adds to, what the MLP does to it, and how the answer forms layer by layer.',
-  channels: { grow: 0, ln: 0, lnOut: 0, lnZoom: 0, skip: 0, relu: 0, top: 0, towerView: 0, per: 0, beam: 0, blocks: 0, flow: 0, sizes: 0, lanes: 0, mix: 0, think: 0, inp: 0, wide: 0, act: 0, out: 0, curve: 0, hist: 0, probe: -4.4, ball: 0, lens: 0, params: 0 },
+  channels: { toy: 0, toyIn: 0, toyOne: 0, toyAll: 0, toyGate: 0, toyWrite: 0, toySum: 0, reads: 0, writes: 0, grow: 0, ln: 0, lnOut: 0, lnZoom: 0, skip: 0, relu: 0, top: 0, towerView: 0, per: 0, beam: 0, blocks: 0, flow: 0, sizes: 0, lanes: 0, mix: 0, think: 0, inp: 0, wide: 0, act: 0, out: 0, curve: 0, hist: 0, probe: -4.4, ball: 0, lens: 0, params: 0 },
   firstShot: { x: -2, y: 0, z: 0, r: 46, az: -16, el: 10 },
   steps: [
     {
       id: 'stream', title: 'One vector runs through the whole model', formula: 'mlp.block', drift: 5,
-      notes: 'We have seen attention from the inside. Now we step back and follow one token through the whole model. Its vector travels along this line, through 12 blocks. Each block has two parts: attention, the staircase above, and the MLP, the diamond below.',
+      notes: 'We have seen attention from the inside. Now we step back and follow one token through the whole model. Its vector travels along this line, through 12 blocks. Each block has two parts: attention, the staircase above, and the MLP, the small network below.',
       shot: { x: -1.8, y: 0, z: 0, r: 50, az: -16, el: 10 }, shotDur: 2,
       moves: [{ ch: 'beam', to: 1, at: 0.2, dur: 1.4 }, { ch: 'blocks', to: 1, at: 1.2, dur: 6, ease: 'linear' }, { ch: 'flow', to: 1, at: 8, dur: 9, ease: 'linear' }],
     },
@@ -87,16 +88,52 @@ export const mlpLesson: Lesson = {
       moves: [{ ch: 'lnZoom', to: 1, at: 2, dur: 4 }],
     },
     {
-      id: 'expand', title: 'Inside: 768 numbers become 3,072', formula: 'mlp.full', drift: -5,
-      notes: 'Here is that normalised vector entering the MLP, for the token old. Each small square is one real number. The first matrix turns 768 numbers into four times as many, 3,072. Each of the new numbers is a dot product between the vector and one learned row: it asks how well the vector matches one pattern. Bright means a good match.',
+      id: 'toynet', title: 'A tiny MLP first', formula: 'mlp.full', drift: -4,
+      notes: 'Before the real one, here is an MLP small enough to do by hand. Three numbers come in on the left. In the middle are six neurons. Three numbers go out on the right. Every line is one learned weight. The numbers in this small one are ones we chose.',
+      shot: { x: TOY_X - 1.2, y: 0, z: 0, r: 37, az: -8, el: 6 }, shotDur: 2.8,
+      moves: [{ ch: 'ln', to: 0, at: 0, dur: 0.6 }, { ch: 'lnOut', to: 0, at: 0, dur: 0.6 }, { ch: 'lnZoom', to: 0, at: 0, dur: 0.6 }, { ch: 'toy', to: 1, at: 1.5, dur: 6, ease: 'linear' }, { ch: 'toyIn', to: 1, at: 8, dur: 2 }],
+    },
+    {
+      id: 'toyread', title: 'One neuron reads', formula: 'mlp.read', drift: 4,
+      notes: 'Take the top neuron. It has one weight for each input: 1, 0 and one half. It multiplies each input by its weight and adds them up. 1 times 1 is 1. Minus 1 times 0 is nothing. 2 times one half is 1. Together that is 2. It is a dot product, the same as in attention: how well does the input match what this neuron looks for?',
+      shot: { x: TOY_X - 1.2, y: 0, z: 0, r: 37, az: -5, el: 6 }, shotDur: 2,
+      moves: [{ ch: 'toyOne', to: 1, at: 1, dur: 14, ease: 'linear' }],
+    },
+    {
+      id: 'toyall', title: 'Every neuron reads at once', formula: 'mlp.read', drift: -4,
+      notes: 'All six neurons do the same, each with its own three weights, so each gets its own number. Two of them come out positive. Four come out negative: the input does not match what they look for. All these rows of weights together form the first matrix.',
+      shot: { x: TOY_X - 1.2, y: 0, z: 0, r: 37, az: -8, el: 6 }, shotDur: 2,
+      moves: [{ ch: 'toyOne', to: 0, at: 0, dur: 0.8 }, { ch: 'toyAll', to: 1, at: 2, dur: 10, ease: 'linear' }],
+    },
+    {
+      id: 'toygate', title: 'The gate: on or off', formula: 'mlp.gate', drift: 4,
+      notes: 'Then each number passes through a gate called GELU, which we look at closely in a moment. Positive numbers pass almost unchanged: 2 becomes 1.95. Negative numbers are squashed to nearly zero. So two neurons are now on, and four are off.',
+      shot: { x: TOY_X - 1.2, y: 0, z: 0, r: 37, az: -5, el: 6 }, shotDur: 2,
+      moves: [{ ch: 'toyGate', to: 1, at: 3, dur: 7, ease: 'linear' }],
+    },
+    {
+      id: 'toywrite', title: 'A neuron that is on writes', formula: 'mlp.write', drift: -4,
+      notes: 'Each neuron has a second set of weights, this time one for each output. It is what the neuron wants to say. The top neuron writes one half, 1 and 0, multiplied by how active it is, 1.95. So it sends about 0.98, 1.95 and nothing to the three outputs.',
+      shot: { x: TOY_X - 1.2, y: 0, z: 0, r: 37, az: -8, el: 6 }, shotDur: 2,
+      moves: [{ ch: 'toyWrite', to: 1, at: 3, dur: 10, ease: 'linear' }],
+    },
+    {
+      id: 'toysum', title: 'Add up what they write', formula: 'mlp.write', drift: 4,
+      notes: 'Do this for every neuron and add everything up. The two that are on give nearly all of the result; the four that are off add almost nothing. These three numbers are the output of the MLP, and they are added back into the stream. That is the whole machine: read, gate, write.',
+      shot: { x: TOY_X - 1.2, y: 0, z: 0, r: 37, az: -5, el: 6 }, shotDur: 2,
+      moves: [{ ch: 'toyWrite', to: 0, at: 0, dur: 0.8 }, { ch: 'toySum', to: 1, at: 2, dur: 9, ease: 'linear' }],
+    },
+    {
+      id: 'expand', title: 'The real one: 768 numbers become 3,072', formula: 'mlp.full', drift: -5,
+      notes: 'Now the same thing in GPT-2, for the token old. Each small square is one real number: 768 on the left instead of three, and 3,072 neurons instead of six. Each neuron does what we just did. It reads all 768 numbers through its own weights, and the lines show one neuron doing that. Bright means a good match.',
       shot: { x: MLP_X - 1, y: 0, z: 0, r: 47, az: -16, el: 8 }, shotDur: 2.8,
-      moves: [{ ch: 'ln', to: 0, at: 0, dur: 0.6 }, { ch: 'lnOut', to: 0, at: 0, dur: 0.6 }, { ch: 'lnZoom', to: 0, at: 0, dur: 0.6 }, { ch: 'inp', to: 1, at: 2, dur: 3, ease: 'linear' }, { ch: 'wide', to: 1, at: 7, dur: 12, ease: 'linear' }],
+      moves: [{ ch: 'toy', to: 0, at: 0, dur: 0.6 }, { ch: 'toyIn', to: 0, at: 0, dur: 0.6 }, { ch: 'toyAll', to: 0, at: 0, dur: 0.6 }, { ch: 'toyGate', to: 0, at: 0, dur: 0.6 }, { ch: 'toySum', to: 0, at: 0, dur: 0.6 }, { ch: 'inp', to: 1, at: 2, dur: 3, ease: 'linear' }, { ch: 'wide', to: 1, at: 6, dur: 8, ease: 'linear' }, { ch: 'reads', to: 1, at: 14, dur: 3 }],
     },
     {
       id: 'linear', title: 'Two matrices alone would be one', formula: 'mlp.linear', drift: 5,
       notes: 'Then a second matrix brings it back to 768. But two matrices in a row are only one matrix. If nothing happened in between, all 3,072 numbers in the middle would be pointless, because the two could be multiplied together in advance. Something that is not linear must stand between them.',
       shot: { x: MLP_X, y: 0, z: 0, r: 44, az: -6, el: 12 }, shotDur: 8,
-      moves: [{ ch: 'out', to: 1, at: 2, dur: 3, ease: 'linear' }, { ch: 'skip', to: 1, at: 9, dur: 3 }],
+      moves: [{ ch: 'reads', to: 0, at: 0, dur: 0.6 }, { ch: 'out', to: 1, at: 2, dur: 3, ease: 'linear' }, { ch: 'skip', to: 1, at: 9, dur: 3 }],
     },
     {
       id: 'gelu', title: 'GELU: a soft gate', formula: 'mlp.gelu', drift: -5,
@@ -130,9 +167,9 @@ export const mlpLesson: Lesson = {
     },
     {
       id: 'write', title: 'Each neuron writes a vector', formula: 'mlp.full', drift: 5,
-      notes: 'The second matrix holds one more vector for every neuron: what that neuron wants to add to the stream. Each one is multiplied by how active its neuron is, and they are all summed, with a bias. That sum, 768 numbers, is the output of the MLP, and it is what gets added back at the ring.',
+      notes: 'The second matrix holds one more vector for every neuron: what that neuron wants to add to the stream. Each one is multiplied by how active its neuron is, and they are all summed, with a bias; the lines show the most active neurons writing. That sum, 768 numbers, is the output of the MLP, and it is what gets added back at the ring.',
       shot: { x: MLP_X - 1, y: 0, z: 0, r: 47, az: -16, el: 8 }, shotDur: 2.8,
-      moves: [{ ch: 'top', to: 0, at: 0, dur: 0.6 }, { ch: 'inp', to: 1, at: 0.6, dur: 0.1 }, { ch: 'wide', to: 1, at: 0.6, dur: 0.1 }, { ch: 'act', to: 1, at: 0.6, dur: 0.1 }, { ch: 'out', to: 1, at: 6, dur: 10, ease: 'linear' }],
+      moves: [{ ch: 'top', to: 0, at: 0, dur: 0.6 }, { ch: 'inp', to: 1, at: 0.6, dur: 0.1 }, { ch: 'wide', to: 1, at: 0.6, dur: 0.1 }, { ch: 'act', to: 1, at: 0.6, dur: 0.1 }, { ch: 'writes', to: 1, at: 5, dur: 3 }, { ch: 'out', to: 1, at: 6, dur: 10, ease: 'linear' }],
     },
     {
       id: 'memory', title: 'One way to read it: a memory', formula: 'mlp.full', drift: -5,
@@ -144,7 +181,7 @@ export const mlpLesson: Lesson = {
       id: 'lens', title: 'Watch the answer form', formula: 'mlp.lens', drift: 5,
       notes: 'Now the question of what all this adds up to. The sentence is: the small robot climbed the old tower, the small robot climbed the old. After each block we read the stream as if it were the last one, and ask for the most likely next token. This trick is called the logit lens. Its early readings are rough.',
       shot: { x: LENS_X - 0.8, y: 1.7, z: 0, r: 47, az: -13, el: 9 }, shotDur: 2.8,
-      moves: [{ ch: 'inp', to: 0, at: 0, dur: 0.6 }, { ch: 'wide', to: 0, at: 0, dur: 0.6 }, { ch: 'act', to: 0, at: 0, dur: 0.6 }, { ch: 'out', to: 0, at: 0, dur: 0.6 }, { ch: 'skip', to: 0, at: 0, dur: 0.6 }, { ch: 'lens', to: 1, at: 3, dur: 16, ease: 'linear' }],
+      moves: [{ ch: 'writes', to: 0, at: 0, dur: 0.6 }, { ch: 'inp', to: 0, at: 0, dur: 0.6 }, { ch: 'wide', to: 0, at: 0, dur: 0.6 }, { ch: 'act', to: 0, at: 0, dur: 0.6 }, { ch: 'out', to: 0, at: 0, dur: 0.6 }, { ch: 'skip', to: 0, at: 0, dur: 0.6 }, { ch: 'lens', to: 1, at: 3, dur: 16, ease: 'linear' }],
     },
     {
       id: 'early', title: 'First it repeats, then it finishes', formula: 'mlp.lens', drift: -5,
@@ -196,7 +233,7 @@ export const mlpLesson: Lesson = {
 
     // --- Token lanes ---------------------------------------------------------------------------------------
     const L = LANES.length, lanes = new Cells(root, L, { plain: true }), net = new AttentionNet(root, 1, L);
-    const pulses = new Cells(root, L), wides = new Cells(root, L, { shape: widen() }), narrows = new Cells(root, L, { shape: narrow() }), card = new Cells(root, 1, { shape: staircase(L) });
+    const pulses = new Cells(root, L), mlps = new Cells(root, L, { shape: network(3.4 / 1.2) }), card = new Cells(root, 1, { shape: staircase(L) });
     const laneHues = LANES.map((_, i) => new THREE.Color(tokenHues[i % tokenHues.length])), weights = model.attention[model.layer][model.head];
     const laneNames = LANES.map((t, i) => new Tag(root, [{ text: t, color: tokenHues[i % tokenHues.length] }], 0.8));
     const laneParts = [new Tag(root, [{ text: 'attention', color: theme.s }], 0.95), new Tag(root, [{ text: 'MLP', color: theme.w }], 0.95)];
@@ -210,11 +247,24 @@ export const mlpLesson: Lesson = {
     root.add(grids);
     const input = new Cells(grids, 768, { plain: true }), hidden = new Cells(grids, 3072, { plain: true }), output = new Cells(grids, 768, { plain: true });
     const frame = new Cells(root, 4, { plain: true });
+    const readLines = new Cells(root, 24, { plain: true }), writeLines = new Cells(root, 24, { plain: true });
     const top = (v: number[]) => v.map(Math.abs).sort((x, y) => x - y)[Math.floor(v.length * 0.98)];
     const inMax = top(data.input), outMax = top(data.output), post = data.pre.map(gelu), preMax = 2;
     const sizes = [['768', 'x'], ['3,072', 'w'], ['768', 'z']].map(([t, h]) => new Tag(root, [{ text: t, color: theme[h as 'x' | 'w' | 'z'], font: fonts.mono }], 1));
     const active = post.filter((v) => v > 0).length / post.length;
+    const byStrength = post.map((v, i) => [v, i]).sort((x, y) => y[0] - x[0]).map(([, i]) => i);
+    const tile = (i: number) => [((i % big.cols) - (big.cols - 1) / 2) * S, ((big.rows - 1) / 2 - Math.floor(i / big.cols)) * S];
     const activeTag = new Tag(root, [{ text: `${fmt(active * 100, 0)}% above zero`, color: theme.w }], 0.95);
+
+    // --- The tiny MLP, by hand -------------------------------------------------------------------------------------
+    const inY = (i: number) => (1 - i) * 3.4, nY = (n: number) => (2.5 - n) * 1.85, IN = -9.5, OUT = 9.5;
+    const nodes = new Cells(root, 3 + 6 + 3, { shape: disc(), text: true }), edges = new Cells(root, 36, { plain: true });
+    const num = (text: string, color: string, h = 0.8) => new Tag(root, [{ text, color, font: fonts.mono }], h);
+    const shown = (v: number) => (Math.abs(v) < 0.005 ? '0.00' : fmt(v));
+    const weightTags = [0, 1, 2].map((i) => num(`×${READ[0][i]}`, theme.w)), writeTags = [0, 1, 2].map((j) => num(`×${WRITE[0][j]}`, theme.w));
+    const readSum = num(`${toyX.map((v, i) => `${v}×${READ[0][i]}`.replace(/-(\d(\.\d)?)/g, '(−$1)')).join(' + ')} = ${toyPre[0]}`, theme.ink, 0.9);
+    const sendTags = [0, 1, 2].map((j) => num(`+${shown(toyAct[0] * WRITE[0][j])}`, theme.z));
+    const toyNames = [quiet('in: 3 numbers', 0.75), quiet('6 neurons', 0.75), quiet('out: 3 numbers', 0.75)];
 
     // --- GELU ------------------------------------------------------------------------------------------------------
     class Gelu extends THREE.Curve<THREE.Vector3> {
@@ -315,18 +365,17 @@ export const mlpLesson: Lesson = {
       net.commit();
       for (let i = 0; i < L; i++) {
         const y = laneY(i), tone = c.set(tokenHues[i % tokenHues.length]).clone();
-        if (lane < 0.002) { lanes.hide(i); wides.hide(i); narrows.hide(i); pulses.hide(i); } else {
+        if (lane < 0.002) { lanes.hide(i); mlps.hide(i); pulses.hide(i); } else {
           lanes.put(i, p.set(LANES_X - W / 2 + (W * lane) / 2, y, 0), IDENTITY, W * lane, 0.16, 0.16, tone, 0.3, 0.8);
           const run = clamp01((ch.think * 1.5) - 0.2), x = lerp(-W / 2, ATT - HALF - 0.5, smooth(ch.mix * 5));
           const at = ch.think > 0 ? lerp(ATT + HALF + 0.5, W / 2 - 0.6, smooth(run)) : lerp(x, ATT + HALF + 0.5, smooth(ch.mix * 4 - 3));
           pulses.put(i, p.set(LANES_X + at, y, 0), IDENTITY, 0.6, 0.6, 0.6, tone, 0, 1.15);
           const busy = Math.max(0, 1 - Math.abs(at - MLP) / 2.2);
-          wides.put(i, p.set(LANES_X + MLP - 0.85, y, 0), IDENTITY, 1.7 * lane, 1.2 * lane, 1.2 * lane, hue.w, 0, 0.75 + 0.55 * busy);
-          narrows.put(i, p.set(LANES_X + MLP + 0.85, y, 0), IDENTITY, 1.7 * lane, 1.2 * lane, 1.2 * lane, hue.w, 0, 0.75 + 0.55 * busy);
+          mlps.put(i, p.set(LANES_X + MLP, y, 0), IDENTITY, 3.4 * lane, 1.2 * lane, 1.2 * lane, hue.w, 0, 0.75 + 0.55 * busy);
         }
         laneNames[i].place(p.set(LANES_X - W / 2 - 0.6, y, 0), lane, camera, 'right');
       }
-      lanes.commit(); wides.commit(); narrows.commit(); pulses.commit();
+      lanes.commit(); mlps.commit(); pulses.commit();
       laneParts.forEach((t, m) => t.place(p.set(LANES_X + (m ? MLP : ATT), 5.35, 0), lane, camera));
 
       // --- Inside one MLP --------------------------------------------------------------------------------
@@ -344,11 +393,59 @@ export const mlpLesson: Lesson = {
         else frame.line(s, a.set(MLP_X + IN_X + x0 + 0.1, up * y0, 0).clone(), b.set(MLP_X - x1 - 0.1, up * y1, 0).clone(), 0.06, hue.mute, g, 0.3);
       }
       frame.commit();
+      // One neuron reads all of the input; later the strongest few write into the output.
+      const reading1 = inside ? ch.reads * (1 - ch.skip) : 0, writing = inside ? ch.writes : 0;
+      const [hx, hy] = tile(byStrength[0]);
+      for (let n = 0; n < 24; n++) {
+        const col = n % 4, row = Math.floor(n / 4), ix = IN_X + (col - 1.5) * 1.5, iy = (2.5 - row) * 1.3;
+        readLines.line(n, a.set(MLP_X + ix, iy, 0.3), b.set(MLP_X + hx, hy, 1.4), 0.035, hue.ink, smooth(reading1 * 2 - n / 24), 0.25);
+        const from = tile(byStrength[n % 6]), ox = OUT_X + (col - 1.5) * 1.5;
+        writeLines.line(n, a.set(MLP_X + from[0], from[1], 1.6), b.set(MLP_X + ox, iy, 0.3), 0.035, hue.z, smooth(writing * 2 - n / 24), 0.15);
+      }
+      readLines.commit(); writeLines.commit();
       sizes[0].place(p.set(MLP_X + IN_X, -4.8, 0), inside ? smooth(ch.inp * 3) : 0, camera);
       sizes[1].place(p.set(MLP_X, -6.7, 0), inside ? smooth(ch.wide * 3) * (1 - smooth(ch.act * 3)) * (1 - ch.skip) : 0, camera);
       oneMatrix.place(p.set(MLP_X, 0, 1), inside ? ch.skip : 0, camera);
       activeTag.place(p.set(MLP_X, -6.7, 0), inside ? smooth(ch.act * 3 - 2) : 0, camera);
       sizes[2].place(p.set(MLP_X + OUT_X, -4.8, 0), inside ? smooth(ch.out * 3) : 0, camera);
+
+      // --- The tiny MLP ------------------------------------------------------------------------------------
+      const atToy = looking(TOY_X), one = atToy ? ch.toyOne : 0, send = atToy ? ch.toyWrite : 0, sum = atToy ? ch.toySum : 0;
+      const focus = Math.max(smooth(one * 8), smooth(send * 8)); // everything else steps back while one neuron is followed
+      const node = (i: number, x: number, y: number, show: number, value: number | null, color: THREE.Color, max: number, dim: number) => {
+        if (show < 0.004) { nodes.hide(i); return; }
+        const d = 1.6 * show;
+        nodes.put(i, p.set(TOY_X + x, y, 0), IDENTITY, d, d, 0.6, value === null ? c.copy(color).multiplyScalar(0.35) : valueColor(color, value, max, c), dim);
+        nodes.label(i, value === null ? '' : shown(value), q.set(TOY_X + x, y, 0), IDENTITY, 0.31, show * (1 - dim), 1.35, value !== null && value / max > 0.6);
+      };
+      for (let i = 0; i < 3; i++) node(i, IN, inY(i), atToy ? stagger(ch.toy, i, 3, 0.5) : 0, ch.toyIn > 0.5 ? toyX[i] : null, hue.x, 2, 0);
+      for (let n = 0; n < 6; n++) {
+        // The number on a neuron turns into its activation: the disc closes up, and the new value is swapped in half way.
+        const gate = stagger(ch.toyGate, n, 6, 0.6), turned = gate > 0.5, flat = Math.abs(Math.cos(Math.PI * gate));
+        const known = atToy && (stagger(ch.toyAll, n, 6, 0.6) > 0.5 || (n === 0 && (one > 0.85 || ch.toyAll > 0))), show = atToy ? stagger(ch.toy, n, 6, 0.5) : 0;
+        node(3 + n, 0, nY(n), show * (gate > 0 && gate < 1 ? Math.max(0.08, flat) : 1), known ? (turned ? toyAct[n] : toyPre[n]) : null, hue.w, turned ? 2 : 4, n ? focus * 0.75 : 0);
+      }
+      for (let j = 0; j < 3; j++) {
+        const g = stagger(sum, j, 3, 0.4);
+        node(9 + j, OUT, inY(j), atToy ? stagger(ch.toy, j, 3, 0.5) : 0, g > 0.5 ? toyOut[j] : null, hue.z, 3, 0);
+      }
+      nodes.commit();
+      for (let n = 0; n < 6; n++) for (let k = 0; k < 3; k++) {
+        const e = n * 3 + k, g = atToy ? smooth(ch.toy * 2 - 0.6 - e / 40) : 0, mine = n === 0;
+        const reading2 = mine ? smooth(one * 8) * (1 - smooth(send * 8)) : 0, writing2 = mine ? smooth(send * 8) : 0;
+        edges.line(e, a.set(TOY_X + IN + 0.85, inY(k), -0.1), b.set(TOY_X - 0.85, nY(n), -0.1), 0.05 + 0.08 * reading2, hue.w, g, lerp(0.35 + focus * 0.45, 0, reading2), 0.6 + Math.abs(READ[n][k]) * 0.3);
+        edges.line(18 + e, a.set(TOY_X + 0.85, nY(n), -0.1), b.set(TOY_X + OUT - 0.85, inY(k), -0.1), 0.05 + 0.08 * writing2, hue.w, g, lerp(0.35 + focus * 0.45, 0, writing2), sum > 0 ? 0.4 + Math.abs(toyAct[n]) * 0.6 : 0.6 + Math.abs(WRITE[n][k]) * 0.3);
+      }
+      edges.commit();
+      const oneOn = smooth(one * 8) * (1 - smooth(send * 8)), top0 = nY(0);
+      for (let i = 0; i < 3; i++) weightTags[i].place(p.set(TOY_X + IN * 0.74, lerp(inY(i), top0, 0.26) + 0.5, 0.3), atToy ? oneOn * smooth(one * 4 - 0.4 - i * 0.6) : 0, camera);
+      readSum.place(p.set(TOY_X, top0 + 1.55, 0.3), atToy ? oneOn * smooth(one * 4 - 2.6) : 0, camera);
+      const sending = smooth(send * 8);
+      for (let j = 0; j < 3; j++) {
+        writeTags[j].place(p.set(TOY_X + OUT * 0.74, lerp(inY(j), top0, 0.26) + 0.5, 0.3), atToy ? sending * smooth(send * 3 - 0.3) : 0, camera);
+        sendTags[j].place(p.set(TOY_X + OUT + 2.2, inY(j), 0.3), atToy ? sending * smooth(send * 3 - 1.8) : 0, camera);
+      }
+      toyNames.forEach((t, i) => t.place(p.set(TOY_X + [IN, 0, OUT][i], [-4.9, -6.2, -4.9][i], 0), atToy ? smooth(ch.toy * 2 - 1) : 0, camera));
 
       // --- GELU ----------------------------------------------------------------------------------------------
       const atGelu = looking(GELU_X), gx = (x: number) => GELU_X + 2 + x * CURVE.sx;

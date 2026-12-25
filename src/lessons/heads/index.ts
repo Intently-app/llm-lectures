@@ -170,7 +170,7 @@ export const heads: Lesson = {
     },
     {
       id: 'recap', title: 'What the heads do',
-      notes: 'A head is a small attention, 64 wide, twelve to a block. On one sentence, many are parked. A few have jobs we can name: look one back, or find what came next last time. Still lit are the heads with those two patterns, and a pattern is not proof. Next: the MLP, the violet diamond, where each token thinks alone.',
+      notes: 'A head is a small attention, 64 wide, twelve to a block. On one sentence, many are parked. A few have jobs we can name: look one back, or find what came next last time. Still lit are the heads with those two patterns, and a pattern is not proof. Next: the MLP, the small violet network, where each token thinks alone.',
       shot: WALL, shotDur: 3.6,
       moves: [{ ch: 'solo', to: 0, at: 0.8, dur: 1 }, { ch: 'next', to: 0, dur: 0.8 }, { ch: 'away', to: 0, at: 0.8, dur: 1.6 }, { ch: 'kinds', to: 1, at: 16, dur: 3 }],
     },

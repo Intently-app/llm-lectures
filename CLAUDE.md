@@ -13,7 +13,7 @@ See README.md for commands and how to add a lecture.
   attention mint, outputs lime, positions cyan, learned weights violet,
   invalid red. Formulas use the same colours.
 - **One shape per part of the model** (`src/parts/`, seen side by side at `?lesson=parts`): attention staircase, softmax
-  funnel, MLP diamond, add ring, norm washer, cache drawers. Never draw one of them as a plain box. A new part needs a
+  funnel, MLP small network, add ring, norm washer, cache drawers. Never draw one of them as a plain box. A new part needs a
   shape that can be told apart in grey.
 - **Brighter means larger**, and the printed number carries the sign (`valueColor`).
 - Never show in-between numbers that mean nothing: when a value changes meaning, turn the cell (`flip`) and swap it
