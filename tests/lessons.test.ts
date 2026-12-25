@@ -14,7 +14,7 @@ import { softmaxJacobian } from '../src/math/linalg.ts';
 import { kinds } from '../src/math/heads.ts';
 import { period, thetas } from '../src/math/rope.ts';
 import { PARTS } from '../src/parts/Machine.ts';
-import { drawer, funnel, net, disc, plusRing, staircase, washer, barrel, valve } from '../src/parts/shapes.ts';
+import { drawer, funnel, net, disc, lattice, bridge, plusRing, staircase, washer, barrel, valve } from '../src/parts/shapes.ts';
 
 describe.each(lessons)('lesson $id', (entry) => {
   it('is wired up correctly', async () => {
@@ -180,7 +180,7 @@ describe('overview data', () => {
 });
 
 describe('shapes', () => {
-  it.each(Object.entries({ funnel, net: () => net(2.75), disc, plusRing, washer, drawer, barrel, valve, staircase: () => staircase(6) }))('%s fills one unit, so scenes can size it', (_, make) => {
+  it.each(Object.entries({ funnel, net: () => net(2.75), disc, lattice, bridge, plusRing, washer, drawer, barrel, valve, staircase: () => staircase(6) }))('%s fills one unit, so scenes can size it', (_, make) => {
     const g = make();
     g.computeBoundingBox();
     const size = g.boundingBox!.getSize(new Vector3());

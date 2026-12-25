@@ -165,7 +165,7 @@ export const overview: Lesson = {
     },
     {
       id: 'map', drift: -14, title: 'The plan',
-      notes: 'This is our map. Eight parts, a lecture for each, after one on what came before the transformer, and before a last one on making attention cheaper. Remember the shapes: the staircase, the funnel, the network, the rack. They look the same in every lecture, and each of those eight starts on this map, so you always know where you are. Let us start with what came before.',
+      notes: 'This is our map. Eight parts, a lecture for each, after one on what came before the transformer, and before two more: making attention cheaper, and the encoder. What you see here is the decoder-only design, the one behind GPT; the last lecture shows the other half. Remember the shapes: the staircase, the funnel, the network, the rack. They look the same in every lecture, and each of those eight starts on this map, so you always know where you are. Let us start with what came before.',
       moves: [{ ch: 'flow', to: 0, at: 8.8, dur: 0.1 }, { ch: 'flow', to: 1, at: 9, dur: 18, ease: 'linear' }, { ch: 'map', to: 1, at: 0.3, dur: 4, ease: 'linear' }],
       hold: 4,
     },

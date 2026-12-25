@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import * as enc from '../src/math/encoder.ts';
+import { crossMean, encoderMean, laterShare, type TranslateData } from '../src/lessons/encoder/index.ts';
 import * as toy from '../src/math/mlpToy.ts';
 import * as cheap from '../src/math/efficient.ts';
 import * as extra from '../src/math/attentionExtra.ts';
@@ -180,5 +183,27 @@ describe('the small MLP of lecture 7', () => {
     expect(toy.act.filter((a) => a > 0.5)).toHaveLength(2);
     expect(toy.WRITE[0].map((w) => Math.round(w * toy.act[0] * 100) / 100)).toEqual([0.98, 1.95, 0]);
     toy.out.forEach((y, j) => expect(Math.abs(y - toy.act[0] * toy.WRITE[0][j] - toy.act[2] * toy.WRITE[2][j])).toBeLessThan(0.1));
+  });
+});
+
+describe('the encoder lecture', () => {
+  const d = JSON.parse(readFileSync('public/data/translate.json', 'utf8')) as TranslateData;
+  const two = (v: number[]) => v.map((x) => Math.round(x * 100) / 100);
+  it('has the toy numbers the narration says', () => {
+    expect(enc.encoderScores[1]).toEqual([0, 1, 1]);
+    expect(two(enc.full[1])).toEqual([0.2, 0.4, 0.4]);
+    expect(two(enc.causal[1])).toEqual([0.33, 0.67, 0]);
+    expect(enc.cross[0].scores).toEqual([1, 0, 4]);
+    expect(two(enc.cross[0].shares)).toEqual([0.1, 0.05, 0.85]);
+    expect(two(enc.cross[0].context)).toEqual([1.7, 0.1]);
+    expect(two(enc.cross[1].context)).toEqual([0.1, 1.7]);
+  });
+  it('has the real numbers the narration says', () => {
+    expect(d.output.join(' ')).toBe('Le petit robot a trouvé un livre rouge . </s>');
+    expect([d.layers, d.heads, d.width, Math.round(d.params / 1e6)]).toEqual([6, 8, 512, 75]);
+    const m = crossMean(d), looks = (w: string) => d.source[m[d.output.indexOf(w)].indexOf(Math.max(...m[d.output.indexOf(w)]))];
+    expect(['petit', 'robot', 'livre', 'rouge'].map(looks)).toEqual(['small', 'robot', 'book', 'red']);
+    expect(Math.round(laterShare(encoderMean(d)) * 100)).toBe(54);
+    for (const s of d.steps) expect(s[0].p).toBeGreaterThan(s[1].p);
   });
 });

@@ -70,7 +70,7 @@ export const cheaperLesson: Lesson = {
     step(2, 'table', 'Side by side', '', TABLE, [move('rows', 5, 3, 16, true)],
       'Side by side. Multi-head attention keeps everything and reads everything. Multi-query keeps one set, and may lose quality. Grouped-query keeps a few sets, a good middle. Latent attention keeps a short latent and rebuilds. Sparse attention keeps the cache but reads only a few tokens. They answer different bills, so they can be combined: DeepSeek’s sparse attention runs on top of its latent attention.'),
     step(1, 'end', 'Which bill are you paying?', '', IDEAS, [move('ideas', 0, 0, 0.1), move('ideas', 3, 1, 5, true)],
-      'So when you read about a new kind of attention, ask two questions. Which bill does it lower, memory or work? And what does it give up for that? Share, compress, skip: most methods are a version of one of these three. And underneath all of them is still the same operation we built by hand: ask, compare, share, mix. Thank you for watching the series.'),
+      'So when you read about a new kind of attention, ask two questions. Which bill does it lower, memory or work? And what does it give up for that? Share, compress, skip: most methods are a version of one of these three. And underneath all of them is still the same operation we built by hand: ask, compare, share, mix. One last lecture shows the half of the transformer this series has not opened: the encoder.'),
   ],
 
   create({ root, camera }) {

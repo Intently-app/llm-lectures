@@ -17,6 +17,7 @@ browser, and the numbers about GPT-2 are exported from the real model.
 | 8 | **Choosing the next word**: the long tail, greedy loops, temperature, top-k, top-p, the random draw | 26 |
 | 9 | **Why generation is fast: the KV cache**: repeated work, why keys and values can be kept, memory, shared heads | 27 |
 | 10 | **Cheaper attention**: grouped-query attention, multi-head latent attention (MLA), DeepSeek sparse attention (DSA) | 20 |
+| 11 | **Encoder and decoder**: attention with no mask, cross-attention, a real translation model, BERT, the three families | 20 |
 
 The order is the way a token travels through the model. Ideas and open work are in the
 [issues](https://github.com/Intently-app/llm-lectures/issues).
@@ -91,6 +92,8 @@ Each part has one shape, the same in every lecture, so viewers know it before yo
 | Attention | staircase of beads on wires, twelve cards deep | `AttentionNet` |
 | Softmax | funnel | `SoftmaxView`, or the `funnel` solid |
 | MLP | a small network: few dots, many, few, joined by lines; one per token | `MlpView`, or `net` |
+| Attention with no mask | a full square grid | `lattice` |
+| Cross-attention | two sides braced across | `bridge` |
 | Add | ring with a plus | `plusRing` |
 | Norm | washer on the line | `washer` |
 | KV cache | rack of blue and pink drawers | `drawer` |
@@ -112,7 +115,8 @@ draws it and lights it (both in `Machine.ts`), and the place the lecture opens f
 bars) already cover most of a transformer.
 
 The GPT-2 data comes from `tools/export_gpt2.py` (attention patterns) and `tools/export_series.py` (everything else).
-Run one with `uv run tools/export_series.py`; it also prints the facts quoted in the notes.
+Run one with `uv run tools/export_series.py`; it also prints the facts quoted in the notes. Lecture 11's translation
+numbers come from `tools/export_marian.py`.
 
 Lecture 1's numbers come from tiny models trained by `uv run tools/train_history.py` (about ten minutes); the exact accuracies can differ a little on another machine.
 

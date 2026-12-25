@@ -162,4 +162,4 @@ Go all the way, and all 32 heads share one key head and one value head. This is 
 
 _9:23 to 9:57_
 
-To sum up. A token never sees the future, so its keys and values never change. Keep them, and each new word costs one pass in place of the whole text. The price is memory, and there are ways to trim it. That was the last piece: you have now seen the whole path from text to the next word. One last lecture looks at newer ways to lower both the memory and the work. Thank you for watching.
+To sum up. A token never sees the future, so its keys and values never change. Keep them, and each new word costs one pass in place of the whole text. The price is memory, and there are ways to trim it. That was the last piece: you have now seen the whole path from text to the next word. The next lecture looks at newer ways to lower both the memory and the work. Thank you for watching.
