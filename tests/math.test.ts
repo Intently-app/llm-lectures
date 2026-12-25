@@ -10,6 +10,7 @@ import { cacheBytes, naivePasses, LLAMA3_8B, GPT2 } from '../src/math/cache.ts';
 import { choose, draw } from '../src/math/sampling.ts';
 import { describe, expect, it } from 'vitest';
 import { softmax, softmaxJacobian } from '../src/math/linalg.ts';
+import { balance, route, TOKENS } from '../src/math/moe.ts';
 import { attend, tokens, V } from '../src/math/toy.ts';
 
 const sum = (x: number[]) => x.reduce((a, b) => a + b, 0);
@@ -206,5 +207,20 @@ describe('the encoder lecture', () => {
     expect(Math.round(laterShare(encoderMean(d), 7) * 100)).toBe(38);
     expect(d.source.slice(7)).toEqual(['.', '</s>']);
     for (const s of d.steps) expect(s[0].p).toBeGreaterThan(s[1].p);
+  });
+});
+
+describe('the mixture of experts example', () => {
+  const two = (v: number) => Math.round(v * 100) / 100, t = TOKENS.map(route);
+  it('routes each token to the two experts the notes name', () => {
+    expect(t[0].scores).toEqual([0.5, 2, -1, 1]);
+    expect(t.map((r) => r.chosen)).toEqual([[1, 3], [0, 3], [2, 1]]);
+    expect(t[0].gates.map(two)).toEqual([0.73, 0.27]);
+    expect(t[0].outputs).toEqual([[1, 0, 2], [-1, 2, 0]]);
+    expect(t[0].out.map(two)).toEqual([0.46, 0.54, 1.46]);
+  });
+  it('gives the penalties the notes name', () => {
+    expect(balance([[8, 0, 0, 0], [8, 0, 0, 0]])).toBeCloseTo(4, 1);
+    expect(balance(t.map((r) => r.scores))).toBeCloseTo(1.09, 2);
   });
 });

@@ -95,3 +95,13 @@ export const bridge = () => {
     ...[slant, -slant].map((a) => new THREE.BoxGeometry(length, 0.12, 0.24).rotateZ(a).toNonIndexed()),
   ])!;
 };
+
+/** Router (lecture 12): one line in, fanning out to a few dots. It sends each token on to some experts. */
+export const fork = () => {
+  const parts: THREE.BufferGeometry[] = [new THREE.BoxGeometry(0.42, 0.14, 0.3).translate(-0.29, 0, 0).toNonIndexed(), new THREE.CylinderGeometry(0.17, 0.17, 0.34, 24).rotateX(Math.PI / 2).translate(-0.08, 0, 0).toNonIndexed()];
+  for (const y of [-0.39, 0, 0.39]) {
+    parts.push(new THREE.BoxGeometry(Math.hypot(0.44, y), 0.09, 0.24).rotateZ(Math.atan2(y, 0.44)).translate(0.14, y / 2, 0).toNonIndexed());
+    parts.push(new THREE.CylinderGeometry(0.11, 0.11, 0.34, 20).rotateX(Math.PI / 2).translate(0.39, y, 0).toNonIndexed());
+  }
+  return mergeGeometries(parts)!;
+};

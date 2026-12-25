@@ -1,15 +1,15 @@
 import * as THREE from 'three';
 import { theme } from '../engine/theme.ts';
 import { Cells, IDENTITY } from '../objects/Cells.ts';
-import { bridge, comb, drawer, lattice, funnel, net, pellet, plusRing, staircase, washer } from './shapes.ts';
+import { bridge, comb, drawer, fork, lattice, funnel, net, pellet, plusRing, staircase, washer } from './shapes.ts';
 
 /** How often each solid is needed for one icon. */
 const NEEDS = {
-  norm: { washer: 1 }, qkv: { block: 3 }, softmax: { funnel: 1 }, attention: { staircase: 4 }, add: { plus: 1 }, mlp: { net: 1 }, cache: { drawer: 4 }, latent: { pellet: 1 }, indexer: { comb: 1 }, full: { lattice: 1 }, cross: { bridge: 1 },
+  norm: { washer: 1 }, qkv: { block: 3 }, softmax: { funnel: 1 }, attention: { staircase: 4 }, add: { plus: 1 }, mlp: { net: 1 }, cache: { drawer: 4 }, latent: { pellet: 1 }, indexer: { comb: 1 }, full: { lattice: 1 }, cross: { bridge: 1 }, router: { fork: 1 },
 } as const;
 export type IconKind = keyof typeof NEEDS;
-type Solid = 'washer' | 'block' | 'funnel' | 'staircase' | 'plus' | 'net' | 'drawer' | 'pellet' | 'comb' | 'lattice' | 'bridge';
-const MAKE: Record<Solid, (() => THREE.BufferGeometry) | undefined> = { washer, block: undefined, funnel, staircase: () => staircase(6), plus: plusRing, net: () => net(1.25), drawer, pellet, comb, lattice, bridge };
+type Solid = 'washer' | 'block' | 'funnel' | 'staircase' | 'plus' | 'net' | 'drawer' | 'pellet' | 'comb' | 'lattice' | 'bridge' | 'fork';
+const MAKE: Record<Solid, (() => THREE.BufferGeometry) | undefined> = { washer, block: undefined, funnel, staircase: () => staircase(6), plus: plusRing, net: () => net(1.25), drawer, pellet, comb, lattice, bridge, fork };
 
 export interface IconState { x: number; y: number; z?: number; /** Height; every icon fits a square of this size. */ size: number; dim?: number; gain?: number; /** One colour for the whole icon instead of its own. */ color?: THREE.Color }
 
@@ -52,6 +52,7 @@ export class Icons {
       case 'latent': this.draw(i, 'pellet', 0, 0, 0, 0, 0.75, 0.9, 0.9, h.w); break;
       case 'full': this.draw(i, 'lattice', 0, 0, 0, 0, 0.92, 0.92, 0.5, h.s); break;
       case 'cross': this.draw(i, 'bridge', 0, 0, 0, 0, 0.92, 0.92, 0.7, h.s); break;
+      case 'router': this.draw(i, 'fork', 0, 0, 0, 0, 0.95, 0.95, 0.95, h.w); break;
       case 'indexer': this.draw(i, 'comb', 0, 0, 0, 0, 0.95, 0.9, 0.9, h.s); break;
     }
   }

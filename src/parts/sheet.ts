@@ -4,13 +4,13 @@ import { Tag } from '../engine/text.ts';
 import { stagger } from '../engine/timeline.ts';
 import { Icons, type IconKind } from './Icons.ts';
 
-const KINDS: Array<[IconKind, string]> = [['norm', 'norm'], ['qkv', 'Q, K, V'], ['softmax', 'softmax'], ['attention', 'attention'], ['add', 'add'], ['mlp', 'MLP'], ['cache', 'KV cache'], ['latent', 'latent'], ['indexer', 'indexer'], ['full', 'no mask'], ['cross', 'cross']];
+const KINDS: Array<[IconKind, string]> = [['norm', 'norm'], ['qkv', 'Q, K, V'], ['softmax', 'softmax'], ['attention', 'attention'], ['add', 'add'], ['mlp', 'MLP'], ['cache', 'KV cache'], ['latent', 'latent'], ['indexer', 'indexer'], ['full', 'no mask'], ['cross', 'cross'], ['router', 'router']];
 
 /** Not a lecture: the parts side by side, for whoever builds the next one. Open it with ?lesson=parts. */
 export const sheet: Lesson = {
   id: 'parts', title: 'The parts', summary: 'Every part of the model and its shape.',
   channels: { colour: 0, grey: 0 },
-  firstShot: { x: 0, y: -0.3, z: 0, r: 68, az: -16, el: 9 },
+  firstShot: { x: 0, y: -0.3, z: 0, r: 74, az: -16, el: 9 },
   steps: [{
     id: 'shapes', title: 'One shape for each part',
     notes: 'Above in their own colours, below without colour. If two shapes look alike in the lower row, one of them has to change.',
