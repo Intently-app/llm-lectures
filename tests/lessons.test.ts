@@ -1,3 +1,4 @@
+import { carried, held, lookBack, lstm, NEWS, recurrent, STORY } from '../src/math/recurrent.ts';
 import { following, layersFor, reach } from '../src/math/ngram.ts';
 import { readFileSync } from 'node:fs';
 import { Vector3 } from 'three';
@@ -345,5 +346,31 @@ describe('before the transformer', () => {
     expect(d.gradient.rnn[20]).toBeLessThan(1e-6);
     expect(d.gradient.lstm[20]).toBeGreaterThan(0.005);
     expect(d.gradient.lstm[20] / d.gradient.rnn[20]).toBeGreaterThan(5000);
+  });
+});
+
+describe('the worked examples of lecture 1', () => {
+  const two = (v: number) => Math.round(v * 100) / 100;
+  const h = recurrent(STORY.map((w) => w.x));
+  it('fades as it is read out', () => {
+    expect(h.map(two)).toEqual([0.76, 0.43, 0.25, 0.15, 0.09, 0.05, 0.03]);
+    expect(carried(h)[6]).toBeGreaterThan(0.025);
+    expect(carried(h)[6]).toBeLessThan(0.04); // "about three percent"
+    expect(carried(recurrent([1, ...Array(20).fill(0)]))[20]).toBeCloseTo(3e-5, 5);
+  });
+  it('fades even with a weight of one', () => {
+    expect(two(recurrent([1, ...Array(20).fill(0)], 1)[20])).toBe(0.26);
+  });
+  it('is kept and replaced by the gates', () => {
+    expect(held(7, h[0]).map(two)).toEqual([0.76, 0.75, 0.75, 0.74, 0.73, 0.72, 0.72]);
+    const one = lstm(h[0], -0.8, NEWS);
+    expect([one.kept, one.written, one.cell, one.out].map(two)).toEqual([0.08, -0.72, -0.64, -0.51]);
+    expect(two(Math.tanh(one.cell))).toBe(-0.57);
+  });
+  it('looks back with the shares that are said', () => {
+    const l = lookBack();
+    expect(l.scores.map(two)).toEqual([0.22, 4.04, 1, 1.78]);
+    expect(l.weights.map((w) => Math.round(w * 100))).toEqual([2, 85, 4, 9]);
+    expect(l.mix.map(two)).toEqual([0.33, 1.79]);
   });
 });

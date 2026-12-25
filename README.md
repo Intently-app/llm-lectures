@@ -7,7 +7,7 @@ browser, and the numbers about GPT-2 are exported from the real model.
 | # | Lecture | Steps |
 |---|---|---|
 | 0 | **Inside a language model**: one flight through a whole GPT-2, and the plan for the series | 22 |
-| 1 | **Before the transformer**: counting n-grams, convolution windows, recurrent networks, LSTM, the translation bottleneck, attention | 27 |
+| 1 | **Before the transformer**: counting n-grams, convolution windows, recurrent networks, LSTM, the translation bottleneck, attention | 45 |
 | 2 | **From text to tokens**: bytes, merges, how merges are learned, the vocabulary, what tokens cost | 24 |
 | 3 | **Embeddings and position**: the token table, neighbours, why order needs help, GPT-2's learned positions, RoPE | 23 |
 | 4 | **Attention, from the inside**: Q, K, V, one dot product, all scores, √dₖ, causal mask, softmax, weighted mix | 25 |
@@ -72,7 +72,7 @@ jerky.
 `notes` in the code, so change the notes there and run `npm run script`; a test fails if the two differ.
 
 In an exported video, each step lasts at least as long as its notes take to say at 140 words a minute, so you only need
-to lay your voice over it. Every lecture, 0 to 9, is about 10 minutes long this way.
+to lay your voice over it. Lecture 1 is about 18 minutes long this way, and the others about 10.
 
 ### Parts of the model
 
